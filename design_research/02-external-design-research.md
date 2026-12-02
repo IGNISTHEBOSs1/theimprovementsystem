@@ -164,7 +164,7 @@ Traditional Streak App:       Kinetic Trajectory Vector:
 ```
     [TRADITIONAL PRODUCTIVITY APPS]              [THE KINETIC DIRECTION]
   ─────────────────────────────────            ───────────────────────────────
-  • 15 competing tasks in cards                • Exactly 1 Primary Focus + 2 Routines
+  • 15 competing tasks in cards                • Exactly 1 Primary Focus + up to 5 Routines
   • Unforgiving streak counters & fire icons   • ±10% Mathematical Trajectory Buffer Cone
   • Gamified XP bars & popups                  • Calm, Monographic Intellectual Gravity
   • Uniform Inter sans-serif font              • High-contrast Editorial / Telemetric Type

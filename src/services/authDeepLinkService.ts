@@ -193,112 +193,16 @@ async function signInWithNativeGoogle(): Promise<{
 }
 
 /**
- * Native Apple Sign-In via iOS Authentication Services.
- */
-async function signInWithNativeApple(): Promise<{
-  attempted: boolean;
-  success?: boolean;
-  cancelled?: boolean;
-  error?: Error;
-}> {
-  try {
-    const { SocialLogin } = await import("@capgo/capacitor-social-login");
-
-    const rawNonce = generateCryptoNonce();
-    const nonceDigest = await hashSha256(rawNonce);
-
-    console.log("[NativeAuth] Launching native Apple Sign-In prompt...");
-    const loginResult = await SocialLogin.login({
-      provider: "apple",
-      options: {
-        scopes: ["name", "email"],
-        nonce: nonceDigest,
-      },
-    });
-
-    const idToken = (loginResult.result as { idToken?: string | null })?.idToken;
-
-    if (!idToken) {
-      throw new Error("No Apple ID token returned from native sign-in.");
-    }
-
-    console.log("[NativeAuth] Exchanging Apple ID token with Supabase...");
-    const { error } = await supabase.auth.signInWithIdToken({
-      provider: "apple",
-      token: idToken,
-      nonce: rawNonce,
-    });
-
-    if (error) throw error;
-
-    console.log("[NativeAuth] Apple native authentication succeeded.");
-    return { attempted: true, success: true };
-  } catch (err) {
-    if (isUserCancellation(err)) {
-      console.log("[NativeAuth] Apple sign-in was cancelled by user.");
-      return { attempted: true, success: false, cancelled: true };
-    }
-
-    const error = err instanceof Error ? err : new Error(String(err));
-    console.error("[NativeAuth] Apple native sign-in error:", error.message);
-    return { attempted: true, success: false, error };
-  }
-}
-
-/**
- * Fallback browser OAuth flow using @capacitor/browser Chrome Custom Tabs.
- */
-async function signInWithBrowserFallback(
-  provider: "google" | "apple",
-  onDismiss?: () => void
-): Promise<{ success: boolean; error?: Error }> {
-  try {
-    const { Browser } = await import("@capacitor/browser");
-
-    const { data, error } = await supabase.auth.signInWithOAuth({
-      provider,
-      options: {
-        redirectTo: CUSTOM_OAUTH_CALLBACK_URL,
-        skipBrowserRedirect: true,
-      },
-    });
-
-    if (error) {
-      activeBrowserDismissCallback = null;
-      return { success: false, error };
-    }
-
-    if (data?.url) {
-      console.log(`[OAuth] Opening in-app browser sheet fallback for ${provider}...`);
-      await Browser.open({
-        url: data.url,
-        windowName: "_blank",
-        toolbarColor: "#0E0F10", // Kinetic machined carbon obsidian
-        presentationStyle: "popover",
-      });
-      return { success: true };
-    }
-
-    return { success: false, error: new Error("No authorization URL returned from Supabase.") };
-  } catch (err) {
-    activeBrowserDismissCallback = null;
-    return { success: false, error: err instanceof Error ? err : new Error(String(err)) };
-  }
-}
-
-/**
- * Initiates social sign-in (Google or Apple).
+ * Initiates social sign-in (Google).
  *
  * On native mobile (Capacitor):
- *   1. Tries True Native 1-Tap Google / Apple Sign-In (Credential Manager).
- *      No Chrome browser redirect, 100% in-app experience.
- *   2. If not configured or cancelled, handles gracefully or falls back to
- *      Chrome Custom Tab sheet.
+ *   Uses True Native 1-Tap Google Sign-In (Android Credential Manager) with
+ *   no external Chrome browser redirect.
  *
  * On web: Standard Supabase web OAuth redirect.
  */
 export async function signInWithSocial(
-  provider: "google" | "apple",
+  provider: "google" = "google",
   onDismiss?: () => void
 ): Promise<{ success: boolean; cancelled?: boolean; error?: Error }> {
   try {
@@ -307,55 +211,27 @@ export async function signInWithSocial(
     }
 
     if (isCapacitorNative()) {
-      if (provider === "google") {
-        const nativeRes = await signInWithNativeGoogle();
+      const nativeRes = await signInWithNativeGoogle();
 
-        if (nativeRes.cancelled) {
-          activeBrowserDismissCallback = null;
-          onDismiss?.();
-          return { success: false, cancelled: true };
-        }
-
-        if (nativeRes.success) {
-          activeBrowserDismissCallback = null;
-          return { success: true };
-        }
-
-        // On native Android/iOS, NEVER fall back to opening an external browser!
-        // Opening Chrome breaks the in-app experience and fails deep link handoffs.
-        console.error(
-          "[NativeAuth] Native Google Sign-In failed:",
-          nativeRes.error?.message
-        );
+      if (nativeRes.cancelled) {
         activeBrowserDismissCallback = null;
         onDismiss?.();
-        return { success: false, error: nativeRes.error };
+        return { success: false, cancelled: true };
       }
 
-      if (provider === "apple") {
-        const nativeRes = await signInWithNativeApple();
-
-        if (nativeRes.cancelled) {
-          activeBrowserDismissCallback = null;
-          onDismiss?.();
-          return { success: false, cancelled: true };
-        }
-
-        if (nativeRes.success) {
-          activeBrowserDismissCallback = null;
-          return { success: true };
-        }
-
-        console.error(
-          "[NativeAuth] Native Apple Sign-In failed:",
-          nativeRes.error?.message
-        );
+      if (nativeRes.success) {
         activeBrowserDismissCallback = null;
-        onDismiss?.();
-        return { success: false, error: nativeRes.error };
+        return { success: true };
       }
 
-      return { success: false, error: new Error(`Unsupported native provider: ${provider}`) };
+      // On native Android, never fall back to opening an external browser.
+      console.error(
+        "[NativeAuth] Native Google Sign-In failed:",
+        nativeRes.error?.message
+      );
+      activeBrowserDismissCallback = null;
+      onDismiss?.();
+      return { success: false, error: nativeRes.error };
     } else {
       // Standard web browser redirect
       const { error } = await supabase.auth.signInWithOAuth({

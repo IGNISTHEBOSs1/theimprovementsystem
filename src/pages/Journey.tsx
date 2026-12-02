@@ -165,10 +165,18 @@ export default function Journey() {
             </span>
           </div>
 
-          <span className="text-xs font-mono text-muted-foreground tabular-nums">
-            {pace?.targetDateFormatted ?? `${targetTotal}-Day Cycle`} ·{" "}
-            {daysLeft === 0 ? "Target date reached" : `${daysLeft}d left`}
-          </span>
+          <div className="flex items-center gap-3 shrink-0">
+            <span className="text-xs font-mono text-muted-foreground tabular-nums">
+              {pace?.targetDateFormatted ?? `${targetTotal}-Day Cycle`} ·{" "}
+              {daysLeft === 0 ? "Target date reached" : `${daysLeft}d left`}
+            </span>
+            <Link
+              to="/profile/history"
+              className="text-xs font-medium text-cobalt-ink hover:underline"
+            >
+              History →
+            </Link>
+          </div>
         </div>
 
         <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">

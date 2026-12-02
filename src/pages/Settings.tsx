@@ -315,8 +315,8 @@ export default function Settings() {
             {/* Row 1: Appearance Mode */}
             <div className="p-4 sm:p-5 space-y-3">
               <div className="flex items-center gap-3">
-                <div className="apple-icon-badge bg-gradient-to-b from-[#005EC4] to-[#004CA0]">
-                  <Palette className="size-4 text-white" aria-hidden="true" />
+                <div className="apple-icon-badge bg-cobalt/15 border border-cobalt/30 text-cobalt">
+                  <Palette className="size-4" aria-hidden="true" />
                 </div>
                 <div className="flex-1 min-w-0">
                   <span className="text-[14px] font-semibold text-foreground tracking-tight block">
@@ -370,8 +370,8 @@ export default function Settings() {
             {/* Row 2: Sound Effects */}
             <div className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <div className="apple-icon-badge bg-gradient-to-b from-[#FF2D55] to-[#E02449]">
-                  <Volume2 className="size-4 text-white" aria-hidden="true" />
+                <div className="apple-icon-badge bg-muted border border-border text-foreground">
+                  <Volume2 className="size-4" aria-hidden="true" />
                 </div>
                 <div>
                   <label htmlFor="sound-toggle" className="cursor-pointer">
@@ -429,8 +429,8 @@ export default function Settings() {
           <div className="apple-grouped-card divide-y divide-border/40">
             <div className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <div className="apple-icon-badge bg-gradient-to-b from-[#FF9500] to-[#E07E00]">
-                  <Clock className="size-4 text-white" aria-hidden="true" />
+                <div className="apple-icon-badge bg-muted border border-border text-foreground">
+                  <Clock className="size-4" aria-hidden="true" />
                 </div>
                 <div>
                   <span className="text-[14px] font-semibold text-foreground tracking-tight block">
@@ -514,8 +514,8 @@ export default function Settings() {
           <div className="apple-grouped-card divide-y divide-border/40">
             <div className="p-4 sm:p-5 flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <div className="apple-icon-badge bg-gradient-to-b from-[#34C759] to-[#28A745]">
-                  <Lock className="size-4 text-white" aria-hidden="true" />
+                <div className="apple-icon-badge bg-kinetic/15 border border-kinetic/30 text-kinetic">
+                  <Lock className="size-4" aria-hidden="true" />
                 </div>
                 <div>
                   <span className="text-[14px] font-semibold text-foreground tracking-tight block">
@@ -533,8 +533,8 @@ export default function Settings() {
 
             <div className="p-4 sm:p-5 flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <div className="apple-icon-badge bg-gradient-to-b from-[#30B0C7] to-[#00838F]">
-                  <ShieldCheck className="size-4 text-white" aria-hidden="true" />
+                <div className="apple-icon-badge bg-kinetic/15 border border-kinetic/30 text-kinetic">
+                  <ShieldCheck className="size-4" aria-hidden="true" />
                 </div>
                 <div>
                   <span className="text-[14px] font-semibold text-foreground tracking-tight block">
@@ -552,8 +552,8 @@ export default function Settings() {
 
             <div className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <div className="apple-icon-badge bg-gradient-to-b from-[#5856D6] to-[#4338CA]">
-                  <Download className="size-4 text-white" aria-hidden="true" />
+                <div className="apple-icon-badge bg-muted border border-border text-foreground">
+                  <Download className="size-4" aria-hidden="true" />
                 </div>
                 <div>
                   <span className="text-[14px] font-semibold text-foreground tracking-tight block">
@@ -593,8 +593,8 @@ export default function Settings() {
           <div className="apple-grouped-card divide-y divide-border/40">
             <div className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
               <div className="flex items-center gap-3">
-                <div className="apple-icon-badge bg-gradient-to-b from-[#8E8E93] to-[#636366]">
-                  <User className="size-4 text-white" aria-hidden="true" />
+                <div className="apple-icon-badge bg-muted border border-border text-foreground">
+                  <User className="size-4" aria-hidden="true" />
                 </div>
                 <div>
                   <span className="text-[14px] font-semibold text-foreground tracking-tight block">
@@ -629,8 +629,8 @@ export default function Settings() {
           <div className="apple-grouped-card divide-y divide-border/40">
             <div className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <div className="apple-icon-badge bg-gradient-to-b from-[#AF52DE] to-[#8E44AD]">
-                  <ShieldCheck className="size-4 text-white" aria-hidden="true" />
+                <div className="apple-icon-badge bg-kinetic/15 border border-kinetic/30 text-kinetic">
+                  <ShieldCheck className="size-4" aria-hidden="true" />
                 </div>
                 <div>
                   <span className="text-[14px] font-semibold text-foreground tracking-tight block">
@@ -706,8 +706,8 @@ export default function Settings() {
             {/* Level 1: Reset Trajectory Progress */}
             <div className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
               <div className="flex items-start gap-3 max-w-xl">
-                <div className="apple-icon-badge bg-gradient-to-b from-[#FF9500] to-[#E07E00] shrink-0 mt-0.5">
-                  <AlertTriangle className="size-4 text-white" aria-hidden="true" />
+                <div className="apple-icon-badge bg-warning/15 border border-warning/30 text-warning shrink-0 mt-0.5">
+                  <AlertTriangle className="size-4" aria-hidden="true" />
                 </div>
                 <div className="space-y-0.5">
                   <div className="flex items-center gap-2">
@@ -737,8 +737,8 @@ export default function Settings() {
             {/* Level 2: Permanently Delete Account */}
             <div className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
               <div className="flex items-start gap-3 max-w-xl">
-                <div className="apple-icon-badge bg-gradient-to-b from-[#FF3B30] to-[#D92C23] shrink-0 mt-0.5">
-                  <AlertTriangle className="size-4 text-white" aria-hidden="true" />
+                <div className="apple-icon-badge bg-destructive/15 border border-destructive/30 text-destructive shrink-0 mt-0.5">
+                  <AlertTriangle className="size-4" aria-hidden="true" />
                 </div>
                 <div className="space-y-0.5">
                   <div className="flex items-center gap-2">
