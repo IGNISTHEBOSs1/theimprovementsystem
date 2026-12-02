@@ -117,6 +117,34 @@ const devDiagnosticFetch: typeof fetch = async (input, init) => {
   return response;
 };
 
+// Purge corrupted Supabase auth storage entries before client init so malformed
+// JSON or empty tokens never trigger an initialization failure loop.
+if (typeof window !== 'undefined' && window.localStorage) {
+  try {
+    const authStorageKey = 'sb-xbrzrxfntixkiykfczjf-auth-token';
+    const rawSession = window.localStorage.getItem(authStorageKey);
+    if (rawSession !== null) {
+      const parsed = JSON.parse(rawSession) as Record<string, unknown> | null;
+      if (
+        !parsed ||
+        typeof parsed !== 'object' ||
+        typeof parsed.access_token !== 'string' ||
+        !parsed.access_token ||
+        typeof parsed.refresh_token !== 'string' ||
+        !parsed.refresh_token
+      ) {
+        window.localStorage.removeItem(authStorageKey);
+      }
+    }
+  } catch {
+    try {
+      window.localStorage.removeItem('sb-xbrzrxfntixkiykfczjf-auth-token');
+    } catch {
+      // Ignore storage removal errors
+    }
+  }
+}
+
 export const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: {
     storage: localStorage,

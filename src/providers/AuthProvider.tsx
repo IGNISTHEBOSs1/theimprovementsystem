@@ -154,7 +154,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Race getSession with a 3500ms fallback timeout. If offline or on a slow network,
     // never block initial app launch indefinitely. onAuthStateChange continues listening
     // and will seamlessly update user state if session verification resolves later.
-    const sessionPromise = supabase.auth.getSession();
+    const sessionPromise = supabase.auth.getSession().then(async (res) => {
+      if (res.error && /refresh[_ ]?token/i.test(res.error.message)) {
+        await supabase.auth.signOut({ scope: "local" }).catch(() => {});
+        return { data: { session: null }, error: null };
+      }
+      return res;
+    }).catch(async (err) => {
+      if (err instanceof Error && /refresh[_ ]?token/i.test(err.message)) {
+        await supabase.auth.signOut({ scope: "local" }).catch(() => {});
+      }
+      return { data: { session: null }, error: null };
+    });
+
     const fallbackTimeout = new Promise<{ data: { session: null } }>((resolve) =>
       setTimeout(() => resolve({ data: { session: null } }), 3500)
     );
