@@ -36,13 +36,13 @@ export default function PrivacyPolicy() {
       </section>
 
       <section className="space-y-2">
-        <h2 className="text-base font-semibold text-foreground">3. Local Storage vs. Remote Cloud Encryption</h2>
+        <h2 className="text-base font-semibold text-foreground">3. Hybrid Storage Architecture (Device Cache &amp; Cloud Sync)</h2>
         <p>
           We want to be completely transparent about how your data is stored:
         </p>
         <ul className="list-disc pl-5 space-y-1.5 text-muted-foreground">
           <li>
-            <strong className="text-foreground">On Your Device (Unencrypted Standard Web Storage):</strong> Interface preferences, pre-signup onboarding drafts, theme mode, and audio settings are stored in standard browser/WebView <code>localStorage</code> and <code>sessionStorage</code>. They are <strong>not encrypted</strong> at the application layer—treat physical device security accordingly.
+            <strong className="text-foreground">On Your Device (Unencrypted Standard Web Storage):</strong> Interface preferences, pre-signup onboarding drafts, theme mode, and audio settings are cached in standard browser/WebView <code>localStorage</code> and <code>sessionStorage</code>. They are <strong>not encrypted</strong> at the application layer—treat physical device security accordingly.
           </li>
           <li>
             <strong className="text-foreground">Remote Cloud Database (Supabase, Seoul <code>ap-northeast-2</code>):</strong> Your synced account profile and task history are transmitted over HTTPS/TLS and stored in Supabase infrastructure hosted in the <code>ap-northeast-2</code> (Seoul) region with Row-Level Security (RLS) limiting reads/writes to your own authenticated User ID.
@@ -71,7 +71,7 @@ export default function PrivacyPolicy() {
       <section className="space-y-2">
         <h2 className="text-base font-semibold text-foreground">5. Retention, Export &amp; Account Deletion</h2>
         <p>
-          You can download your entire synced JSON profile and full commitment history at any time in <strong>Settings &rarr; Export Personal Vault</strong>. You can permanently delete your account—removing your database rows (<code>profiles</code>, <code>game_state</code>), your Supabase authentication user record, and local device storage—at any time via{" "}
+          You can download your entire synced JSON profile and full commitment history at any time in <strong>Settings &rarr; Export Data</strong>. You can permanently delete your account—removing your database rows (<code>profiles</code>, <code>game_state</code>), your Supabase authentication user record, and device storage—at any time via{" "}
           <Link to="/account-deletion" className="text-foreground underline underline-offset-2 font-medium">
             Account Deletion
           </Link>{" "}

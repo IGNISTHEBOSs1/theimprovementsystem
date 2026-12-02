@@ -88,7 +88,7 @@ function HistoryItem({ quest }: { quest: Quest }) {
               : "bg-muted text-muted-foreground border-border/70"
           )}
         >
-          {isCompleted ? "Completed" : "Missed"}
+          {isCompleted ? "Completed" : "Unlogged"}
         </span>
       </div>
     </li>
@@ -173,7 +173,7 @@ export default function QuestHistory() {
         ) : resolved.length === 0 ? (
           <section className="rounded-2xl border border-border bg-card p-7 text-center" aria-label="No task history yet">
             <p className="text-body-md text-muted-foreground">
-              Nothing here yet. Completed and missed tasks will appear here as you resolve them.
+              Nothing here yet. Completed and unlogged tasks will appear here as you resolve them.
             </p>
           </section>
         ) : (
@@ -194,7 +194,7 @@ export default function QuestHistory() {
                       {completionRate}% All-Time Follow-Through Rate
                     </h3>
                     <p className="text-xs text-muted-foreground mt-0.5 font-mono">
-                      {completedCount} completed / {failedCount} missed / {resolved.length} total tasks
+                      {completedCount} completed / {failedCount} unlogged (buffered) / {resolved.length} total tasks
                     </p>
                   </div>
                 </div>
@@ -255,7 +255,7 @@ export default function QuestHistory() {
                     value="failed"
                     className="text-xs font-medium rounded-lg text-muted-foreground hover:text-foreground data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-xs transition-colors active:scale-[0.96]"
                   >
-                    Missed ({failedCount})
+                    Unlogged ({failedCount})
                   </TabsTrigger>
                 </TabsList>
               </Tabs>

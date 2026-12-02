@@ -166,7 +166,7 @@ export function UpdateManagerCard() {
                 size="sm"
                 disabled={stagingOta}
                 onClick={() => void handleStageOta()}
-                className="h-9 px-4 rounded-xl text-[12px] font-medium gap-2 bg-[#005EC4] hover:bg-[#004CA0] text-white active:scale-[0.98]"
+                className="h-9 px-4 rounded-xl text-[12px] font-medium gap-2 bg-cobalt hover:bg-cobalt-hover text-cobalt-ink active:scale-[0.98]"
               >
                 <Download className={`size-3.5 ${stagingOta ? "animate-bounce" : ""}`} aria-hidden="true" />
                 <span>{stagingOta ? "Downloading update…" : `Download v${otaAvailable.version}`}</span>
@@ -202,7 +202,7 @@ export function UpdateManagerCard() {
         </div>
       </div>
       <p className="apple-section-footer">
-        App updates preserve local storage preferences and cloud-synced data across installations.
+        App updates preserve Hybrid Storage preferences and cloud-synced data across installations.
       </p>
     </div>
   );

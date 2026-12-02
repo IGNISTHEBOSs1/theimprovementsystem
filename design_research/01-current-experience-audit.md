@@ -8,7 +8,7 @@
 
 ## 1. Executive Summary: The Systemic Diagnosis
 
-Kinetic was conceived as a rigorous, calm, and intelligent discipline instrument designed to free people from the anxiety of habit gamification, streak obsession, and bloated task lists. It enforces a strict mathematical model: **One Primary Focus, a maximum of two Supporting Routines, a 90-Day North Star, and a signature $\pm 10\%$ trajectory buffer cone.**
+Kinetic was conceived as a rigorous, calm, and intelligent discipline instrument designed to free people from the anxiety of habit gamification, streak obsession, and bloated task lists. It enforces a strict mathematical model: **One Primary Focus, up to five Supporting Routines, a 90-Day North Star, and a signature $\pm 10\%$ trajectory buffer cone.**
 
 Despite months of incremental refinement—adjusting card paddings, fixing text truncation, tweaking border opacities, tuning button clearances, and adjusting SVG text scales—the application still feels like an assembled web app rather than an unmistakable, premium physical instrument.
 
@@ -86,7 +86,7 @@ Incremental passes continuously refined the *contents* of these containers witho
 ### Screen 07: Settings (`src/pages/Settings.tsx`)
 *Reference Screenshot: `C:\Users\user\Downloads\Kinetic_Screenshots\mobile\dark\08_settings.png` & `light\08_settings.png`*
 
-- **Visual Hierarchy:** Back button $\to$ Theme Segmented Control $\to$ Sound/Haptics switches $\to$ Timezone selector $\to$ Local-first Encrypted Vault Status $\to$ Data Export / Account Deletion.
+- **Visual Hierarchy:** Back button $\to$ Theme Segmented Control $\to$ Sound/Haptics switches $\to$ Timezone selector $\to$ Hybrid Storage Status $\to$ Data Export / Account Deletion.
 - **Composition:** Standard iOS-style grouped table rows. While functional, it features no brand expression, no architectural tactile depth, and looks like stock shadcn-ui components.
 
 ---

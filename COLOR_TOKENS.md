@@ -15,7 +15,9 @@ consumed as ordinary Tailwind utilities (`bg-primary`, `text-foreground`,
 | surface | `bg-card` / `bg-popover` | `--card` / `--popover` | Raised/content surfaces. Elevation itself is governed separately by the Material System (see Environmental Constitution, Phase II) — this token is color only. |
 | border | `border-border` | `--border` | All dividers and outlines. |
 | text | `text-foreground` | `--foreground` | Primary text. Secondary/dim text uses `text-muted-foreground`. |
-| primary | `bg-primary` / `text-primary` | `--primary` | Brand/action color. Varies by `[data-accent]` theme. |
+| primary | `bg-primary` / `text-primary` | `--primary` | Primary structural emphasis. |
+| cobalt | `bg-cobalt` / `text-cobalt` | `--cobalt` | Quiet action & CTA emphasis (`cobalt-hover`, `cobalt-ink`). |
+| kinetic | `bg-kinetic` / `text-kinetic` | `--kinetic` | Trajectory progress / execution state (`kinetic-ink`). |
 | success | `bg-success` / `text-success` | `--success` | Positive state. |
 | warning | `bg-warning` / `text-warning` | `--warning` | Caution state. **Added by this pass — did not previously exist.** |
 | danger | `bg-destructive` / `text-destructive` | `--destructive` | Destructive/error state. Named `destructive` in code for shadcn/ui convention continuity; `danger` is the semantic name. |

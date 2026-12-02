@@ -82,7 +82,7 @@
 - **The Marginalia Rail:** A dedicated $48\text{px}$ left-hand margin running down the screen that holds numbered sequence markers (`01`, `02`, `03`), cadence labels, and execution timestamps, creating an unmistakable monograph aesthetic.
 
 ### 5. Application Across Core Views
-- **Dashboard:** Unbroken page flow. The Primary Focus is a monumental statement; the 2 Supporting Routines sit below an archival divider rule with clean, minimalist ink-fill circular checkboxes.
+- **Dashboard:** Unbroken page flow. The Primary Focus is a monumental statement; up to 5 Supporting Routines sit below an archival divider rule with clean, minimalist ink-fill circular checkboxes.
 - **Journey:** Trajectory is visualized as an engraved historical chart reminiscent of 19th-century scientific prints, with crisp hairline vectors and clear margin explanations.
 - **Mentor:** Guidance is laid out like an essayist’s review: Evidence in an italicized quote block, Interpretation in clear prose, and Action as an underlined imperative link.
 
@@ -142,7 +142,7 @@
 
 ### 3. Mobile Composition ($390 \times 844\text{px}$)
 - The Primary Focus is a dominant structural monolith occupying the central upper deck.
-- The 2 Supporting Routines are arranged as a side-by-side dual-column architectural bay or stacked split slabs.
+- Supporting Routines (up to 5) sit in a clean hairline list below the Primary Focus.
 - The bottom navigation is a milled, frosted obsidian bar anchored to the glass base with metallic indicator pips.
 
 ### 4. Signature Design Element
@@ -269,7 +269,7 @@
 - 60% of the screen is pure, intentional negative space.
 - The 90-Day North Star floats quietly at the top center.
 - The Primary Focus stands in isolated serenity in the center third, accompanied by an elegant minimalist slider bead.
-- The 2 Supporting Routines are minimal text lines floating near the bottom, just above the horizon.
+- Up to 5 Supporting Routines are minimal text lines floating near the bottom, just above the horizon.
 
 ### 4. Signature Design Element
 - **The Living Horizon Gradient:** A subtle, living gradient curve at the bottom of the screen that shifts in color temperature based on trajectory velocity:

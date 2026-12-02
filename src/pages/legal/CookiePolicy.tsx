@@ -4,8 +4,8 @@ import { LegalPageLayout } from "@/components/shared/LegalPageLayout";
 export default function CookiePolicy() {
   return (
     <LegalPageLayout
-      title="Cookie & Local Storage Policy"
-      subtitle="Transparent breakdown of browser storage keys and third-party authentication cookies."
+      title="Cookie & Hybrid Storage Policy"
+      subtitle="Transparent breakdown of Hybrid Storage keys, cloud sync, and third-party authentication cookies."
     >
       <section className="space-y-2">
         <h2 className="text-base font-semibold text-foreground">1. Zero First-Party Tracking Cookies</h2>
@@ -45,7 +45,7 @@ export default function CookiePolicy() {
       <section className="space-y-2">
         <h2 className="text-base font-semibold text-foreground">4. Managing Storage</h2>
         <p>
-          You can clear local browser storage anytime via your browser settings or permanently erase all app storage keys by signing out or deleting your account inside Settings.
+          You can clear cached device storage anytime via your browser settings or permanently erase all Hybrid Storage keys by signing out or deleting your account inside Settings.
         </p>
       </section>
     </LegalPageLayout>

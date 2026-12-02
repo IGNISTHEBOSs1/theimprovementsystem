@@ -39,7 +39,7 @@ export function LegalPageLayout({
                 navigate("/");
               }
             }}
-            className="inline-flex items-center gap-1.5 -ml-2 min-h-[44px] px-2.5 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors rounded-xl focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#005EC4]/35 cursor-pointer"
+            className="inline-flex items-center gap-1.5 -ml-2 min-h-[44px] px-2.5 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors rounded-xl focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35 cursor-pointer"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             <span>Back</span>
@@ -47,7 +47,7 @@ export function LegalPageLayout({
 
           <Link
             to="/"
-            className="inline-flex items-center gap-2 text-xs font-semibold text-foreground hover:opacity-80 rounded-lg px-2 py-1 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#005EC4]/35"
+            className="inline-flex items-center gap-2 text-xs font-semibold text-foreground hover:opacity-80 rounded-lg px-2 py-1 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35"
           >
             <SystemLogo size={20} />
             <span>Kinetic</span>

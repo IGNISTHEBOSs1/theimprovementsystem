@@ -25,12 +25,12 @@ export default function AccountDeletion() {
           <li>Your row in <code>public.profiles</code> (display name, primary goal, target date, timezone).</li>
           <li>Your row in <code>public.game_state</code> (all active, completed, and missed tasks and routines).</li>
           <li>Your authentication identity record in Supabase <code>auth.users</code>.</li>
-          <li>All Kinetic and session keys stored in local browser/app storage on that device.</li>
+          <li>All Kinetic and session keys stored on that device in browser/app storage.</li>
         </ul>
         <p className="text-xs text-muted-foreground">
           Note: If you want a copy before deleting, use{" "}
           <Link to="/profile/settings" className="text-foreground underline underline-offset-2 font-medium">
-            Settings &rarr; Export Personal Vault
+            Settings &rarr; Export Data
           </Link>{" "}
           first.
         </p>

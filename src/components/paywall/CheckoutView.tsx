@@ -30,7 +30,7 @@ export function CheckoutView({
         <button
           type="button"
           onClick={onBack}
-          className="min-h-[44px] -ml-2 px-2 text-xs font-medium tracking-tight text-muted-foreground hover:text-foreground transition-all duration-150 cursor-pointer active:scale-[0.97] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#005EC4]/35 rounded-xl flex items-center gap-1.5 whitespace-nowrap shrink-0"
+          className="min-h-[44px] -ml-2 px-2 text-xs font-medium tracking-tight text-muted-foreground hover:text-foreground transition-all duration-150 cursor-pointer active:scale-[0.97] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35 rounded-xl flex items-center gap-1.5 whitespace-nowrap shrink-0"
         >
           <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span>Back</span>
@@ -57,7 +57,7 @@ export function CheckoutView({
           triggerHaptic.medium();
           onSuccess("Early Access (Free)");
         }}
-        className="w-full min-h-[48px] py-2.5 px-5 rounded-xl bg-[#005EC4] text-white hover:bg-[#004CA0] font-medium tracking-tight text-sm shadow-xs transition-all duration-150 active:scale-[0.97] flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#005EC4]/35"
+        className="w-full min-h-[48px] py-2.5 px-5 rounded-xl bg-cobalt text-cobalt-ink hover:bg-cobalt-hover font-medium tracking-tight text-sm shadow-xs transition-all duration-150 active:scale-[0.97] flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35"
       >
         <span>Continue in Free Early Access</span>
         <ArrowRight className="h-4 w-4" aria-hidden="true" />

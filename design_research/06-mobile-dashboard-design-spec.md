@@ -14,7 +14,7 @@ The design embodies the winning synthesis from Phase 01 research: **The Tectonic
 1. **The 3-Second Rule**: Upon opening, the user instantly absorbs their current trajectory, their single Primary Focus, and their supporting commitments without visual clutter.
 2. **Absolute Discipline Invariants**:
    - Exactly **1 Primary Focus**.
-   - Maximum **2 Supporting Routines**.
+   - Up to **5 Supporting Routines**.
    - No streak meters, flame badges, or attendance guilt.
    - Progress measured exclusively by trajectory velocity and the signature **$\pm 10\%$ Trajectory Buffer Cone**.
 3. **Physical Weight & Tactility**: Moving parts feel milled and seated; completions feel irreversible and consequential; surfaces carry tactile depth through neoskeuomorphic specular highlights and milled recessed tracks.

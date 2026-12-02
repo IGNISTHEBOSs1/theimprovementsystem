@@ -34,6 +34,11 @@ import {
   resetClientAuthRateLimit,
   validateHumanSubmission,
 } from "../authRateLimit.ts";
+import {
+  addDaysToDateStr,
+  isQuestExpired,
+  nextOccurrencesToCreate,
+} from "../../hooks/useDashboardData.ts";
 import type { Quest } from "../../types/quest.ts";
 
 function createMemoryStorage(): Storage {
@@ -428,5 +433,61 @@ describe("Compliance & Data Sovereignty Verification", () => {
 
     clearOfflineQuestQueue(uid, store);
     assert.equal(readOfflineQuestQueue(uid, store).length, 0);
+  });
+
+  it("handles routine rescheduling with scheduledFor without expiring prematurely or spawning duplicates", () => {
+    assert.equal(addDaysToDateStr("2026-12-31", 1), "2027-01-01");
+    assert.equal(addDaysToDateStr("2026-12-02", 2), "2026-12-04");
+
+    const deferredRoutine: Quest = {
+      id: "routine-rescheduled",
+      title: "Deep reading",
+      priority: "Important",
+      role: "routine",
+      timeFrame: "Today",
+      completed: false,
+      failed: false,
+      linkedToGoal: false,
+      createdAt: "2026-12-01T09:00:00.000Z",
+      scheduledFor: "2026-12-03",
+      seriesId: "series-read",
+      recurrenceDays: [0, 1, 2, 3, 4, 5, 6],
+    };
+
+    // Before target date: NOT expired even though created on Dec 1
+    assert.equal(isQuestExpired(deferredRoutine, "2026-12-02", "UTC"), false);
+    // On target date (Dec 3): active today, NOT expired
+    assert.equal(isQuestExpired(deferredRoutine, "2026-12-03", "UTC"), false);
+    // Day AFTER target date (Dec 4): now expired and eligible for sweep
+    assert.equal(isQuestExpired(deferredRoutine, "2026-12-04", "UTC"), true);
+
+    // Next recurrence should not spawn a duplicate while a future-scheduled unresolved instance exists
+    const created = nextOccurrencesToCreate(
+      [
+        {
+          ...deferredRoutine,
+          id: "routine-prev",
+          completed: true,
+          scheduledFor: undefined,
+          createdAt: "2026-11-30T09:00:00.000Z",
+        },
+        deferredRoutine,
+      ],
+      "2026-12-02",
+      3,
+      new Date("2026-12-02T10:00:00.000Z"),
+      "UTC",
+    );
+    assert.equal(created.length, 0);
+
+    // Clearing scheduledFor via offline patch deletes property cleanly
+    const returnedToToday = applyOfflineQueueLocally([deferredRoutine], [
+      {
+        op: "patch",
+        questId: deferredRoutine.id,
+        updates: { scheduledFor: null },
+      },
+    ]);
+    assert.equal(returnedToToday[0].scheduledFor, undefined);
   });
 });

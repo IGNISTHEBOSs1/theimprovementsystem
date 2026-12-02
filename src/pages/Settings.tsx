@@ -480,7 +480,7 @@ export default function Settings() {
                 </div>
                 <Button
                   type="submit"
-                  className="h-10 px-5 shrink-0 font-medium tracking-tight text-[13px] bg-[#005EC4] hover:bg-[#004CA0] text-white shadow-xs transition-all duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#005EC4]/35 rounded-xl"
+                  className="h-10 px-5 shrink-0 font-medium tracking-tight text-[13px] bg-cobalt hover:bg-cobalt-hover text-cobalt-ink shadow-xs transition-all duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35 rounded-xl"
                   disabled={tzSaving || !timezone}
                 >
                   {tzSaving ? "Saving…" : "Save Region"}
@@ -519,10 +519,10 @@ export default function Settings() {
                 </div>
                 <div>
                   <span className="text-[14px] font-semibold text-foreground tracking-tight block">
-                    Local Browser Storage &amp; Sync
+                    Hybrid Storage &amp; Sync
                   </span>
                   <p className="text-[12px] text-muted-foreground">
-                    UI preferences live in standard unencrypted browser storage for instant responsiveness; signed-in trajectory data syncs over HTTPS.
+                    UI preferences stay cached on your device for instant responsiveness; signed-in trajectory data syncs over HTTPS.
                   </p>
                 </div>
               </div>
@@ -557,7 +557,7 @@ export default function Settings() {
                 </div>
                 <div>
                   <span className="text-[14px] font-semibold text-foreground tracking-tight block">
-                    Export Personal Vault
+                    Export Data Backup
                   </span>
                   <p className="text-[12px] text-muted-foreground">
                     Download a complete JSON backup of your profile, timezone, and commitment history.
@@ -653,7 +653,7 @@ export default function Settings() {
             <div className="p-4 sm:p-5 flex flex-col sm:flex-row gap-2.5">
               <Button
                 type="button"
-                className="h-10 px-5 text-[13px] font-medium tracking-tight rounded-xl bg-[#005EC4] hover:bg-[#004CA0] text-white shadow-xs transition-all duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#005EC4]/35 cursor-pointer"
+                className="h-10 px-5 text-[13px] font-medium tracking-tight rounded-xl bg-cobalt hover:bg-cobalt-hover text-cobalt-ink shadow-xs transition-all duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35 cursor-pointer"
                 onClick={() => navigate("/subscription")}
               >
                 <span>View Early Access &amp; Planned Tiers</span>
@@ -672,19 +672,19 @@ export default function Settings() {
           </h2>
           <div className="apple-grouped-card divide-y divide-border/40">
             <div className="p-4 sm:p-5 flex flex-wrap gap-2.5">
-              <Link to="/privacy" className="text-xs font-medium text-[#005EC4] dark:text-sky-400 hover:underline px-2 py-1 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005EC4]">
+              <Link to="/privacy" className="text-xs font-medium text-cobalt dark:text-sky-400 hover:underline px-2 py-1 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cobalt">
                 Privacy Policy
               </Link>
-              <Link to="/terms" className="text-xs font-medium text-[#005EC4] dark:text-sky-400 hover:underline px-2 py-1 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005EC4]">
+              <Link to="/terms" className="text-xs font-medium text-cobalt dark:text-sky-400 hover:underline px-2 py-1 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cobalt">
                 Terms &amp; Conditions
               </Link>
-              <Link to="/cookies" className="text-xs font-medium text-[#005EC4] dark:text-sky-400 hover:underline px-2 py-1 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005EC4]">
-                Cookie &amp; Storage Policy
+              <Link to="/cookies" className="text-xs font-medium text-cobalt dark:text-sky-400 hover:underline px-2 py-1 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cobalt">
+                Cookie &amp; Hybrid Storage Policy
               </Link>
-              <Link to="/refund-policy" className="text-xs font-medium text-[#005EC4] dark:text-sky-400 hover:underline px-2 py-1 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005EC4]">
+              <Link to="/refund-policy" className="text-xs font-medium text-cobalt dark:text-sky-400 hover:underline px-2 py-1 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cobalt">
                 Refund Policy
               </Link>
-              <Link to="/account-deletion" className="text-xs font-medium text-[#005EC4] dark:text-sky-400 hover:underline px-2 py-1 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005EC4]">
+              <Link to="/account-deletion" className="text-xs font-medium text-cobalt dark:text-sky-400 hover:underline px-2 py-1 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cobalt">
                 Account Deletion Guide
               </Link>
             </div>
@@ -779,12 +779,21 @@ export default function Settings() {
           )}
           {deleteError && (
             <p className="text-xs text-destructive flex items-center gap-1.5 px-4 pt-2" role="alert">
-              <AlertTriangle className="size-3.5" />
-              <span>Unable to delete account. Please try again or contact support.</span>
+              <AlertTriangle className="size-3.5 shrink-0" />
+              <span>
+                Unable to delete account. Please try again or email{" "}
+                <a
+                  href="mailto:kineticusersupport@gmail.com?subject=Kinetic%20Account%20Deletion%20Support"
+                  className="underline underline-offset-2 font-medium text-foreground hover:text-cobalt"
+                >
+                  kineticusersupport@gmail.com
+                </a>
+                .
+              </span>
             </p>
           )}
           <p className="apple-section-footer">
-            Deleting your account permanently removes your cloud profile and clears local browser storage on this device.
+            Deleting your account permanently removes your cloud profile and clears cached Hybrid Storage data on this device.
           </p>
         </div>
       </div>

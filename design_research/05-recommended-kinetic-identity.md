@@ -20,7 +20,7 @@
 - **Post-Execution (Evening Reflection):** Grounded satisfaction. The user sees their trajectory vector advance cleanly within the $\pm 10\%$ buffer cone—unshakable proof of personal agency.
 
 ### Core Design Principles
-1. **The Law of Absolute Restraint (1 + 2):** Exactly one Primary Focus, a maximum of two Supporting Routines. The layout must enshrine this hierarchy spatially: the Primary Focus owns the dominant upper deck; routines occupy the supporting split bay.
+1. **The Law of Absolute Restraint (1 + 5):** Exactly one Primary Focus, up to five Supporting Routines. The layout must enshrine this hierarchy spatially: the Primary Focus owns the dominant upper deck; routines occupy the supporting list.
 2. **Planes Over Boxes (Card Elimination):** Content is organized on tactile structural slabs and editorial baseline planes. Never nest arbitrary rounded cards inside other cards.
 3. **Directional Specular Lighting:** In dark mode, depth is articulated through directional light—crisp `1px` top-edge specular chamfers (`inset 0 1px 0 rgba(255,255,255,0.15)`) paired with deep ambient occlusion below. In light mode, surfaces behave like carved limestone.
 4. **Trajectory Over Attendance:** Never celebrate unbroken attendance streaks. Honor the **$\pm 10\%$ Mathematical Buffer Cone**, visualizing human resilience and margin rather than fragility.

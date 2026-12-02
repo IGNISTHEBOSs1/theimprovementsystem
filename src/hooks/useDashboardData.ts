@@ -122,10 +122,21 @@ export function nextEligibleDayLabel(recurrenceDays: number[], fromWeekday: numb
 // toServerLocalDate() used everywhere else a UTC instant becomes a local
 // calendar date, so there is exactly one time-conversion path in this
 // file, not two.
+export function addDaysToDateStr(dateStr: string, days: number): string {
+  const [y, m, d] = dateStr.split("-").map(Number);
+  if (!Number.isFinite(y) || !Number.isFinite(m) || !Number.isFinite(d)) {
+    return dateStr;
+  }
+  const dt = new Date(Date.UTC(y, m - 1, d + days));
+  return dt.toISOString().slice(0, 10);
+}
+
 export function isQuestExpired(quest: Quest, today: string, timezone: string): boolean {
   if (quest.completed || quest.failed) return false;
   if (quest.timeFrame !== "Today") return false;
-  return toServerLocalDate(new Date(quest.createdAt), timezone).dateStr !== today;
+  if (quest.scheduledFor && quest.scheduledFor > today) return false;
+  const activeDay = quest.scheduledFor ?? toServerLocalDate(new Date(quest.createdAt), timezone).dateStr;
+  return activeDay !== today;
 }
 
 export function isQuestResolvedToday(quest: Quest, today: string, timezone: string): boolean {
@@ -140,16 +151,18 @@ export function isQuestResolvedToday(quest: Quest, today: string, timezone: stri
 }
 
 // True if this Quest currently counts toward the account's active-Quest
-// capacity: neither resolved (completed/failed) nor expired. Shared by
-// the commit-time capacity guard, the recurrence continuation check, and
-// `activeQuests` below — same definition, one place.
+// capacity: neither resolved (completed/failed), rescheduled into the future,
+// nor expired. Shared by the commit-time capacity guard, the recurrence
+// continuation check, and `activeQuests` below — same definition, one place.
 //
 // `today` and `timezone` are both REQUIRED, not defaulted, and must
 // always be the caller's server-authoritative values (serverLocal.dateStr
 // and the account's stored IANA timezone). See isQuestExpired above for
 // the root-cause bug this guards against reintroducing.
 function occupiesActiveSlot(quest: Quest, today: string, timezone: string): boolean {
-  return !quest.completed && !quest.failed && !isQuestExpired(quest, today, timezone);
+  if (quest.completed || quest.failed) return false;
+  if (quest.scheduledFor && quest.scheduledFor > today) return false;
+  return !isQuestExpired(quest, today, timezone);
 }
 
 // Founder Decision (Quest recurrence chunk): a recurring series survives
@@ -233,10 +246,13 @@ export function nextOccurrencesToCreate(
     const alreadyHasToday = occurrences.some(
       (q) => toServerLocalDate(new Date(q.createdAt), timezone).dateStr === todayStr,
     );
+    const hasPendingFutureOccurrence = occurrences.some(
+      (q) => !q.completed && !q.failed && Boolean(q.scheduledFor && q.scheduledFor > todayStr),
+    );
     const isResolved = mostRecent.completed || mostRecent.failed;
     const isEligibleToday = (mostRecent.recurrenceDays ?? []).includes(todayWeekday);
 
-    if (isResolved && isEligibleToday && !alreadyHasToday) {
+    if (isResolved && isEligibleToday && !alreadyHasToday && !hasPendingFutureOccurrence) {
       const next: Quest = {
         ...mostRecent,
         id: crypto.randomUUID(),
@@ -667,6 +683,7 @@ export function useDashboardData(userId?: string, timezone?: string | null) {
       goalName?: string;
       cadence?: CadencePreset;
       customDays?: number[];
+      scheduledFor?: string | null;
     }
   ) => {
     if (!userId || writeLockRef.current) return { error: null };
@@ -679,6 +696,17 @@ export function useDashboardData(userId?: string, timezone?: string | null) {
     }
 
     const serverLocal = await getServerLocalDate(timezone);
+    const effectiveRole = updates.role ?? getQuestRole(quest);
+    if (
+      updates.scheduledFor &&
+      updates.scheduledFor > serverLocal.dateStr &&
+      effectiveRole === "focus"
+    ) {
+      return {
+        error: new Error("Your Primary Focus stays locked to today and cannot be rescheduled."),
+      };
+    }
+
     const activeOthers = safeQuests.filter(
       (q) => q.id !== questId && occupiesActiveSlot(q, serverLocal.dateStr, timezone || "UTC")
     );
@@ -736,8 +764,19 @@ export function useDashboardData(userId?: string, timezone?: string | null) {
           ...(updates.priority !== undefined ? { priority: updates.priority } : {}),
           ...(updates.role !== undefined ? { role: updates.role } : {}),
           ...(updates.linkedToGoal !== undefined ? { linkedToGoal: updates.linkedToGoal } : {}),
+          ...(updates.scheduledFor !== undefined
+            ? updates.scheduledFor
+              ? { scheduledFor: updates.scheduledFor }
+              : {}
+            : {}),
           goalName: resolvedGoalName,
         };
+        if (updates.scheduledFor === null) {
+          delete updatedItem.scheduledFor;
+        }
+        if (updates.role === "focus") {
+          delete updatedItem.scheduledFor;
+        }
         if (cadenceUpdated) {
           if (nextSeriesId && nextRecurrenceDays) {
             updatedItem.seriesId = nextSeriesId;
@@ -787,24 +826,87 @@ export function useDashboardData(userId?: string, timezone?: string | null) {
     return { error: dbError };
   }, [persistMutations, state, userId, timezone]);
 
-  // One-Tap Bump (Recalibrate): Forgiving rescheduling that preserves
-  // Essential quests on today's schedule and bumps non-essential (Important /
-  // Optional) uncompleted quests to T+1 (tomorrow) to protect user momentum.
+  // Reschedule a supporting routine to tomorrow or a chosen future date.
+  // Primary Focus tasks are strictly locked to today and cannot be deferred.
+  const rescheduleQuest = useCallback(async (questId: string, targetDateStr?: string) => {
+    if (!userId || writeLockRef.current) return { scheduledFor: null as string | null, error: null };
+    const safeQuests = Array.isArray(state?.quests) ? state.quests.filter(Boolean) : [];
+    const target = safeQuests.find((item) => item.id === questId);
+    if (!target || target.completed || target.failed) {
+      return { scheduledFor: null, error: null };
+    }
+    if (getQuestRole(target) === "focus") {
+      return {
+        scheduledFor: null,
+        error: new Error("Primary Focus tasks are locked to today and cannot be rescheduled."),
+      };
+    }
+
+    const serverLocal = await getServerLocalDate(timezone);
+    const nextDateStr =
+      targetDateStr && targetDateStr >= serverLocal.dateStr
+        ? targetDateStr
+        : addDaysToDateStr(serverLocal.dateStr, 1);
+    const movingBackToToday = nextDateStr === serverLocal.dateStr;
+
+    if (movingBackToToday) {
+      const activeRoutinesCount = safeQuests.filter(
+        (q) =>
+          q.id !== questId &&
+          getQuestRole(q) === "routine" &&
+          occupiesActiveSlot(q, serverLocal.dateStr, timezone || "UTC")
+      ).length;
+      if (activeRoutinesCount >= MAX_ROUTINE_SLOTS) {
+        return {
+          scheduledFor: null,
+          error: new Error("Today's 5 supporting routine slots are currently full."),
+        };
+      }
+    }
+
+    const nextQuests = safeQuests.map((item) => {
+      if (item.id !== questId) return item;
+      if (movingBackToToday) {
+        const rest = { ...item };
+        delete rest.scheduledFor;
+        return rest;
+      }
+      return { ...item, scheduledFor: nextDateStr };
+    });
+
+    writeLockRef.current = true;
+    setSaving(true);
+    setState((prev) => ({ ...prev, quests: nextQuests }));
+    const { error: dbError } = await persistMutations([
+      {
+        op: "patch",
+        questId,
+        updates: { scheduledFor: movingBackToToday ? null : nextDateStr },
+      },
+    ]);
+    writeLockRef.current = false;
+    setSaving(false);
+    return { scheduledFor: movingBackToToday ? null : nextDateStr, error: dbError };
+  }, [persistMutations, state, userId, timezone]);
+
+  // One-Tap Bump (Recalibrate): Forgiving rescheduling that keeps Primary
+  // Focus and Essential items anchored today while moving deferrable routines
+  // to T+1 (tomorrow) using server-authoritative calendar math.
   const recalibrateSchedule = useCallback(async () => {
     if (!userId || writeLockRef.current) return { shiftedCount: 0, error: null };
 
-    const tomorrow = new Date();
-    tomorrow.setDate(tomorrow.getDate() + 1);
-    const tomorrowStr = tomorrow.toISOString().split("T")[0];
+    const serverLocal = await getServerLocalDate(timezone);
+    const tomorrowStr = addDaysToDateStr(serverLocal.dateStr, 1);
 
     let shiftedCount = 0;
-    const nextQuests = state.quests.map((item) => {
-      // 1. Filter all uncompleted Quests
+    const shiftedIds: string[] = [];
+    const safeQuests = Array.isArray(state?.quests) ? state.quests.filter(Boolean) : [];
+    const nextQuests = safeQuests.map((item) => {
       if (item.completed || item.failed) return item;
-      // 2. Keep Quests tagged as "Essential" on today's schedule
-      if (item.priority === "Essential") return item;
-      // 3. Change due_date / scheduledFor of "Important" or "Optional" to T+1
+      if (getQuestRole(item) === "focus" || item.priority === "Essential") return item;
+      if (item.scheduledFor && item.scheduledFor >= tomorrowStr) return item;
       shiftedCount += 1;
+      shiftedIds.push(item.id);
       return {
         ...item,
         scheduledFor: tomorrowStr,
@@ -816,18 +918,16 @@ export function useDashboardData(userId?: string, timezone?: string | null) {
     writeLockRef.current = true;
     setSaving(true);
     setState((prev) => ({ ...prev, quests: nextQuests }));
-    const mutations: QuestMutationPayload[] = state.quests
-      .filter((item) => !item.completed && !item.failed && item.priority !== "Essential")
-      .map((item) => ({
-        op: "patch",
-        questId: item.id,
-        updates: { scheduledFor: tomorrowStr },
-      }));
+    const mutations: QuestMutationPayload[] = shiftedIds.map((id) => ({
+      op: "patch",
+      questId: id,
+      updates: { scheduledFor: tomorrowStr },
+    }));
     const { error: dbError } = await persistMutations(mutations);
     writeLockRef.current = false;
     setSaving(false);
     return { shiftedCount, error: dbError };
-  }, [persistMutations, state, userId]);
+  }, [persistMutations, state, userId, timezone]);
 
   // Founder Decision (Quest domain model cleanup chunk): xpReward and
   // creditReward — RPG-era fields with no live consumer, fixed unseen
@@ -1100,6 +1200,7 @@ export function useDashboardData(userId?: string, timezone?: string | null) {
     updateSeriesRecurrence,
     pauseSeries,
     resumeSeries,
+    rescheduleQuest,
     recalibrateSchedule,
     commitToTodaysQuest,
     seedOnboardingRoutines,

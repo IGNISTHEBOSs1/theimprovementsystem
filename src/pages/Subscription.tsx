@@ -32,7 +32,13 @@ export default function Subscription() {
   const [searchParams] = useSearchParams();
   const fromOnboarding = searchParams.get("from") === "onboarding";
   const { profile } = useAuth();
-  const pricingData: PricingTierData = getPricingByCountry(profile?.timezone ? undefined : "US");
+  const pricingCountry =
+    profile?.timezone === "Asia/Kolkata" || profile?.timezone === "Asia/Calcutta"
+      ? "IN"
+      : profile?.timezone
+        ? undefined
+        : "US";
+  const pricingData: PricingTierData = getPricingByCountry(pricingCountry);
   const subState = getSubscriptionState();
   const entitlements = getEffectiveEntitlements(subState);
   const reverseTrial = entitlements.reverseTrial;
@@ -52,7 +58,7 @@ export default function Subscription() {
                 navigate(-1);
               }
             }}
-            className="inline-flex items-center gap-1.5 -ml-2 min-h-[44px] px-2 text-muted-foreground hover:text-foreground active:scale-[0.97] transition-all duration-150 cursor-pointer rounded-xl focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#005EC4]/35"
+            className="inline-flex items-center gap-1.5 -ml-2 min-h-[44px] px-2 text-muted-foreground hover:text-foreground active:scale-[0.97] transition-all duration-150 cursor-pointer rounded-xl focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35"
             aria-label={fromOnboarding ? "Continue to Dashboard" : "Back"}
           >
             <ArrowLeft className="h-5 w-5 stroke-[2]" />
@@ -114,7 +120,7 @@ export default function Subscription() {
                 triggerHaptic.light();
                 navigate("/", { replace: true });
               }}
-              className="min-h-11 px-5 py-2.5 text-xs font-medium tracking-tight rounded-xl bg-[#005EC4] hover:bg-[#004CA0] text-white shrink-0 cursor-pointer transition-all duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#005EC4]/35"
+              className="min-h-11 px-5 py-2.5 text-xs font-medium tracking-tight rounded-xl bg-cobalt hover:bg-cobalt-hover text-cobalt-ink shrink-0 cursor-pointer transition-all duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35"
             >
               <span>Return to Dashboard</span>
               <ArrowRight className="h-4 w-4 ml-1" aria-hidden="true" />
@@ -199,7 +205,7 @@ export default function Subscription() {
                 <Button
                   type="button"
                   disabled={!BILLING_LIVE}
-                  className="w-full min-h-11 rounded-xl bg-[#005EC4] hover:bg-[#004CA0] text-white text-xs sm:text-sm font-medium"
+                  className="w-full min-h-11 rounded-xl bg-cobalt hover:bg-cobalt-hover text-cobalt-ink text-xs sm:text-sm font-medium"
                 >
                   {BILLING_LIVE ? `Subscribe Annually (${pricingData.annual.displayPrice}/yr)` : "Free During Early Access (Billing Soon)"}
                 </Button>
@@ -350,7 +356,7 @@ export default function Subscription() {
                   </tr>
                   <tr>
                     <td className="py-3.5 px-5 font-medium text-foreground">Data Portability &amp; Sync</td>
-                    <td className="py-3.5 px-5 text-muted-foreground">Local storage + full JSON export</td>
+                    <td className="py-3.5 px-5 text-muted-foreground">Hybrid Storage + full JSON export</td>
                     <td className="py-3.5 px-5 text-foreground font-semibold">Cloud sync + multi-cycle archives</td>
                   </tr>
                   <tr>

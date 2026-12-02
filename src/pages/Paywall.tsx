@@ -101,7 +101,7 @@ export default function Paywall() {
           <button
             type="button"
             onClick={handleBack}
-            className="inline-flex items-center justify-center -ml-2 min-h-[44px] min-w-[44px] p-2 text-muted-foreground hover:text-foreground transition-all duration-150 active:scale-[0.97] cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#005EC4]/35 rounded-xl"
+            className="inline-flex items-center justify-center -ml-2 min-h-[44px] min-w-[44px] p-2 text-muted-foreground hover:text-foreground transition-all duration-150 active:scale-[0.97] cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35 rounded-xl"
             aria-label="Back"
           >
             <ArrowLeft className="h-5 w-5 stroke-[2]" />

@@ -116,6 +116,9 @@ export function applySingleMutationLocally(
           if (mutation.updates.recurrenceDays === null) {
             delete next.recurrenceDays;
           }
+          if (mutation.updates.scheduledFor === null) {
+            delete next.scheduledFor;
+          }
           return next;
         }
         if (

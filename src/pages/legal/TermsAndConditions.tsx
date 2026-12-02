@@ -48,7 +48,7 @@ export default function TermsAndConditions() {
         <h2 className="text-base font-semibold text-foreground">5. Future Paid Plans &amp; &ldquo;Lifetime Access&rdquo; Definition</h2>
         <ul className="list-disc pl-5 space-y-1.5 text-muted-foreground">
           <li>
-            <strong className="text-foreground">Free Core Tier:</strong> Includes 1 Primary Focus, up to 5 Supporting Routines, and the live ±10% buffer cone over a 30-day cycle (3 flex days) with local storage and JSON backup.
+            <strong className="text-foreground">Free Core Tier:</strong> Includes 1 Primary Focus, up to 5 Supporting Routines, and the live ±10% buffer cone over a 30-day cycle (3 flex days) with Hybrid Storage and JSON backup.
           </li>
           <li>
             <strong className="text-foreground">Subscriptions (Pro Monthly &amp; Pro Annual):</strong> When live store or Merchant-of-Record billing launches, recurring subscriptions automatically renew at the disclosed interval until canceled through Google Play, Apple App Store, or account billing settings before renewal. Paid entitlements verify server-side from store/payment receipts.

@@ -269,7 +269,7 @@ export function CancellationPortalView({
               <button
                 type="button"
                 onClick={handleDownloadTelemetry}
-                className="w-full min-h-[44px] px-5 py-2.5 rounded-xl border border-border/80 bg-card hover:bg-muted/40 text-foreground text-xs font-medium tracking-tight transition-all duration-150 flex items-center justify-center gap-2 cursor-pointer active:scale-[0.97] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#005EC4]/35"
+                className="w-full min-h-[44px] px-5 py-2.5 rounded-xl border border-border/80 bg-card hover:bg-muted/40 text-foreground text-xs font-medium tracking-tight transition-all duration-150 flex items-center justify-center gap-2 cursor-pointer active:scale-[0.97] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35"
               >
                 <Download className="h-3.5 w-3.5" />
                 <span>Export data (JSON)</span>
@@ -290,7 +290,7 @@ export function CancellationPortalView({
               <button
                 type="button"
                 onClick={onClose}
-                className="w-full min-h-[44px] px-5 py-2.5 rounded-xl border border-border/80 bg-card hover:bg-muted/60 text-foreground text-xs font-medium tracking-tight transition-all duration-150 active:scale-[0.97] cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#005EC4]/35"
+                className="w-full min-h-[44px] px-5 py-2.5 rounded-xl border border-border/80 bg-card hover:bg-muted/60 text-foreground text-xs font-medium tracking-tight transition-all duration-150 active:scale-[0.97] cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35"
               >
                 Keep my subscription active
               </button>

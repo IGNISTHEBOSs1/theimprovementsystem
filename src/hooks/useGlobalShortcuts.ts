@@ -72,6 +72,7 @@ export function useGlobalShortcuts({ onOpenCommandPalette }: UseGlobalShortcutsO
             navigate("/");
             return;
           case "q":
+          case "t":
             e.preventDefault();
             soundEngine.playNavigation();
             triggerHaptic("selection");

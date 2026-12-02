@@ -113,8 +113,8 @@ const VALUE_PILLARS = [
   },
   {
     icon: Layers,
-    title: "Local-First & Private",
-    detail: "Zero ad trackers. Encrypted private sync.",
+    title: "Hybrid Storage",
+    detail: "Zero ad trackers. Fast browser cache + HTTPS cloud sync.",
   },
 ] as const;
 

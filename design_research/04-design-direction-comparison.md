@@ -39,7 +39,7 @@
 - **Originality & Brand Recognizability (22.0 / 25):** Bold and immediately recognizable. Instead of flat software cards or decorative gradients, it introduces **sculpted tectonic depth**: milled basalt slabs, directional top-edge specular chamfers (`inset 0 1px 0 rgba(255,255,255,0.15)`), and physical recessed slider trenches.
 - **Visual Quality & Craftsmanship (19.5 / 20):** Flawless execution of physical materiality without skeuomorphic cheesiness. Surfaces possess weight and physical presence. Dark Obsidian feels like a milled instrument; Light Limestone feels like carved architectural stone.
 - **Mobile Usability & Ergonomics (18.5 / 20):** Best-in-class touch ergonomics. The recessed slider track with physical detents gives the slide-to-complete interaction a tangible, mechanical satisfying resistance. Structural bays are unmistakably tap-friendly.
-- **Information Hierarchy (14.5 / 15):** The Primary Focus plinth is physically elevated above the surrounding surface, commanding instant optical dominance in under 1.5 seconds. The 2 Supporting Routines sit below in clean split bays, perfectly mirroring the 1 + 2 constraint.
+- **Information Hierarchy (14.5 / 15):** The Primary Focus plinth is physically elevated above the surrounding surface, commanding instant optical dominance in under 1.5 seconds. Up to 5 Supporting Routines sit below in a restrained hairline list, matching the `1 + 5` constraint.
 - **Product Personality (9.5 / 10):** Confident, disciplined, unyielding, tactile, authoritative. Communicates that user commitments are permanent and consequential.
 - **Scalability Across Screens (9.0 / 10):** Scales naturally across all 8 screens without compromise. Settings rows become milled modular panels; Journey trajectory chart is etched into dark glass; Mentor guidance behaves like diagnostic briefing slabs.
 
@@ -91,7 +91,7 @@ While **Direction 02 (Monolithic Obsidian)** is the decisive winner on the objec
 - From **Direction 02 (Monolithic Obsidian)**, Kinetic takes:
   1. The physical sculpted plinth architecture and directional top-edge specular chamfers (`inset 0 1px 0 rgba(255,255,255,0.15)`).
   2. The recessed mechanical slider track with 65% physical detent and haptic lock-in.
-  3. The structural split-bay layout for the 2 Supporting Routines.
+  3. The structural hairline list for up to 5 Supporting Routines.
   4. The milled frosted obsidian navigation dock.
 - From **Direction 01 (Chronicle Monograph)**, Kinetic takes:
   1. The typographic scale jump and editorial gravity (pairing an authoritative display face with tabular data numerals).

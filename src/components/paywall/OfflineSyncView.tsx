@@ -57,19 +57,19 @@ export function OfflineSyncView({ onProceedToPact, onReconnected }: OfflineSyncV
       {/* Offline Status Badge */}
       <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 dark:text-emerald-400 text-xs font-mono font-medium">
         <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-        <span>Local Browser Sync Active</span>
+        <span>Hybrid Storage Active</span>
       </div>
 
       <div className="space-y-1.5 text-center sm:text-left">
         <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-foreground">
-          Changes Saved Locally
+          Changes Queued in Hybrid Storage
         </h1>
         <p className="text-xs text-muted-foreground leading-relaxed text-pretty">
-          Your preferences are saved locally in browser storage while offline and will sync to your account once connected.
+          Your changes are cached on this device while offline and sync over HTTPS to your account once connected.
         </p>
       </div>
 
-      {/* Vault Milled Slab */}
+      {/* Sync Status Card */}
       <div className="rounded-2xl border border-border/80 bg-card p-4 shadow-[var(--shadow-card)] space-y-3">
         <div className="flex items-center justify-between border-b border-border/60 pb-2">
           <span className="text-xs font-mono font-semibold text-foreground flex items-center gap-2">
@@ -83,9 +83,9 @@ export function OfflineSyncView({ onProceedToPact, onReconnected }: OfflineSyncV
 
         <div className="space-y-2 text-xs font-mono">
           <div className="flex items-center justify-between text-muted-foreground">
-            <span>Vault token:</span>
+            <span>Sync token:</span>
             <span className="font-semibold text-foreground truncate max-w-[180px]">
-              {cachedData?.token || "vault_token_synced"}
+              {cachedData?.token || "hybrid_sync_ready"}
             </span>
           </div>
           <div className="flex items-center justify-between text-muted-foreground">

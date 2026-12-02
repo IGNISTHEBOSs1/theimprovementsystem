@@ -195,7 +195,7 @@ export function AutoRebalanceModal({
             size="sm"
             onClick={() => void handleApply()}
             disabled={applying || pausing || reducing || Boolean(appliedMessage)}
-            className="min-h-10 text-xs font-medium tracking-tight rounded-xl bg-[#005EC4] hover:bg-[#004CA0] text-white active:scale-[0.97] transition-all duration-150 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#005EC4]/35"
+            className="min-h-10 text-xs font-medium tracking-tight rounded-xl bg-cobalt hover:bg-cobalt-hover text-cobalt-ink active:scale-[0.97] transition-all duration-150 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35"
           >
             {applying
               ? "Applying…"

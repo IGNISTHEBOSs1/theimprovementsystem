@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Check, CheckCircle2, ChevronRight, Loader2, Pencil, Sparkles, Target, X } from "lucide-react";
+import { CalendarClock, Check, CheckCircle2, ChevronRight, History, Loader2, Pencil, Settings, Sparkles, Target, X } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -21,6 +21,7 @@ import {
   deriveGoalPace,
   deriveGoalStats,
   deriveWeeklyCadence,
+  resolveGoalHorizonDays,
 } from "@/lib/trajectory";
 import { deriveInsights } from "@/lib/insights";
 import { deriveGuidance } from "@/lib/guidance";
@@ -46,9 +47,10 @@ interface SecondaryQuestItemProps {
   completing: boolean;
   onComplete: (questId: string) => void;
   onEdit: (quest: Quest) => void;
+  onReschedule: (questId: string) => void;
 }
 
-function SecondaryQuestItem({ quest, completing, onComplete, onEdit }: SecondaryQuestItemProps) {
+function SecondaryQuestItem({ quest, completing, onComplete, onEdit, onReschedule }: SecondaryQuestItemProps) {
   const [completionStage, setCompletionStage] = useState<"idle" | "complete">("idle");
   const shouldReduceMotion = useReducedMotion();
   const isCompleted = completionStage !== "idle";
@@ -155,6 +157,20 @@ function SecondaryQuestItem({ quest, completing, onComplete, onEdit }: Secondary
           type="button"
           onClick={() => {
             soundEngine.playTap();
+            onReschedule(quest.id);
+          }}
+          disabled={completing || isCompleted}
+          aria-label={`Reschedule "${quest.title}" to tomorrow`}
+          title="Reschedule to tomorrow"
+          className="size-11 sm:size-9 min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 flex items-center justify-center rounded-xl text-muted-foreground/70 hover:text-foreground hover:bg-muted/60 active:scale-[0.97] transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35"
+        >
+          <CalendarClock className="size-4" aria-hidden="true" />
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            soundEngine.playTap();
             onEdit(quest);
           }}
           disabled={completing || isCompleted}
@@ -197,6 +213,7 @@ export default function Dashboard() {
     lastMissedQuest,
     completeQuest,
     updateQuest,
+    rescheduleQuest,
     reload,
     todayStr,
   } = useDashboardDataContext();
@@ -250,6 +267,24 @@ export default function Dashboard() {
     setCompleteError(false);
     const { error: completeErr } = await completeQuest(questId);
     if (completeErr) setCompleteError(true);
+  };
+
+  const handleRescheduleRoutine = async (questId: string) => {
+    soundEngine.playTap();
+    const { scheduledFor, error: resErr } = await rescheduleQuest(questId);
+    if (resErr) {
+      soundEngine.playError();
+      toast({
+        title: "Cannot reschedule task",
+        description: resErr instanceof Error ? resErr.message : "Please try again.",
+        variant: "destructive",
+      });
+    } else if (scheduledFor) {
+      toast({
+        title: "Routine rescheduled",
+        description: `Moved to ${scheduledFor}.`,
+      });
+    }
   };
 
   const handleSaveEdit = async (questId: string, updates: EditTaskUpdates): Promise<boolean> => {
@@ -372,7 +407,13 @@ export default function Dashboard() {
   const followThrough = deriveFollowThroughStats(safeQuests);
   const goalStats = deriveGoalStats(safeQuests, profile?.primary_goal);
   const pace = deriveGoalPace(safeQuests, profile?.primary_goal_target_date, undefined, profile?.primary_goal);
+  const systemPrefs = loadSystemPreferences();
   const completionRate = deriveFollowThroughRate(safeQuests);
+  const activeHorizonDays = resolveGoalHorizonDays({
+    preferredHorizonDays: systemPrefs?.horizonDays,
+    entitlementHorizonDays: entitlements.horizonDays,
+    hasProAccess: entitlements.hasProAccess,
+  });
 
   const primaryGoal = profile?.primary_goal;
   const elapsedDays = pace?.elapsedDays ?? 1;
@@ -395,7 +436,6 @@ export default function Dashboard() {
   const activeFocus = primaryFocusQuest;
   const activeRoutines = routineQuests;
   const topMentorSignal = insights[0]?.observation || guidance[0]?.text;
-  const systemPrefs = loadSystemPreferences();
   const greetingName = name !== "there" ? name : systemPrefs?.signatureName || "";
 
   return (
@@ -416,11 +456,11 @@ export default function Dashboard() {
           <p className="text-xs text-muted-foreground flex flex-wrap items-center gap-1.5 font-mono mt-1">
             <span>{todayDateFormatted}</span>
             <span className="text-muted-foreground/40" aria-hidden="true">/</span>
-            <span className="tabular-nums">Day {elapsedDays} of 90</span>
+            <span className="tabular-nums">Day {elapsedDays} of {activeHorizonDays}</span>
           </p>
         </div>
 
-        {/* Quiet Commitment Capacity Pill */}
+        {/* Quiet Commitment Capacity Pill + 1-Click Utility Links (3-Click Rule) */}
         <div className="flex items-center gap-2 shrink-0">
           <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-border/80 bg-card text-xs font-mono font-medium text-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]">
             <span
@@ -436,6 +476,23 @@ export default function Dashboard() {
             <span className="text-muted-foreground/50">/</span>
             <span className="text-muted-foreground">{activeRoutines.length}/5 Routines</span>
           </div>
+
+          <Link
+            to="/profile/history"
+            aria-label="Open task history"
+            title="Task History"
+            className="size-10 min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full border border-border/80 bg-card text-muted-foreground hover:text-foreground transition-colors active:scale-[0.97] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35"
+          >
+            <History className="size-4" aria-hidden="true" />
+          </Link>
+          <Link
+            to="/profile/settings"
+            aria-label="Open settings"
+            title="Settings"
+            className="size-10 min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full border border-border/80 bg-card text-muted-foreground hover:text-foreground transition-colors active:scale-[0.97] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35"
+          >
+            <Settings className="size-4" aria-hidden="true" />
+          </Link>
         </div>
       </header>
 
@@ -625,6 +682,7 @@ export default function Dashboard() {
                       completing={saving}
                       onComplete={handleComplete}
                       onEdit={setEditingQuest}
+                      onReschedule={(id) => void handleRescheduleRoutine(id)}
                     />
                   ))}
                 </AnimatePresence>
@@ -674,12 +732,12 @@ export default function Dashboard() {
               </div>
             </div>
 
-            {/* Metric 2: 90-Day Milestone Progress */}
+            {/* Metric 2: Horizon Milestone Progress */}
             <div className="py-4 space-y-1.5">
               <div className="flex items-baseline justify-between">
-                <span className="text-xs font-medium text-muted-foreground">90-Day Milestone</span>
+                <span className="text-xs font-medium text-muted-foreground">{activeHorizonDays}-Day Milestone</span>
                 <span className="font-mono text-base font-bold text-foreground tabular-nums">
-                  {goalStats.completed} / 90
+                  {goalStats.completed} / {activeHorizonDays}
                 </span>
               </div>
               <div className="flex items-center justify-between gap-3">
@@ -687,13 +745,13 @@ export default function Dashboard() {
                   to="/journey"
                   className="text-cobalt-ink text-xs font-medium hover:underline inline-flex items-center gap-0.5 shrink-0"
                 >
-                  <span>View curve ({Math.min(100, Math.round((goalStats.completed / 90) * 100))}%)</span>
+                  <span>View curve ({Math.min(100, Math.round((goalStats.completed / activeHorizonDays) * 100))}%)</span>
                   <ChevronRight className="size-3" aria-hidden="true" />
                 </Link>
                 <div className="w-24 h-1 rounded-full bg-muted overflow-hidden shrink-0">
                   <div
                     className="h-full bg-kinetic rounded-full transition-[width] duration-500 ease-smooth"
-                    style={{ width: `${Math.min(100, (goalStats.completed / 90) * 100)}%` }}
+                    style={{ width: `${Math.min(100, (goalStats.completed / activeHorizonDays) * 100)}%` }}
                   />
                 </div>
               </div>
@@ -766,6 +824,7 @@ export default function Dashboard() {
         goalLabel={profile?.primary_goal ?? undefined}
         focusAvailable={!activeFocus && !completedFocusToday}
         routineAvailable={activeRoutines.length < MAX_ROUTINE_SLOTS}
+        todayStr={todayStr}
         onOpenChange={(open) => {
           if (!open) setEditingQuest(null);
         }}

@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-import { Check, Target, Loader2, Pencil, Repeat, Zap, X } from "lucide-react";
+import { CalendarClock, Check, Target, Loader2, Lock, Pencil, Repeat, Zap, X } from "lucide-react";
 import { motion, useReducedMotion } from "framer-motion";
 import { Quest, getQuestRole } from "@/types/quest";
 import { triggerHaptic } from "@/lib/haptics";
@@ -12,19 +12,22 @@ interface QuestCardProps {
   completing?: boolean;
   onComplete: (questId: string) => void;
   onEdit?: (quest: Quest) => void;
+  onReschedule?: (questId: string) => void;
   onCancel?: (questId: string) => void;
   cancelling?: boolean;
   onPauseSeries?: (seriesId: string) => void;
   grouped?: boolean;
 }
 
-export function QuestCard({ quest, completing, onComplete, onEdit, onCancel, cancelling, grouped = false }: QuestCardProps) {
+export function QuestCard({ quest, completing, onComplete, onEdit, onReschedule, onCancel, cancelling, grouped = false }: QuestCardProps) {
   const [completionStage, setCompletionStage] = useState<"idle" | "shrink">("idle");
   const completeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const shouldReduceMotion = useReducedMotion();
   const isDone = quest.completed || quest.failed;
   const isCompleted = quest.completed || completionStage !== "idle";
+  const isFocus = getQuestRole(quest) === "focus";
   const canEdit = Boolean(onEdit) && !isDone && completionStage === "idle";
+  const canReschedule = Boolean(onReschedule) && !isFocus && !isDone && completionStage === "idle";
   const canCancel = Boolean(onCancel) && !isDone && !quest.seriesId && completionStage === "idle";
 
   useEffect(() => {
@@ -169,12 +172,33 @@ export function QuestCard({ quest, completing, onComplete, onEdit, onCancel, can
               {quest.seriesId ? <Repeat className="size-3 text-primary/70" /> : <Zap className="size-3 text-muted-foreground" />}
               <span>{quest.seriesId ? "Daily routine" : "Today"}</span>
             </span>
+            {isFocus && !isDone && (
+              <span className="inline-flex items-center gap-1 text-[11px] font-mono text-muted-foreground">
+                <Lock className="size-3" aria-hidden="true" />
+                <span>Locked today</span>
+              </span>
+            )}
           </div>
         </div>
 
-        {/* Mobile 44x44px Edit & Cancel Actions */}
-        {(canEdit || canCancel) && (
+        {/* Mobile 44x44px Reschedule, Edit & Cancel Actions */}
+        {(canReschedule || canEdit || canCancel) && (
           <div className="sm:hidden flex items-center shrink-0 self-center -mr-1">
+            {canReschedule && (
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.playTap();
+                  onReschedule!(quest.id);
+                }}
+                disabled={cancelling || completing}
+                className="size-11 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-muted-foreground/70 hover:text-foreground hover:bg-muted/60 active:scale-[0.97] transition-colors duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35"
+                title="Reschedule to tomorrow"
+                aria-label={`Reschedule "${quest.title}" to tomorrow`}
+              >
+                <CalendarClock className="size-4" aria-hidden="true" />
+              </button>
+            )}
             {canEdit && (
               <button
                 type="button"
@@ -234,10 +258,25 @@ export function QuestCard({ quest, completing, onComplete, onEdit, onCancel, can
             <span>Done</span>
           </div>
         ) : quest.failed ? (
-          <span className="text-muted-foreground text-xs font-mono">Missed</span>
+          <span className="text-muted-foreground text-xs font-mono">Unlogged</span>
         ) : (
-          (canEdit || canCancel) && (
+          (canReschedule || canEdit || canCancel) && (
             <div className="flex items-center gap-1">
+              {canReschedule && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundEngine.playTap();
+                    onReschedule!(quest.id);
+                  }}
+                  disabled={cancelling || completing || isCompleted}
+                  className="size-9 flex items-center justify-center rounded-xl text-muted-foreground/70 hover:text-foreground hover:bg-muted/60 active:scale-[0.97] transition-colors duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35"
+                  title="Reschedule to tomorrow"
+                  aria-label={`Reschedule "${quest.title}" to tomorrow`}
+                >
+                  <CalendarClock className="size-4" aria-hidden="true" />
+                </button>
+              )}
               {canEdit && (
                 <button
                   type="button"

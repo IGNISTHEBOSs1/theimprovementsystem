@@ -1,11 +1,6 @@
 import * as React from "react";
-import {
-  RiCheckLine,
-  RiCloseLine,
-  RiArrowRightLine,
-  RiSparkling2Line,
-} from "@remixicon/react";
-import { Flame, ChevronDown } from "lucide-react";
+import { RiCheckLine, RiCloseLine, RiArrowRightLine } from "@remixicon/react";
+import { ChevronDown, Minus } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -18,7 +13,6 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { SystemLogo } from "@/components/branding/Logo";
-import { AtmosphericLift, MysteriousClipReveal } from "@/components/motion";
 import { cn } from "@/lib/utils";
 
 type ComparisonRow = {
@@ -28,31 +22,30 @@ type ComparisonRow = {
   kineticText: string;
 };
 
-// 4 high-signal, punchy comparison criteria (reduced basis for instant clarity on both mobile and PC)
 const comparisons: ComparisonRow[] = [
   {
-    basis: "When life happens (missed day)",
-    subBasis: "Illness, late flights, emergencies",
-    otherText: "Resets streak to Day 0 (guilt & churn)",
-    kineticText: "±10% trajectory buffer absorbs it (vector unbroken)",
+    basis: "The Day 4–5 slip",
+    subBasis: "When life gets in the way",
+    otherText: "Threatens a Day 0 reset—pushing fake checkmarks just to prevent guilt",
+    kineticText: "±10% buffer absorbs off-days so you never have to fake a log",
   },
   {
-    basis: "Daily task load",
-    subBasis: "Cognitive overhead & willpower",
-    otherText: "Endless 15–20 item checklist overwhelm",
-    kineticText: "Strict 1 Focus + up to 5 Routines (no cluttered backlog)",
+    basis: "Daily task load & flexibility",
+    subBasis: "Focus vs. noise",
+    otherText: "Endless 15–20 item lists where everything feels overdue",
+    kineticText: "1 locked Primary Focus + up to 5 Routines you can pause or reschedule",
   },
   {
     basis: "Core metric of progress",
-    subBasis: "Static count vs dynamic vector",
-    otherText: "Static binary streak counters & badges",
-    kineticText: "Dynamic 90-day trajectory & velocity index",
+    subBasis: "Honest work vs. empty numbers",
+    otherText: "Static binary streak counters & attendance badges",
+    kineticText: "Day-step trajectory & 7-day pace across 30-day (free) or 90-day cycles",
   },
   {
-    basis: "Privacy & pricing",
-    subBasis: "Data sovereignty & access",
-    otherText: "Locked features & ad tracking",
-    kineticText: "14-day Pro preview · Free 30-day core · Zero ad tracking",
+    basis: "Storage & pricing",
+    subBasis: "Simplicity & data handling",
+    otherText: "Core limits paywalled behind ad-supported trackers",
+    kineticText: "Hybrid Storage · Free 30-day core · Zero ad tracking",
   },
 ];
 
@@ -71,157 +64,135 @@ export default function ComparisonTable({ onSelectPlan }: ComparisonTableProps) 
   };
 
   return (
-    <section id="comparison-section" className="flex w-full justify-center bg-transparent px-3.5 sm:px-6 md:px-8 py-12 sm:py-20 text-foreground relative z-10">
+    <section
+      id="comparison-section"
+      className="flex w-full justify-center bg-transparent px-4 sm:px-6 md:px-8 py-12 sm:py-16 text-foreground"
+    >
       <div className="mx-auto w-full max-w-5xl">
-        {/* Section Header: Philosophical framing instead of aggressive attack */}
-        <div className="mb-6 sm:mb-8 max-w-2xl mx-auto text-center sm:text-left">
-          <AtmosphericLift yOffset={14} blurAmount={4}>
-            <Badge
-              variant="outline"
-              className="mb-3 px-3 py-1 text-xs border-border/80 bg-muted/40 backdrop-blur-md shadow-xs"
-            >
-              <RiSparkling2Line className="size-3.5 mr-1.5 text-foreground" />
-              Architectural Comparison
-            </Badge>
-          </AtmosphericLift>
+        <div className="mb-6 sm:mb-8 max-w-2xl">
+          <Badge
+            variant="outline"
+            className="mb-3 px-3 py-1 text-xs border-border bg-card text-muted-foreground"
+          >
+            Side-by-Side Comparison
+          </Badge>
 
-          <MysteriousClipReveal direction="horizontal" duration={0.8} showLaserGlint={true}>
-            <h2 className="text-2xl sm:text-4xl font-display font-extrabold tracking-tight text-foreground">
-              A different way to think about consistency
-            </h2>
-          </MysteriousClipReveal>
+          <h2 className="text-2xl sm:text-3xl font-display font-bold tracking-tight text-foreground">
+            Honest consistency instead of Day-5 fake checkmarks
+          </h2>
 
-          <AtmosphericLift yOffset={14} blurAmount={6} delay={0.15}>
-            <p className="mt-2 text-xs sm:text-sm text-muted-foreground leading-relaxed max-w-xl">
-              <span className="hidden sm:inline">
-                Streaks are static counters that shatter at the first interruption. Kinetic prioritizes Trajectory—a dynamic, velocity-driven engine with a ±10% buffer that absorbs life's volatility.
-              </span>
-              <span className="sm:hidden">
-                Streaks are static; trajectory is dynamic. Our ±10% buffer absorbs life so your vector continues.
-              </span>
-            </p>
-          </AtmosphericLift>
+          <p className="mt-2 text-sm text-muted-foreground leading-relaxed max-w-xl">
+            Streak counters punish a single busy day until logging becomes about sparing yourself the reset. Kinetic separates one non-negotiable Focus from reschedulable routines.
+          </p>
         </div>
 
-        {/* ── MOBILE VIEW: VERTICAL ACCORDION (< 768px) ── */}
-        <div className="block md:hidden">
-          <div className="space-y-2.5">
-            {comparisons.map((row) => {
-              const isExpanded = Boolean(expandedRows[row.basis]);
-              return (
-                <div
-                  key={row.basis}
-                  className="rounded-2xl border border-border/70 bg-card/60 backdrop-blur-xl shadow-sm overflow-hidden"
+        {/* ── MOBILE VIEW: ACCORDION (< 768px) ── */}
+        <div className="block md:hidden space-y-2.5">
+          {comparisons.map((row) => {
+            const isExpanded = Boolean(expandedRows[row.basis]);
+            return (
+              <div
+                key={row.basis}
+                className="rounded-2xl border border-border bg-card overflow-hidden"
+              >
+                <button
+                  type="button"
+                  onClick={() => toggleRow(row.basis)}
+                  className="w-full p-4 flex items-center justify-between text-left font-semibold text-sm text-foreground transition-colors hover:bg-muted/30"
+                  aria-expanded={isExpanded}
                 >
-                  <button
-                    type="button"
-                    onClick={() => toggleRow(row.basis)}
-                    className="w-full p-4 flex items-center justify-between text-left font-semibold text-xs sm:text-sm text-foreground transition-colors hover:bg-white/[0.03]"
-                    aria-expanded={isExpanded}
-                  >
-                    <span>{row.basis}</span>
-                    <ChevronDown
-                      className={cn(
-                        "size-4 text-muted-foreground transition-transform duration-200 shrink-0 ml-2",
-                        isExpanded && "rotate-180"
-                      )}
-                    />
-                  </button>
+                  <span>{row.basis}</span>
+                  <ChevronDown
+                    className={cn(
+                      "size-4 text-muted-foreground transition-transform duration-200 shrink-0 ml-2",
+                      isExpanded && "rotate-180"
+                    )}
+                  />
+                </button>
 
-                  {isExpanded && (
-                    <div className="px-4 pb-4 pt-1 border-t border-border/50 space-y-2.5">
-                      {/* Traditional Apps Value */}
-                      <div className="p-3 rounded-xl bg-muted/40">
-                        <div className="flex items-center gap-1.5 mb-1.5">
-                          <span className="flex size-4 items-center justify-center rounded bg-muted text-muted-foreground shrink-0 shadow-xs">
-                            <RiCloseLine className="size-3" aria-hidden />
-                          </span>
-                          <span className="text-xs font-semibold text-muted-foreground">
-                            Traditional Apps
-                          </span>
-                        </div>
-                        <p className="text-xs text-muted-foreground leading-snug">
-                          {row.otherText}
-                        </p>
+                {isExpanded && (
+                  <div className="px-4 pb-4 pt-2 border-t border-border/70 space-y-2.5">
+                    <div className="p-3 rounded-xl bg-muted/40">
+                      <div className="flex items-center gap-1.5 mb-1">
+                        <span className="flex size-4 items-center justify-center rounded bg-muted text-muted-foreground shrink-0">
+                          <RiCloseLine className="size-3" aria-hidden />
+                        </span>
+                        <span className="text-xs font-semibold text-muted-foreground">
+                          Typical Streak Apps
+                        </span>
                       </div>
-
-                      {/* Kinetic Value */}
-                      <div className="p-3 rounded-xl bg-card border border-border/50">
-                        <div className="flex items-center gap-1.5 mb-1.5">
-                          <span className="flex size-4 items-center justify-center rounded bg-foreground text-background shrink-0 shadow-xs">
-                            <RiCheckLine className="size-3 stroke-[2.5]" aria-hidden />
-                          </span>
-                          <span className="text-xs font-semibold text-foreground">
-                            Kinetic
-                          </span>
-                        </div>
-                        <p className="text-xs font-medium text-foreground leading-snug">
-                          {row.kineticText}
-                        </p>
-                      </div>
+                      <p className="text-xs text-muted-foreground leading-snug">
+                        {row.otherText}
+                      </p>
                     </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
 
-          {/* Mobile CTA */}
-          <div className="mt-5">
+                    <div className="p-3 rounded-xl bg-background border border-border">
+                      <div className="flex items-center gap-1.5 mb-1">
+                        <span className="flex size-4 items-center justify-center rounded bg-foreground text-background shrink-0">
+                          <RiCheckLine className="size-3 stroke-[2.5]" aria-hidden />
+                        </span>
+                        <span className="text-xs font-semibold text-foreground">
+                          Kinetic
+                        </span>
+                      </div>
+                      <p className="text-xs font-medium text-foreground leading-snug">
+                        {row.kineticText}
+                      </p>
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+
+          <div className="pt-2">
             <Button
-              size="sm"
-              variant="default"
-              data-cuelume-press="press"
-              data-cuelume-release="release"
-              data-cuelume-hover="tick"
-              className="w-full text-xs font-display font-semibold shadow-md h-10 active:scale-[0.98] rounded-xl group"
+              size="default"
+              className="w-full min-h-[44px] rounded-xl bg-cobalt hover:bg-cobalt-hover text-cobalt-ink text-xs font-semibold"
               onClick={() => onSelectPlan?.("Kinetic")}
             >
-              <span>Start My 90 Days</span>
-              <RiArrowRightLine className="size-3.5 ml-1.5 transition-transform duration-200 group-hover:translate-x-1" />
+              <span>Start Free</span>
+              <RiArrowRightLine className="size-4 ml-1.5" />
             </Button>
           </div>
         </div>
 
-        {/* ── DESKTOP VIEW: CLEAN 3-COLUMN SIDE-BY-SIDE MATRIX (>= 768px) ── */}
-        <div className="hidden md:block relative">
-          <div className="overflow-x-auto rounded-2xl md:rounded-3xl border border-border/80 bg-card/80 backdrop-blur-2xl shadow-xl transition-colors duration-300">
-            <Table className="table-fixed w-full text-xs sm:text-sm">
+        {/* ── DESKTOP VIEW: CLEAN 3-COLUMN MATRIX (>= 768px) ── */}
+        <div className="hidden md:block">
+          <div className="overflow-x-auto rounded-2xl border border-border bg-card">
+            <Table className="table-fixed w-full text-sm">
               <TableHeader>
-                <TableRow className="hover:bg-transparent border-b border-border/60 bg-muted/20">
-                  {/* Left Column: Basis */}
-                  <TableHead className="w-[38%] border-b border-border/60 bg-transparent align-bottom p-3.5 sm:p-4">
-                    <span className="inline-block text-xs font-semibold text-muted-foreground">
-                      Basis of Design
+                <TableRow className="hover:bg-transparent border-b border-border bg-muted/20">
+                  <TableHead className="w-[34%] border-b border-border bg-transparent align-bottom p-4">
+                    <span className="text-xs font-semibold text-muted-foreground">
+                      Comparison Area
                     </span>
                   </TableHead>
 
-                  {/* Middle Column: Other Habit Apps */}
-                  <TableHead className="w-[31%] border-b border-border/60 text-center align-bottom p-3.5 sm:p-4 bg-transparent">
+                  <TableHead className="w-[33%] border-b border-border text-center align-bottom p-4 bg-transparent">
                     <div className="flex flex-col items-center gap-1.5 py-1">
-                      <div className="size-7 sm:size-8 rounded-xl bg-muted/60 border border-border/60 flex items-center justify-center text-muted-foreground shadow-xs backdrop-blur-md">
-                        <Flame className="size-3.5 sm:size-4 text-muted-foreground" />
+                      <div className="size-8 rounded-xl bg-muted border border-border flex items-center justify-center text-muted-foreground">
+                        <Minus className="size-4" aria-hidden="true" />
                       </div>
-                      <span className="text-xs sm:text-sm font-display font-semibold text-muted-foreground">
-                        Other Habit Apps
+                      <span className="text-sm font-display font-semibold text-muted-foreground">
+                        Typical Streak Apps
                       </span>
-                      <span className="text-xs text-muted-foreground font-medium">
-                        Static Streaks
+                      <span className="text-xs text-muted-foreground">
+                        Reset-Driven Checklists
                       </span>
                     </div>
                   </TableHead>
 
-                  {/* Right Column: Kinetic */}
-                  <TableHead className="w-[31%] border-b border-border/60 text-center align-bottom p-3.5 sm:p-4 bg-muted/30 border-l border-border/60">
+                  <TableHead className="w-[33%] border-b border-border text-center align-bottom p-4 bg-muted/30 border-l border-border">
                     <div className="flex flex-col items-center gap-1.5 py-1">
-                      <div className="p-1 rounded-xl bg-card border border-border/80 shadow-xs backdrop-blur-md">
-                        <SystemLogo size={24} />
+                      <div className="p-1.5 rounded-xl bg-card border border-border">
+                        <SystemLogo size={22} />
                       </div>
-                      <span className="text-xs sm:text-sm font-display font-bold text-foreground">
+                      <span className="text-sm font-display font-bold text-foreground">
                         Kinetic
                       </span>
-                      <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-primary/15 text-primary border border-primary/25">
-                        Trajectory Engine
+                      <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-kinetic/10 text-kinetic border border-kinetic/25">
+                        Locked Focus · Flex Routines
                       </span>
                     </div>
                   </TableHead>
@@ -285,18 +256,14 @@ export default function ComparisonTable({ onSelectPlan }: ComparisonTableProps) 
                       <span>Static Streaks</span>
                     </Button>
                   </TableCell>
-                  <TableCell className="py-4 px-2.5 sm:px-4 text-center align-middle bg-muted/20 border-l border-border/60">
+                  <TableCell className="py-4 px-4 text-center align-middle bg-muted/20 border-l border-border">
                     <Button
                       size="sm"
-                      variant="default"
-                      data-cuelume-press="press"
-                      data-cuelume-release="release"
-                      data-cuelume-hover="tick"
-                      className="w-full text-xs font-display font-semibold shadow-xs h-8 sm:h-9 active:scale-[0.98] group"
+                      className="w-full min-h-[40px] rounded-xl bg-cobalt hover:bg-cobalt-hover text-cobalt-ink text-xs font-semibold active:scale-[0.98]"
                       onClick={() => onSelectPlan?.("Kinetic")}
                     >
-                      <span>Start My 90 Days</span>
-                      <RiArrowRightLine className="size-3.5 ml-1 hidden sm:inline transition-transform duration-200 group-hover:translate-x-1" />
+                      <span>Start Free</span>
+                      <RiArrowRightLine className="size-3.5 ml-1.5 inline" />
                     </Button>
                   </TableCell>
                 </TableRow>

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { AnimatePresence } from "framer-motion";
-import { CheckSquare, Pause, Plus, Repeat, Target } from "lucide-react";
+import { CalendarClock, CheckSquare, Pause, Play, Plus, Repeat, Target } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/dashboard/PageHeader";
 import { PrimaryActionPanel } from "@/components/dashboard/PrimaryActionPanel";
@@ -43,6 +43,7 @@ export default function Quests() {
     loading,
     error,
     saving,
+    todayStr,
     activeQuests,
     completedFocusToday,
     completeQuest,
@@ -50,6 +51,8 @@ export default function Quests() {
     updateQuest,
     commitToTodaysQuest,
     pauseSeries,
+    resumeSeries,
+    rescheduleQuest,
     reload,
   } = useDashboardDataContext();
 
@@ -125,6 +128,28 @@ export default function Quests() {
     seriesMap.set(quest.seriesId, existing);
   }
 
+  const activeDay = serverLocal?.dateStr || todayStr;
+  const rescheduledQuests = activeDay
+    ? state.quests
+        .filter(
+          (q) =>
+            getQuestRole(q) === "routine" &&
+            !q.completed &&
+            !q.failed &&
+            Boolean(q.scheduledFor && q.scheduledFor > activeDay),
+        )
+        .sort((a, b) => (a.scheduledFor || "").localeCompare(b.scheduledFor || ""))
+    : [];
+
+  const pausedSeries = Array.from(seriesMap.values())
+    .map((occurrences) => occurrences.reduce((a, b) => (a.createdAt > b.createdAt ? a : b)))
+    .filter(
+      (mostRecent) =>
+        mostRecent.seriesId &&
+        (!mostRecent.recurrenceDays || mostRecent.recurrenceDays.length === 0) &&
+        !activeQuests.some((q) => q.seriesId === mostRecent.seriesId),
+    );
+
   const upcoming = serverLocal
     ? Array.from(seriesMap.values())
         .map((occurrences) => occurrences.reduce((a, b) => (a.createdAt > b.createdAt ? a : b)))
@@ -195,6 +220,43 @@ export default function Quests() {
     if (cancelErr) {
       setCancelError(true);
       soundEngine.playError();
+    }
+  };
+
+  const handleRescheduleRoutine = async (questId: string, targetDateStr?: string) => {
+    soundEngine.playTap();
+    const { scheduledFor, error: resErr } = await rescheduleQuest(questId, targetDateStr);
+    if (resErr) {
+      soundEngine.playError();
+      toast({
+        title: "Cannot reschedule task",
+        description: resErr instanceof Error ? resErr.message : "Please try again.",
+        variant: "destructive",
+      });
+    } else {
+      toast({
+        title: scheduledFor ? "Routine rescheduled" : "Moved back to Today",
+        description: scheduledFor
+          ? `Moved to ${scheduledFor}.`
+          : "Returned to today's active routines.",
+      });
+    }
+  };
+
+  const handleResumeSeries = async (seriesId: string) => {
+    soundEngine.playTap();
+    const { error: resErr } = await resumeSeries(seriesId);
+    if (resErr) {
+      toast({
+        title: "Could not resume routine",
+        description: "Please try again.",
+        variant: "destructive",
+      });
+    } else {
+      toast({
+        title: "Routine resumed",
+        description: "Daily schedule restored.",
+      });
     }
   };
 
@@ -292,7 +354,7 @@ export default function Quests() {
             {/* ── BALANCED DESKTOP WORKSPACE (Active Quests + Upcoming Schedule) ── */}
             <div className="lg:grid lg:grid-cols-12 lg:gap-6 lg:items-start space-y-6 lg:space-y-0">
               {/* Left Column: Today's Active Quests (Focus + Routines) */}
-              <div className={cn("space-y-6", upcoming.length > 0 && serverLocal ? "lg:col-span-7" : "lg:col-span-12")}>
+              <div className={cn("space-y-6", (upcoming.length > 0 || rescheduledQuests.length > 0 || pausedSeries.length > 0) ? "lg:col-span-7" : "lg:col-span-12")}>
                 {/* ── SECTION 1: PRIMARY FOCUS (THE DOMINANT SLOT) ── */}
                 {(focusQuest || completedFocusToday) && (
                   <div className="space-y-3">
@@ -370,6 +432,7 @@ export default function Quests() {
                             completing={saving}
                             onComplete={handleComplete}
                             onEdit={setEditingQuest}
+                            onReschedule={(id) => void handleRescheduleRoutine(id)}
                             onCancel={handleCancel}
                             cancelling={cancelling}
                             onPauseSeries={handlePauseSeries}
@@ -424,56 +487,142 @@ export default function Quests() {
                 )}
               </div>
 
-              {/* Right Column: Scheduled Recurring Routines (Borderless Table Rows) */}
-              {upcoming.length > 0 && serverLocal && (
-                <div className="lg:col-span-5 pt-2 lg:pt-0 lg:border-l lg:border-border/50 lg:pl-6">
-                  <div className="flex items-center justify-between mb-2">
-                    <h3 className="text-xs font-sans font-semibold text-muted-foreground">
-                      Upcoming Routines
-                    </h3>
-                    <span className="text-xs font-mono text-muted-foreground tabular-nums">
-                      {upcoming.length} scheduled
-                    </span>
-                  </div>
+              {/* Right Column: Scheduled, Rescheduled & Paused Routines */}
+              {(upcoming.length > 0 || rescheduledQuests.length > 0 || pausedSeries.length > 0) && (
+                <div className="lg:col-span-5 pt-2 lg:pt-0 lg:border-l lg:border-border/50 lg:pl-6 space-y-6">
+                  {rescheduledQuests.length > 0 && (
+                    <div>
+                      <div className="flex items-center justify-between mb-2">
+                        <h3 className="text-xs font-sans font-semibold text-muted-foreground flex items-center gap-1.5">
+                          <CalendarClock className="size-3.5" aria-hidden="true" />
+                          <span>Rescheduled Routines</span>
+                        </h3>
+                        <span className="text-xs font-mono text-muted-foreground tabular-nums">
+                          {rescheduledQuests.length} deferred
+                        </span>
+                      </div>
 
-                  <ul className="divide-y divide-border/50 border-t border-b border-border/50">
-                    {upcoming.map((quest) => {
-                      const day = nextEligibleDayLabel(quest.recurrenceDays ?? [], serverLocal.weekday);
-                      const dayLabel = day === "tomorrow" ? "Tomorrow" : day === "soon" ? "Soon" : `Next: ${day}`;
+                      <ul className="divide-y divide-border/50 border-t border-b border-border/50">
+                        {rescheduledQuests.map((quest) => (
+                          <li
+                            key={quest.id}
+                            className="flex items-center justify-between gap-3 py-3 text-xs"
+                          >
+                            <div className="min-w-0 flex-1">
+                              <span className="font-medium text-foreground line-clamp-1 break-words text-xs sm:text-sm block">
+                                {quest.title}
+                              </span>
+                              <span className="text-[11px] font-mono text-muted-foreground">
+                                For {quest.scheduledFor}
+                              </span>
+                            </div>
+                            {activeDay && (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                disabled={saving || !routineAvailable}
+                                onClick={() => void handleRescheduleRoutine(quest.id, activeDay)}
+                                className="h-8 px-2.5 text-xs rounded-full shrink-0"
+                                title={routineAvailable ? "Move back to Today" : "Today's 5 routine slots are full"}
+                              >
+                                Move to Today
+                              </Button>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
 
-                      return (
-                        <li
-                          key={quest.seriesId}
-                          className="flex items-center justify-between gap-3 py-3 text-xs"
-                        >
-                          <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                            <Repeat className="size-3.5 text-muted-foreground shrink-0" aria-hidden="true" />
-                            <span className="font-medium text-foreground line-clamp-1 break-words text-xs sm:text-sm">
+                  {upcoming.length > 0 && serverLocal && (
+                    <div>
+                      <div className="flex items-center justify-between mb-2">
+                        <h3 className="text-xs font-sans font-semibold text-muted-foreground">
+                          Upcoming Routines
+                        </h3>
+                        <span className="text-xs font-mono text-muted-foreground tabular-nums">
+                          {upcoming.length} scheduled
+                        </span>
+                      </div>
+
+                      <ul className="divide-y divide-border/50 border-t border-b border-border/50">
+                        {upcoming.map((quest) => {
+                          const day = nextEligibleDayLabel(quest.recurrenceDays ?? [], serverLocal.weekday);
+                          const dayLabel = day === "tomorrow" ? "Tomorrow" : day === "soon" ? "Soon" : `Next: ${day}`;
+
+                          return (
+                            <li
+                              key={quest.seriesId}
+                              className="flex items-center justify-between gap-3 py-3 text-xs"
+                            >
+                              <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                                <Repeat className="size-3.5 text-muted-foreground shrink-0" aria-hidden="true" />
+                                <span className="font-medium text-foreground line-clamp-1 break-words text-xs sm:text-sm">
+                                  {quest.title}
+                                </span>
+                              </div>
+
+                              <div className="flex items-center gap-2 shrink-0 text-muted-foreground">
+                                <span className="font-mono text-[11px] bg-muted/50 px-2.5 py-0.5 rounded-full text-foreground/80">
+                                  {dayLabel}
+                                </span>
+                                {quest.seriesId && (
+                                  <Button
+                                    size="sm"
+                                    variant="ghost"
+                                    onClick={() => void handlePauseSeries(quest.seriesId!)}
+                                    className="h-8 px-2 text-xs text-muted-foreground hover:text-foreground gap-1 active:scale-95 rounded-full"
+                                    title="Pause routine"
+                                  >
+                                    <Pause className="size-3" />
+                                    <span className="hidden sm:inline">Pause</span>
+                                  </Button>
+                                )}
+                              </div>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </div>
+                  )}
+
+                  {pausedSeries.length > 0 && (
+                    <div>
+                      <div className="flex items-center justify-between mb-2">
+                        <h3 className="text-xs font-sans font-semibold text-muted-foreground">
+                          Paused Routines
+                        </h3>
+                        <span className="text-xs font-mono text-muted-foreground tabular-nums">
+                          {pausedSeries.length} paused
+                        </span>
+                      </div>
+
+                      <ul className="divide-y divide-border/50 border-t border-b border-border/50">
+                        {pausedSeries.map((quest) => (
+                          <li
+                            key={quest.seriesId}
+                            className="flex items-center justify-between gap-3 py-3 text-xs"
+                          >
+                            <span className="font-medium text-muted-foreground line-clamp-1 break-words text-xs sm:text-sm">
                               {quest.title}
-                            </span>
-                          </div>
-
-                          <div className="flex items-center gap-2 shrink-0 text-muted-foreground">
-                            <span className="font-mono text-[11px] bg-muted/50 px-2.5 py-0.5 rounded-full text-foreground/80">
-                              {dayLabel}
                             </span>
                             {quest.seriesId && (
                               <Button
                                 size="sm"
-                                variant="ghost"
-                                onClick={() => void handlePauseSeries(quest.seriesId!)}
-                                className="h-8 px-2 text-xs text-muted-foreground hover:text-foreground gap-1 active:scale-95 rounded-full"
-                                title="Pause routine"
+                                variant="outline"
+                                disabled={saving}
+                                onClick={() => void handleResumeSeries(quest.seriesId!)}
+                                className="h-8 px-2.5 text-xs gap-1 rounded-full shrink-0"
                               >
-                                <Pause className="size-3" />
-                                <span className="hidden sm:inline">Pause</span>
+                                <Play className="size-3" />
+                                <span>Resume</span>
                               </Button>
                             )}
-                          </div>
-                        </li>
-                      );
-                    })}
-                  </ul>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -490,6 +639,7 @@ export default function Quests() {
         focusAvailable={focusAvailable}
         routineAvailable={routineAvailable}
         todayWeekday={serverLocal?.weekday}
+        todayStr={activeDay}
         onOpenChange={(open) => {
           if (!open) setEditingQuest(null);
         }}

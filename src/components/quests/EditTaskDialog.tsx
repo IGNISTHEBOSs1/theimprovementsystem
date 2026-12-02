@@ -1,6 +1,6 @@
 import { FormEvent, useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { Repeat, Target } from "lucide-react";
+import { CalendarClock, Lock, Repeat, Target } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import {
+  addDaysToDateStr,
   inferCadenceFromDays,
   type CadencePreset,
 } from "@/hooks/useDashboardData";
@@ -47,6 +48,7 @@ export interface EditTaskUpdates {
   goalName?: string;
   cadence: CadencePreset;
   customDays: number[];
+  scheduledFor?: string | null;
 }
 
 interface EditTaskDialogProps {
@@ -57,6 +59,7 @@ interface EditTaskDialogProps {
   focusAvailable: boolean;
   routineAvailable: boolean;
   todayWeekday?: number;
+  todayStr?: string | null;
   onOpenChange: (open: boolean) => void;
   onSave: (questId: string, updates: EditTaskUpdates) => Promise<boolean>;
 }
@@ -69,6 +72,7 @@ export function EditTaskDialog({
   focusAvailable,
   routineAvailable,
   todayWeekday,
+  todayStr,
   onOpenChange,
   onSave,
 }: EditTaskDialogProps) {
@@ -79,6 +83,7 @@ export function EditTaskDialog({
   const [linkedToGoal, setLinkedToGoal] = useState(false);
   const [cadence, setCadence] = useState<CadencePreset>("Once");
   const [customDays, setCustomDays] = useState<number[]>([]);
+  const [scheduledFor, setScheduledFor] = useState<string>("");
   const [errorText, setErrorText] = useState<string | null>(null);
 
   useEffect(() => {
@@ -91,8 +96,13 @@ export function EditTaskDialog({
     setLinkedToGoal(Boolean(quest.linkedToGoal));
     setCadence(inferred.cadence);
     setCustomDays(inferred.customDays);
+    setScheduledFor(
+      initialRole === "routine" && quest.scheduledFor && todayStr && quest.scheduledFor > todayStr
+        ? quest.scheduledFor
+        : "",
+    );
     setErrorText(null);
-  }, [quest, open, todayWeekday]);
+  }, [quest, open, todayWeekday, todayStr]);
 
   if (!quest) return null;
 
@@ -101,6 +111,9 @@ export function EditTaskDialog({
   const canSelectRoutine = originalRole === "routine" || routineAvailable;
   const effectiveGoalLabel = goalLabel || quest.goalName;
   const cadenceInvalid = cadence === "Custom" && customDays.length === 0;
+  const baseToday = todayStr || new Date().toISOString().slice(0, 10);
+  const tomorrowDateStr = addDaysToDateStr(baseToday, 1);
+  const plusTwoDateStr = addDaysToDateStr(baseToday, 2);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -114,6 +127,12 @@ export function EditTaskDialog({
       return;
     }
     setErrorText(null);
+    const nextScheduledFor =
+      role === "focus"
+        ? null
+        : scheduledFor && scheduledFor > baseToday
+          ? scheduledFor
+          : null;
     const ok = await onSave(quest.id, {
       title: trimmed,
       role,
@@ -122,6 +141,7 @@ export function EditTaskDialog({
       goalName: linkedToGoal ? effectiveGoalLabel : undefined,
       cadence,
       customDays: cadence === "Custom" ? customDays : cadence === "Weekly" ? customDays : [],
+      scheduledFor: nextScheduledFor,
     });
     if (ok) {
       onOpenChange(false);
@@ -189,7 +209,10 @@ export function EditTaskDialog({
                     role="radio"
                     aria-checked={isSelected}
                     disabled={disabledOption}
-                    onClick={() => setRole(optionRole)}
+                    onClick={() => {
+                      setRole(optionRole);
+                      if (optionRole === "focus") setScheduledFor("");
+                    }}
                     className={cn(
                       "relative min-h-[42px] px-3 py-2 rounded-xl text-xs font-medium transition-colors z-10 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35 active:scale-[0.98]",
                       isSelected ? "text-foreground font-semibold" : "text-muted-foreground hover:text-foreground",
@@ -326,6 +349,60 @@ export function EditTaskDialog({
                   </ToggleGroupItem>
                 ))}
               </ToggleGroup>
+            )}
+          </div>
+
+          {/* Reschedule / Primary Lock Control */}
+          <div className="space-y-2">
+            <Label className="text-xs font-medium text-foreground">Scheduled Day</Label>
+            {role === "focus" ? (
+              <div className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl border border-border/70 bg-muted/30 text-xs text-muted-foreground">
+                <Lock className="size-3.5 text-foreground shrink-0" aria-hidden="true" />
+                <span>Locked to today — Primary Focus cannot be rescheduled.</span>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {[
+                    { label: "Today", value: "" },
+                    { label: "Tomorrow", value: tomorrowDateStr },
+                    { label: "In 2 days", value: plusTwoDateStr },
+                  ].map((option) => {
+                    const active = scheduledFor === option.value;
+                    return (
+                      <button
+                        key={option.label}
+                        type="button"
+                        disabled={saving}
+                        onClick={() => setScheduledFor(option.value)}
+                        className={cn(
+                          "min-h-[38px] px-3 rounded-xl border text-xs font-medium transition-colors active:scale-95 cursor-pointer",
+                          active
+                            ? "border-cobalt bg-cobalt/15 text-foreground font-semibold"
+                            : "border-border/70 bg-muted/25 text-muted-foreground hover:text-foreground",
+                        )}
+                      >
+                        {option.label}
+                      </button>
+                    );
+                  })}
+                  <div className="inline-flex items-center gap-1.5 ml-auto">
+                    <CalendarClock className="size-3.5 text-muted-foreground" aria-hidden="true" />
+                    <input
+                      type="date"
+                      value={scheduledFor}
+                      min={baseToday}
+                      disabled={saving}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setScheduledFor(val > baseToday ? val : "");
+                      }}
+                      aria-label="Choose custom schedule date"
+                      className="h-[38px] rounded-xl border border-border/70 bg-background px-2.5 text-xs font-mono text-foreground"
+                    />
+                  </div>
+                </div>
+              </div>
             )}
           </div>
 

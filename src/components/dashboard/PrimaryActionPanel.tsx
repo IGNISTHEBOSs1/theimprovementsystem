@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
-import { ArrowRight, Check, ChevronRight, CircleDot, Loader2, Pencil, Target } from "lucide-react";
+import { ArrowRight, Check, ChevronRight, CircleDot, Loader2, Lock, Pencil, Target } from "lucide-react";
 import { motion, useReducedMotion } from "framer-motion";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -100,6 +100,10 @@ export function PrimaryActionPanel({ quest, completing, onComplete, onChooseQues
         <div className="flex items-center gap-2 text-xs font-semibold text-primary">
           <CircleDot className="size-3.5 text-primary shrink-0" aria-hidden="true" />
           <span>Today&apos;s Focus {quest.timeFrame ? `/ ${quest.timeFrame}` : ""}</span>
+          <span className="inline-flex items-center gap-1 text-[11px] font-mono font-medium text-muted-foreground">
+            <Lock className="size-3" aria-hidden="true" />
+            <span>Locked</span>
+          </span>
         </div>
         {onEdit && (
           <button

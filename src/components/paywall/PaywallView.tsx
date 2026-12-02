@@ -203,7 +203,7 @@ export function PaywallView({
         <Button
           type="button"
           onClick={handleContinue}
-          className="w-full min-h-12 py-2.5 px-5 rounded-xl bg-[#005EC4] hover:bg-[#004CA0] text-white font-medium tracking-tight text-sm shadow-xs transition-all duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#005EC4]/35 cursor-pointer flex items-center justify-center gap-2"
+          className="w-full min-h-12 py-2.5 px-5 rounded-xl bg-cobalt hover:bg-cobalt-hover text-cobalt-ink font-medium tracking-tight text-sm shadow-xs transition-all duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35 cursor-pointer flex items-center justify-center gap-2"
         >
           <span>Continue in Free Early Access ({REVERSE_TRIAL_DAYS}-Day Pro Preview)</span>
           <ArrowRight className="h-4 w-4" aria-hidden="true" />

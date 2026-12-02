@@ -29,7 +29,7 @@ export function PaymentFailedView({
       <button
         type="button"
         onClick={onContinueUninterrupted}
-        className="w-full min-h-11 py-2.5 px-4 rounded-xl bg-[#005EC4] text-white hover:bg-[#004CA0] font-semibold text-xs sm:text-sm tracking-wide transition-colors active:scale-[0.98] shadow-xs flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#005EC4]/35"
+        className="w-full min-h-11 py-2.5 px-4 rounded-xl bg-cobalt text-cobalt-ink hover:bg-cobalt-hover font-semibold text-xs sm:text-sm tracking-wide transition-colors active:scale-[0.98] shadow-xs flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35"
       >
         <span>Continue to Dashboard</span>
         <ArrowRight className="h-4 w-4" aria-hidden="true" />

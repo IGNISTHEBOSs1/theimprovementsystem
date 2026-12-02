@@ -7,26 +7,26 @@ import { triggerHaptic } from "@/lib/haptics";
 import { soundEngine } from "@/hooks/useSoundEffects";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap text-sm font-medium tracking-tight select-none transition-all duration-150 ease-out outline-none focus:outline-none focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#005EC4]/35 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40 disabled:cursor-not-allowed [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap text-sm font-medium tracking-tight select-none transition-all duration-150 ease-out outline-none focus:outline-none focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40 disabled:cursor-not-allowed [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
         default:
-          "bg-[#005EC4] hover:bg-[#004CA0] text-white shadow-xs shadow-[#005EC4]/25",
+          "bg-cobalt hover:bg-cobalt-hover text-cobalt-ink shadow-xs shadow-cobalt/25",
         neon:
-          "bg-[#005EC4] hover:bg-[#004CA0] text-white shadow-xs shadow-[#005EC4]/30 border border-[#005EC4]/50",
+          "bg-cobalt hover:bg-cobalt-hover text-cobalt-ink shadow-xs shadow-cobalt/30 border border-cobalt/50",
         "ghost-primary":
-          "border border-[#005EC4]/35 text-[#005EC4] dark:text-sky-400 bg-transparent hover:bg-[#005EC4]/10 hover:border-[#005EC4]/50",
+          "border border-cobalt/35 text-cobalt dark:text-sky-400 bg-transparent hover:bg-cobalt/10 hover:border-cobalt/50",
         glass:
           "bg-card/90 border border-border/80 text-foreground backdrop-blur-md hover:bg-muted/80 shadow-xs",
         destructive:
           "bg-destructive text-destructive-foreground hover:bg-destructive/90 shadow-xs border border-destructive/20",
         outline:
-          "border border-border/80 bg-card/60 text-foreground hover:bg-[#005EC4]/10 hover:text-[#005EC4] dark:hover:text-sky-400 hover:border-[#005EC4]/40 shadow-xs",
+          "border border-border/80 bg-card/60 text-foreground hover:bg-cobalt/10 hover:text-cobalt dark:hover:text-sky-400 hover:border-cobalt/40 shadow-xs",
         secondary:
           "bg-secondary/90 text-secondary-foreground hover:bg-secondary shadow-xs",
         ghost: "hover:bg-accent/10 hover:text-accent-foreground",
-        link: "text-[#005EC4] dark:text-sky-400 underline-offset-4 hover:underline",
+        link: "text-cobalt dark:text-sky-400 underline-offset-4 hover:underline",
       },
       size: {
         default: "px-5 py-2.5 rounded-xl text-sm font-medium tracking-tight",
