@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-import { Check, Target, Loader2, Repeat, Zap, X } from "lucide-react";
+import { Check, Target, Loader2, Pencil, Repeat, Zap, X } from "lucide-react";
 import { motion, useReducedMotion } from "framer-motion";
 import { Quest, getQuestRole } from "@/types/quest";
 import { triggerHaptic } from "@/lib/haptics";
@@ -11,17 +11,20 @@ interface QuestCardProps {
   quest: Quest;
   completing?: boolean;
   onComplete: (questId: string) => void;
+  onEdit?: (quest: Quest) => void;
   onCancel?: (questId: string) => void;
   cancelling?: boolean;
   onPauseSeries?: (seriesId: string) => void;
+  grouped?: boolean;
 }
 
-export function QuestCard({ quest, completing, onComplete, onCancel, cancelling }: QuestCardProps) {
+export function QuestCard({ quest, completing, onComplete, onEdit, onCancel, cancelling, grouped = false }: QuestCardProps) {
   const [completionStage, setCompletionStage] = useState<"idle" | "shrink">("idle");
   const completeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const shouldReduceMotion = useReducedMotion();
   const isDone = quest.completed || quest.failed;
   const isCompleted = quest.completed || completionStage !== "idle";
+  const canEdit = Boolean(onEdit) && !isDone && completionStage === "idle";
   const canCancel = Boolean(onCancel) && !isDone && !quest.seriesId && completionStage === "idle";
 
   useEffect(() => {
@@ -59,7 +62,7 @@ export function QuestCard({ quest, completing, onComplete, onCancel, cancelling 
       completeTimerRef.current = setTimeout(() => {
         completeTimerRef.current = null;
         onComplete(quest.id);
-      }, 260);
+      }, 200);
     }
   };
 
@@ -89,7 +92,7 @@ export function QuestCard({ quest, completing, onComplete, onCancel, cancelling 
       exit={
         shouldReduceMotion
           ? { opacity: 0 }
-          : { scale: 0.92, x: 340, opacity: 0, transition: { duration: 0.26, ease: TIS_EASINGS.exitDecel } }
+          : { scale: 0.96, x: 24, y: -4, opacity: 0, transition: { duration: 0.20, ease: TIS_EASINGS.exitDecel } }
       }
       transition={{
         duration: completionStage === "shrink" ? 0.22 : 0.26,
@@ -97,12 +100,15 @@ export function QuestCard({ quest, completing, onComplete, onCancel, cancelling 
         layout: { type: "spring", stiffness: 360, damping: 28 },
       }}
       className={cn(
-        "group relative flex flex-col justify-between gap-2.5 rounded-xl border border-border/70 bg-card/70 milled-slab p-4 transition-colors duration-200 sm:flex-row sm:items-center sm:gap-4 sm:px-5 sm:py-4 shadow-xs overflow-hidden",
+        "group relative flex flex-col justify-between gap-2.5 transition-colors duration-150 sm:flex-row sm:items-center sm:gap-4 overflow-hidden",
+        grouped
+          ? "px-1 sm:px-2 py-3.5"
+          : "rounded-2xl border border-border/70 bg-card/70 milled-slab p-4 sm:px-5 sm:py-4 shadow-xs",
         completionStage !== "idle"
-          ? "bg-emerald-500/[0.08] border-emerald-500/40 shadow-emerald-500/10"
+          ? "bg-kinetic/10 border-kinetic/40"
           : isDone
-          ? "bg-muted/20 opacity-65 border-border/40 shadow-none"
-          : "hover:bg-card/90 hover:border-border"
+          ? "bg-muted/20 opacity-65"
+          : !grouped && "hover:bg-card/90 hover:border-border"
       )}
     >
       {/* LEFT AXIS: Tactile check-target & task title */}
@@ -115,16 +121,16 @@ export function QuestCard({ quest, completing, onComplete, onCancel, cancelling 
             disabled={completing || isDone || quest.completed}
             aria-label={
               isCompleted
-                ? `Quest "${quest.title}" completed`
+                ? `Task "${quest.title}" completed`
                 : `Mark "${quest.title}" as complete`
             }
             className={cn(
-              "relative size-6 shrink-0 rounded-md border transition-colors duration-200 flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.92] cursor-pointer before:absolute before:-inset-2.5 before:content-['']",
+              "relative size-6 shrink-0 rounded-full border-[1.5px] transition-colors duration-150 flex items-center justify-center focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35 active:scale-[0.97] cursor-pointer before:absolute before:-inset-2.5 before:content-['']",
               isCompleted
-                ? "border-emerald-500 bg-emerald-500 text-white shadow-xs shadow-emerald-500/30 scale-105"
+                ? "border-kinetic bg-kinetic text-white scale-105"
                 : quest.failed
                 ? "border-muted-foreground/30 bg-muted/40 text-muted-foreground cursor-not-allowed"
-                : "border-border/80 bg-background/90 text-transparent hover:border-emerald-500/70 hover:bg-emerald-500/5 hover:text-emerald-500/40 shadow-2xs"
+                : "border-muted-foreground/45 bg-transparent text-transparent hover:border-kinetic hover:text-kinetic-ink/50"
             )}
           >
             {completing && !isCompleted ? (
@@ -166,22 +172,39 @@ export function QuestCard({ quest, completing, onComplete, onCancel, cancelling 
           </div>
         </div>
 
-        {/* Mobile 44x44px Cancel Action */}
-        {canCancel && (
-          <div className="sm:hidden shrink-0 self-center">
-            <button
-              type="button"
-              onClick={() => {
-                soundEngine.playTap();
-                onCancel!(quest.id);
-              }}
-              disabled={cancelling || completing}
-              className="size-11 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-muted-foreground/60 hover:text-destructive hover:bg-destructive/10 active:scale-[0.96] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              title="Cancel commitment"
-              aria-label={`Cancel commitment "${quest.title}"`}
-            >
-              <X className="size-4" aria-hidden="true" />
-            </button>
+        {/* Mobile 44x44px Edit & Cancel Actions */}
+        {(canEdit || canCancel) && (
+          <div className="sm:hidden flex items-center shrink-0 self-center -mr-1">
+            {canEdit && (
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.playTap();
+                  onEdit!(quest);
+                }}
+                disabled={cancelling || completing}
+                className="size-11 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-muted-foreground/70 hover:text-foreground hover:bg-muted/60 active:scale-[0.97] transition-colors duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35"
+                title="Edit task"
+                aria-label={`Edit task "${quest.title}"`}
+              >
+                <Pencil className="size-4" aria-hidden="true" />
+              </button>
+            )}
+            {canCancel && (
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.playTap();
+                  onCancel!(quest.id);
+                }}
+                disabled={cancelling || completing}
+                className="size-11 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-muted-foreground/60 hover:text-destructive hover:bg-destructive/10 active:scale-[0.97] transition-colors duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-destructive/35"
+                title="Delete task"
+                aria-label={`Delete task "${quest.title}"`}
+              >
+                <X className="size-4" aria-hidden="true" />
+              </button>
+            )}
           </div>
         )}
       </div>
@@ -213,20 +236,39 @@ export function QuestCard({ quest, completing, onComplete, onCancel, cancelling 
         ) : quest.failed ? (
           <span className="text-muted-foreground text-xs font-mono">Missed</span>
         ) : (
-          canCancel && (
-            <button
-              type="button"
-              onClick={() => {
-                soundEngine.playTap();
-                onCancel!(quest.id);
-              }}
-              disabled={cancelling || completing || isCompleted}
-              className="size-9 flex items-center justify-center rounded-xl text-muted-foreground/60 hover:text-destructive hover:bg-destructive/10 active:scale-[0.96] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              title="Cancel commitment"
-              aria-label={`Cancel commitment "${quest.title}"`}
-            >
-              <X className="size-4" aria-hidden="true" />
-            </button>
+          (canEdit || canCancel) && (
+            <div className="flex items-center gap-1">
+              {canEdit && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundEngine.playTap();
+                    onEdit!(quest);
+                  }}
+                  disabled={cancelling || completing || isCompleted}
+                  className="size-9 flex items-center justify-center rounded-xl text-muted-foreground/70 hover:text-foreground hover:bg-muted/60 active:scale-[0.97] transition-colors duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35"
+                  title="Edit task"
+                  aria-label={`Edit task "${quest.title}"`}
+                >
+                  <Pencil className="size-4" aria-hidden="true" />
+                </button>
+              )}
+              {canCancel && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundEngine.playTap();
+                    onCancel!(quest.id);
+                  }}
+                  disabled={cancelling || completing || isCompleted}
+                  className="size-9 flex items-center justify-center rounded-xl text-muted-foreground/60 hover:text-destructive hover:bg-destructive/10 active:scale-[0.97] transition-colors duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-destructive/35"
+                  title="Delete task"
+                  aria-label={`Delete task "${quest.title}"`}
+                >
+                  <X className="size-4" aria-hidden="true" />
+                </button>
+              )}
+            </div>
           )
         )}
       </div>

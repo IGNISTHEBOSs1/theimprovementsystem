@@ -160,7 +160,7 @@ function AppLayoutContent({ children, profile }: AppLayoutProps & { profile: Ret
         className={
           isOnboarding
             ? "flex-1 min-w-0 h-full overflow-y-auto bg-background focus:outline-none border-0 shadow-none"
-            : "flex-1 min-w-0 h-full overflow-y-auto pt-[env(safe-area-inset-top,0px)] pb-[calc(56px+env(safe-area-inset-bottom,0px))] md:pt-0 md:pb-0 bg-background focus:outline-none border-0 shadow-none"
+            : "flex-1 min-w-0 h-full overflow-y-auto pt-[env(safe-area-inset-top,0px)] pb-[calc(84px+env(safe-area-inset-bottom,0px))] md:pt-0 md:pb-0 bg-background focus:outline-none border-0 shadow-none"
         }
       >
         {children}

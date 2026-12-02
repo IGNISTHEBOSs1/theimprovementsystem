@@ -55,17 +55,17 @@ export function OfflineSyncView({ onProceedToPact, onReconnected }: OfflineSyncV
   return (
     <div className="w-full max-w-lg mx-auto space-y-4 text-foreground selection:bg-emerald-500/20">
       {/* Offline Status Badge */}
-      <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-xs font-mono font-medium">
-        <ShieldCheck className="h-4 w-4" />
-        <span>Optimistic Vault Sync Active</span>
+      <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 dark:text-emerald-400 text-xs font-mono font-medium">
+        <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+        <span>Local Browser Sync Active</span>
       </div>
 
       <div className="space-y-1.5 text-center sm:text-left">
         <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-foreground">
-          Authorization Cached in Encrypted Vault
+          Changes Saved Locally
         </h1>
         <p className="text-xs text-muted-foreground leading-relaxed text-pretty">
-          Your payment setup was accepted locally. Your 90-day trajectory is active. Reconciliation with the payment gateway will complete automatically upon reconnect.
+          Your preferences are saved locally in browser storage while offline and will sync to your account once connected.
         </p>
       </div>
 
@@ -104,9 +104,9 @@ export function OfflineSyncView({ onProceedToPact, onReconnected }: OfflineSyncV
         <button
           type="button"
           onClick={handleProceed}
-          className="w-full min-h-[52px] rounded-xl bg-emerald-500 text-slate-950 font-bold text-sm tracking-wide shadow-[0_4px_20px_rgba(16,185,129,0.35)] hover:bg-emerald-400 active:scale-[0.98] transition-[background-color,transform] flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground"
+          className="w-full min-h-11 py-2.5 px-4 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 font-semibold text-xs sm:text-sm tracking-wide transition-colors active:scale-[0.98] motion-reduce:transform-none shadow-xs flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground"
         >
-          <span>Proceed to Stage 7 (Sovereign Pact)</span>
+          <span>Continue to Confirmation</span>
           <ArrowRight className="h-4 w-4 stroke-[2.5]" />
         </button>
 

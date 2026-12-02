@@ -1,20 +1,25 @@
 // src/services/monetizationService.ts
 /**
- * Kinetic Sovereign Monetization, Checkout & Recovery Service
+ * Kinetic Monetization, Model 1 (14-Day Zero-Card Reverse Trial) & PPP Matrix
  *
- * Implements:
- * - 1 Focus + 2 Routines Invariant
- * - StoreKit 2 / Stripe 16-Day Grace Period Handling
- * - Purchasing Power Parity (PPP) localization
- * - Tolerant Card Input & Scheme Detection (Postel's Law)
- * - Offline Vault Synchronization & Reconnection Polling
- * - Cryo-Buffer 30-Day Freeze ($0.00) & Telemetry JSON Export
+ * Pre-launch / Early Access invariants:
+ * - BILLING_LIVE is false until Play Billing / RevenueCat / MoR checkout is active.
+ * - Early Access users are never locked out on Day 14 before live billing launches.
+ * - Free core guarantees 1 Primary Focus + 5 Routines + live ±10% cone on a 30-day cycle (3 flex days).
+ * - Pro plans are Monthly + Annual, plus a separate one-time Lifetime option. (No Starter tier.)
  */
+
+export const BILLING_LIVE = false;
+export const REVERSE_TRIAL_DAYS = 14;
+export const REVERSE_TRIAL_REMINDER_DAY = 12;
+export const FREE_HORIZON_DAYS = 30;
+export const FREE_FLEX_DAYS = 3;
+export const PRO_HORIZON_DAYS = 90;
+export const PRO_FLEX_DAYS = 9;
 
 export type SubscriptionTier =
   | "annual_covenant"
   | "monthly_operator"
-  | "quarterly_operator"
   | "lifetime_sovereign"
   | "unmonitored_free";
 
@@ -36,17 +41,19 @@ export interface PlanPricing {
   rawPrice: number;
   perDayPrice: string;
   perWeekPrice: string;
+  perMonthEquivalent?: string;
   savingsBadge?: string;
   billedNote: string;
+  isOneTime?: boolean;
 }
 
 export interface PricingTierData {
   tierNumber: 1 | 2 | 3;
   currencySymbol: string;
   currencyCode: string;
+  annualSavingsPercent: number;
   annual: PlanPricing;
   monthly: PlanPricing;
-  quarterly: PlanPricing;
   lifetime: PlanPricing;
 }
 
@@ -62,13 +69,46 @@ export interface SubscriptionState {
   paymentMethodSummary: string | null;
   lastPaymentError: string | null;
   isOfflineCached: boolean;
+  bannerDismissedAt?: string | null;
   cancellationReason?: string;
+}
+
+export interface ReverseTrialStatus {
+  isReverseTrial: boolean;
+  isExpired: boolean;
+  daysElapsed: number;
+  daysRemaining: number;
+  inReminderWindow: boolean;
+  isDismissed: boolean;
+}
+
+export interface EffectiveEntitlements {
+  isEarlyAccess: boolean;
+  hasProAccess: boolean;
+  horizonDays: number;
+  flexDays: number;
+  canUseCloudSync: boolean;
+  canUseAutoRebalance: boolean;
+  canUsePauseMode: boolean;
+  canUseForecastScrubbing: boolean;
+  reverseTrial: ReverseTrialStatus;
 }
 
 const STORAGE_KEY = "kinetic_subscription_state";
 const VAULT_CACHE_KEY = "kinetic_vault_auth_token";
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
-// Purchasing Power Parity (PPP) Matrix
+/**
+ * Dynamically computes integer percentage saved on Annual vs. 12 months of Monthly.
+ */
+export function computeAnnualSavingsPercent(monthlyPrice: number, annualPrice: number): number {
+  if (monthlyPrice <= 0 || annualPrice <= 0) return 0;
+  const twelveMonths = monthlyPrice * 12;
+  const pct = Math.round(((twelveMonths - annualPrice) / twelveMonths) * 100);
+  return Math.max(0, Math.min(99, pct));
+}
+
+// Purchasing Power Parity (PPP) Matrix — Pro Monthly, Pro Annual & One-Time Lifetime
 export function getPricingByCountry(countryCode?: string): PricingTierData {
   const code = (countryCode || "").toUpperCase();
 
@@ -78,212 +118,150 @@ export function getPricingByCountry(countryCode?: string): PricingTierData {
   const tier2Countries = ["BR", "MX", "PL", "TR", "AR", "CO", "ZA", "TH", "MY", "CL", "RO"];
 
   if (tier3Countries.includes(code)) {
+    const monthlyRaw = 2.99;
+    const annualRaw = 17.99;
+    const annualSavings = computeAnnualSavingsPercent(monthlyRaw, annualRaw);
     return {
       tierNumber: 3,
       currencySymbol: "$",
       currencyCode: "USD",
+      annualSavingsPercent: annualSavings,
       annual: {
         tier: "annual_covenant",
-        id: "kinetic_annual_tier3",
-        name: "Annual Covenant",
+        id: "kinetic_pro_annual_tier3",
+        name: "Pro Annual",
         cadenceLabel: "year",
-        displayPrice: "$29.99",
-        rawPrice: 29.99,
-        perDayPrice: "$0.08",
-        perWeekPrice: "$0.57",
-        savingsBadge: "Save 50%",
-        billedNote: "Billed annually at $29.99/yr after 7-day trial",
+        displayPrice: "$17.99",
+        rawPrice: annualRaw,
+        perDayPrice: "$0.05",
+        perWeekPrice: "$0.35",
+        perMonthEquivalent: "$1.50/mo",
+        savingsBadge: `Save ${annualSavings}%`,
+        billedNote: "Renews annually at $17.99/yr. Cancel anytime.",
       },
       monthly: {
         tier: "monthly_operator",
-        id: "kinetic_monthly_tier3",
-        name: "Monthly Operator",
+        id: "kinetic_pro_monthly_tier3",
+        name: "Pro Monthly",
         cadenceLabel: "month",
-        displayPrice: "$4.99",
-        rawPrice: 4.99,
-        perDayPrice: "$0.16",
-        perWeekPrice: "$1.15",
-        billedNote: "Billed monthly at $4.99/mo after 7-day trial",
-      },
-      quarterly: {
-        tier: "quarterly_operator",
-        id: "kinetic_quarterly_tier3",
-        name: "Quarterly Pulse",
-        cadenceLabel: "quarter",
-        displayPrice: "$12.99",
-        rawPrice: 12.99,
-        perDayPrice: "$0.14",
-        perWeekPrice: "$1.00",
-        billedNote: "Billed quarterly at $12.99 every 90 days",
+        displayPrice: "$2.99",
+        rawPrice: monthlyRaw,
+        perDayPrice: "$0.10",
+        perWeekPrice: "$0.69",
+        billedNote: "Renews monthly at $2.99/mo. Cancel anytime.",
       },
       lifetime: {
         tier: "lifetime_sovereign",
-        id: "kinetic_lifetime_tier3",
-        name: "Lifetime Sovereign",
+        id: "kinetic_pro_lifetime_tier3",
+        name: "Lifetime Access",
         cadenceLabel: "one-time",
-        displayPrice: "$99.00",
-        rawPrice: 99.00,
-        perDayPrice: "Zero",
-        perWeekPrice: "Zero",
-        savingsBadge: "Permanent Access",
-        billedNote: "Single investment. Perpetual access.",
+        displayPrice: "$39.99",
+        rawPrice: 39.99,
+        perDayPrice: "$0.00",
+        perWeekPrice: "$0.00",
+        savingsBadge: "One-Time Purchase",
+        billedNote: "Single payment. No subscription renewals.",
+        isOneTime: true,
       },
     };
   }
 
   if (tier2Countries.includes(code)) {
+    const monthlyRaw = 5.99;
+    const annualRaw = 32.99;
+    const annualSavings = computeAnnualSavingsPercent(monthlyRaw, annualRaw);
     return {
       tierNumber: 2,
       currencySymbol: "$",
       currencyCode: "USD",
+      annualSavingsPercent: annualSavings,
       annual: {
         tier: "annual_covenant",
-        id: "kinetic_annual_tier2",
-        name: "Annual Covenant",
+        id: "kinetic_pro_annual_tier2",
+        name: "Pro Annual",
         cadenceLabel: "year",
-        displayPrice: "$59.99",
-        rawPrice: 59.99,
-        perDayPrice: "$0.16",
-        perWeekPrice: "$1.15",
-        savingsBadge: "Save 44%",
-        billedNote: "Billed annually at $59.99/yr after 7-day trial",
+        displayPrice: "$32.99",
+        rawPrice: annualRaw,
+        perDayPrice: "$0.09",
+        perWeekPrice: "$0.63",
+        perMonthEquivalent: "$2.75/mo",
+        savingsBadge: `Save ${annualSavings}%`,
+        billedNote: "Renews annually at $32.99/yr. Cancel anytime.",
       },
       monthly: {
         tier: "monthly_operator",
-        id: "kinetic_monthly_tier2",
-        name: "Monthly Operator",
+        id: "kinetic_pro_monthly_tier2",
+        name: "Pro Monthly",
         cadenceLabel: "month",
-        displayPrice: "$8.99",
-        rawPrice: 8.99,
-        perDayPrice: "$0.30",
-        perWeekPrice: "$2.07",
-        billedNote: "Billed monthly at $8.99/mo after 7-day trial",
-      },
-      quarterly: {
-        tier: "quarterly_operator",
-        id: "kinetic_quarterly_tier2",
-        name: "Quarterly Pulse",
-        cadenceLabel: "quarter",
-        displayPrice: "$22.99",
-        rawPrice: 22.99,
-        perDayPrice: "$0.25",
-        perWeekPrice: "$1.77",
-        billedNote: "Billed quarterly at $22.99 every 90 days",
+        displayPrice: "$5.99",
+        rawPrice: monthlyRaw,
+        perDayPrice: "$0.20",
+        perWeekPrice: "$1.38",
+        billedNote: "Renews monthly at $5.99/mo. Cancel anytime.",
       },
       lifetime: {
         tier: "lifetime_sovereign",
-        id: "kinetic_lifetime_tier2",
-        name: "Lifetime Sovereign",
+        id: "kinetic_pro_lifetime_tier2",
+        name: "Lifetime Access",
         cadenceLabel: "one-time",
-        displayPrice: "$189.00",
-        rawPrice: 189.00,
-        perDayPrice: "Zero",
-        perWeekPrice: "Zero",
-        savingsBadge: "Permanent Access",
-        billedNote: "Single investment. Perpetual access.",
+        displayPrice: "$69.99",
+        rawPrice: 69.99,
+        perDayPrice: "$0.00",
+        perWeekPrice: "$0.00",
+        savingsBadge: "One-Time Purchase",
+        billedNote: "Single payment. No subscription renewals.",
+        isOneTime: true,
       },
     };
   }
 
-  // Tier 1: Standard Global Default (US, GB, DE, FR, JP, CA, AU, etc.)
+  // Tier 1: Standard Global Default (US, UK, CA, AU, EU, etc.)
+  const monthlyRaw = 8.99;
+  const annualRaw = 49.99;
+  const annualSavings = computeAnnualSavingsPercent(monthlyRaw, annualRaw);
   return {
     tierNumber: 1,
     currencySymbol: "$",
     currencyCode: "USD",
+    annualSavingsPercent: annualSavings,
     annual: {
       tier: "annual_covenant",
-      id: "kinetic_annual_tier1",
-      name: "Annual Covenant",
+      id: "kinetic_pro_annual_tier1",
+      name: "Pro Annual",
       cadenceLabel: "year",
-      displayPrice: "$79.99",
-      rawPrice: 79.99,
-      perDayPrice: "$0.22",
-      perWeekPrice: "$1.53",
-      savingsBadge: "Save 44%",
-      billedNote: "Billed annually at $79.99/yr after 7-day trial",
+      displayPrice: "$49.99",
+      rawPrice: annualRaw,
+      perDayPrice: "$0.14",
+      perWeekPrice: "$0.96",
+      perMonthEquivalent: "$4.17/mo",
+      savingsBadge: `Save ${annualSavings}%`,
+      billedNote: "Renews annually at $49.99/yr. Cancel anytime.",
     },
     monthly: {
       tier: "monthly_operator",
-      id: "kinetic_monthly_tier1",
-      name: "Monthly Operator",
+      id: "kinetic_pro_monthly_tier1",
+      name: "Pro Monthly",
       cadenceLabel: "month",
-      displayPrice: "$11.99",
-      rawPrice: 11.99,
-      perDayPrice: "$0.40",
-      perWeekPrice: "$2.76",
-      billedNote: "Billed monthly at $11.99/mo after 7-day trial",
-    },
-    quarterly: {
-      tier: "quarterly_operator",
-      id: "kinetic_quarterly_tier1",
-      name: "Quarterly Pulse",
-      cadenceLabel: "quarter",
-      displayPrice: "$29.99",
-      rawPrice: 29.99,
-      perDayPrice: "$0.33",
-      perWeekPrice: "$2.30",
-      billedNote: "Billed quarterly at $29.99 every 90 days",
+      displayPrice: "$8.99",
+      rawPrice: monthlyRaw,
+      perDayPrice: "$0.30",
+      perWeekPrice: "$2.07",
+      billedNote: "Renews monthly at $8.99/mo. Cancel anytime.",
     },
     lifetime: {
       tier: "lifetime_sovereign",
-      id: "kinetic_lifetime_tier1",
-      name: "Lifetime Sovereign",
+      id: "kinetic_pro_lifetime_tier1",
+      name: "Lifetime Access",
       cadenceLabel: "one-time",
-      displayPrice: "$249.00",
-      rawPrice: 249.00,
-      perDayPrice: "Zero",
-      perWeekPrice: "Zero",
-      savingsBadge: "Permanent Access",
-      billedNote: "Single investment. Perpetual access.",
+      displayPrice: "$109.99",
+      rawPrice: 109.99,
+      perDayPrice: "$0.00",
+      perWeekPrice: "$0.00",
+      savingsBadge: "One-Time Purchase",
+      billedNote: "Single payment. No subscription renewals.",
+      isOneTime: true,
     },
   };
-}
-
-// Tolerant Card Input & Card Scheme Detection (Postel's Law)
-export type CardScheme = "visa" | "mastercard" | "amex" | "generic";
-
-export function detectCardScheme(numberStr: string): CardScheme {
-  const clean = numberStr.replace(/\D/g, "");
-  if (/^4/.test(clean)) return "visa";
-  if (/^(5[1-5]|2[2-7])/.test(clean)) return "mastercard";
-  if (/^3[47]/.test(clean)) return "amex";
-  return "generic";
-}
-
-export function formatCardNumber(val: string): string {
-  const clean = val.replace(/\D/g, "");
-  const scheme = detectCardScheme(clean);
-
-  if (scheme === "amex") {
-    // 4 - 6 - 5 format for Amex
-    const p1 = clean.slice(0, 4);
-    const p2 = clean.slice(4, 10);
-    const p3 = clean.slice(10, 15);
-    return [p1, p2, p3].filter(Boolean).join(" ");
-  }
-
-  // Standard 4 - 4 - 4 - 4 format
-  const parts: string[] = [];
-  for (let i = 0; i < clean.length && i < 16; i += 4) {
-    parts.push(clean.slice(i, i + 4));
-  }
-  return parts.join(" ");
-}
-
-export function formatExpiry(val: string): string {
-  const clean = val.replace(/\D/g, "").slice(0, 4);
-  if (clean.length >= 2) {
-    const month = parseInt(clean.slice(0, 2), 10);
-    const validMonth = Math.min(12, Math.max(1, month)).toString().padStart(2, "0");
-    const year = clean.slice(2);
-    return year ? `${validMonth}/${year}` : validMonth;
-  }
-  return clean;
-}
-
-export function formatCvc(val: string, scheme: CardScheme = "generic"): string {
-  const max = scheme === "amex" ? 4 : 3;
-  return val.replace(/\D/g, "").slice(0, max);
 }
 
 // Subscription State Accessors
@@ -309,6 +287,9 @@ export function saveSubscriptionState(state: SubscriptionState): void {
   if (typeof window === "undefined") return;
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    if (typeof window.dispatchEvent === "function" && typeof CustomEvent === "function") {
+      window.dispatchEvent(new CustomEvent("kinetic:preferences-updated"));
+    }
   } catch (err) {
     console.error("Failed to save subscription state:", err);
   }
@@ -327,18 +308,90 @@ export function getInitialSubscriptionState(): SubscriptionState {
     paymentMethodSummary: null,
     lastPaymentError: null,
     isOfflineCached: false,
+    bannerDismissedAt: null,
+  };
+}
+
+/**
+ * Computes factual, non-manipulative Model 1 reverse-trial status.
+ */
+export function getReverseTrialStatus(
+  state: SubscriptionState,
+  now: Date = new Date()
+): ReverseTrialStatus {
+  const isReverseTrial =
+    state.status === "trialing" &&
+    Boolean(state.trialStartDate) &&
+    Boolean(state.trialEndDate) &&
+    !state.paymentMethodSummary;
+
+  if (!isReverseTrial || !state.trialStartDate || !state.trialEndDate) {
+    return {
+      isReverseTrial: false,
+      isExpired: false,
+      daysElapsed: 0,
+      daysRemaining: 0,
+      inReminderWindow: false,
+      isDismissed: Boolean(state.bannerDismissedAt),
+    };
+  }
+
+  const startMs = new Date(state.trialStartDate).getTime();
+  const endMs = new Date(state.trialEndDate).getTime();
+  const nowMs = now.getTime();
+
+  const daysElapsed = Math.max(0, Math.floor((nowMs - startMs) / MS_PER_DAY));
+  const daysRemaining = Math.max(0, Math.ceil((endMs - nowMs) / MS_PER_DAY));
+  const isExpired = nowMs >= endMs;
+
+  return {
+    isReverseTrial: true,
+    isExpired,
+    daysElapsed,
+    daysRemaining,
+    inReminderWindow: !isExpired && daysElapsed >= REVERSE_TRIAL_REMINDER_DAY,
+    isDismissed: Boolean(state.bannerDismissedAt),
+  };
+}
+
+/**
+ * Returns authoritative entitlements.
+ * While BILLING_LIVE === false (Early Access), users are NEVER locked out at Day 14.
+ */
+export function getEffectiveEntitlements(
+  state: SubscriptionState,
+  now: Date = new Date()
+): EffectiveEntitlements {
+  const reverseTrial = getReverseTrialStatus(state, now);
+
+  const paidOrActivePro =
+    state.status === "active" ||
+    state.status === "paused_cryo" ||
+    (state.status === "in_grace_period" &&
+      (!state.gracePeriodEndDate || new Date(state.gracePeriodEndDate).getTime() > now.getTime())) ||
+    (state.status === "trialing" && !reverseTrial.isExpired);
+
+  // Checklist item: Do not lock Early Access users out on Day 14 before live billing ships.
+  const hasProAccess = !BILLING_LIVE ? true : paidOrActivePro;
+
+  return {
+    isEarlyAccess: !BILLING_LIVE,
+    hasProAccess,
+    horizonDays: hasProAccess ? PRO_HORIZON_DAYS : FREE_HORIZON_DAYS,
+    flexDays: hasProAccess ? PRO_FLEX_DAYS : FREE_FLEX_DAYS,
+    canUseCloudSync: hasProAccess,
+    canUseAutoRebalance: hasProAccess,
+    canUsePauseMode: hasProAccess,
+    canUseForecastScrubbing: hasProAccess,
+    reverseTrial,
   };
 }
 
 /**
  * Checks whether user has active uninterrupted trajectory access.
- * Granted if:
- * 1. Status is "trialing"
- * 2. Status is "active"
- * 3. Status is "in_grace_period" (StoreKit 2 / Stripe 16-day grace period guarantee)
- * 4. Status is "unmonitored_free" (limited free tier)
  */
 export function hasActiveAccess(state: SubscriptionState): boolean {
+  if (!BILLING_LIVE) return true;
   if (state.status === "trialing" || state.status === "active") return true;
   if (state.status === "in_grace_period") {
     if (!state.gracePeriodEndDate) return true;
@@ -349,14 +402,141 @@ export function hasActiveAccess(state: SubscriptionState): boolean {
 }
 
 /**
- * Initiates 7-Day Trajectory Trial with Stripe SetupIntent or Native StoreKit 2
+ * Model 1: Starts a Zero-Card 14-Day Reverse Trial immediately after onboarding.
+ * Idempotent: does not overwrite an existing paid/free/started trial state.
+ */
+export function startReverseTrial(now: Date = new Date()): SubscriptionState {
+  const current = getSubscriptionState();
+  if (current.status !== "none" || current.trialStartDate) {
+    return current;
+  }
+
+  const trialEnd = new Date(now.getTime() + REVERSE_TRIAL_DAYS * MS_PER_DAY);
+  const nextState: SubscriptionState = {
+    ...current,
+    status: "trialing",
+    tier: "annual_covenant",
+    planId: "reverse_trial_14d",
+    trialStartDate: now.toISOString(),
+    trialEndDate: trialEnd.toISOString(),
+    nextBillingDate: null,
+    paymentMethodSummary: null,
+    lastPaymentError: null,
+    bannerDismissedAt: null,
+  };
+
+  saveSubscriptionState(nextState);
+  return nextState;
+}
+
+export interface ServerEntitlementRow {
+  plan_tier: string;
+  status: string;
+  trial_started_at: string;
+  trial_ends_at: string;
+}
+
+const VALID_TIERS: SubscriptionTier[] = [
+  "annual_covenant",
+  "monthly_operator",
+  "lifetime_sovereign",
+  "unmonitored_free",
+];
+
+const VALID_STATUSES: SubscriptionStatus[] = [
+  "none",
+  "trialing",
+  "active",
+  "in_grace_period",
+  "paused_cryo",
+  "cancelled",
+  "unmonitored_free",
+];
+
+/**
+ * Reconciles client SubscriptionState with the authoritative server-owned
+ * user_entitlements row so clearing localStorage cannot reset a 14-day trial.
+ */
+export function applyServerEntitlementRow(
+  row: ServerEntitlementRow,
+  current: SubscriptionState = getSubscriptionState(),
+): SubscriptionState {
+  const mappedTier: SubscriptionTier = VALID_TIERS.includes(row.plan_tier as SubscriptionTier)
+    ? (row.plan_tier as SubscriptionTier)
+    : "annual_covenant";
+  const mappedStatus: SubscriptionStatus = VALID_STATUSES.includes(row.status as SubscriptionStatus)
+    ? (row.status as SubscriptionStatus)
+    : "trialing";
+
+  const nextState: SubscriptionState = {
+    ...current,
+    status: mappedStatus,
+    tier: mappedTier,
+    planId: row.plan_tier || current.planId,
+    trialStartDate: row.trial_started_at,
+    trialEndDate: row.trial_ends_at,
+    isOfflineCached: false,
+  };
+
+  saveSubscriptionState(nextState);
+  return nextState;
+}
+
+/**
+ * Fetches the user's server-owned entitlement record from Supabase and updates
+ * the local cache. Falls back silently to the cached state when offline.
+ */
+export async function syncServerEntitlements(userId: string): Promise<SubscriptionState> {
+  if (!userId || userId === "dev-mock-user") {
+    return getSubscriptionState();
+  }
+  try {
+    const { supabase } = await import("@/integrations/supabase/client");
+    const { data, error } = await (supabase as unknown as {
+      from: (table: string) => {
+        select: (cols: string) => {
+          eq: (col: string, val: string) => {
+            maybeSingle: () => Promise<{ data: ServerEntitlementRow | null; error: unknown }>;
+          };
+        };
+      };
+    })
+      .from("user_entitlements")
+      .select("plan_tier, status, trial_started_at, trial_ends_at")
+      .eq("user_id", userId)
+      .maybeSingle();
+
+    if (!error && data) {
+      return applyServerEntitlementRow(data);
+    }
+  } catch {
+    // Offline fallback: keep last cached entitlement state
+  }
+  return getSubscriptionState();
+}
+
+/**
+ * Dismisses the factual trial notice banner quietly until renewed/changed.
+ */
+export function dismissTrialBanner(now: Date = new Date()): SubscriptionState {
+  const current = getSubscriptionState();
+  const nextState: SubscriptionState = {
+    ...current,
+    bannerDismissedAt: now.toISOString(),
+  };
+  saveSubscriptionState(nextState);
+  return nextState;
+}
+
+/**
+ * Initiates a 14-Day Trial when store checkout is active.
  */
 export function startTrialSubscription(
   plan: PlanPricing,
-  paymentSummary: string = "Apple Pay"
+  paymentSummary: string = "Google Play"
 ): SubscriptionState {
   const now = new Date();
-  const trialEnd = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000); // +7 days
+  const trialEnd = new Date(now.getTime() + REVERSE_TRIAL_DAYS * MS_PER_DAY);
   const billingDate = new Date(trialEnd);
 
   const newState: SubscriptionState = {
@@ -371,6 +551,7 @@ export function startTrialSubscription(
     paymentMethodSummary: paymentSummary,
     lastPaymentError: null,
     isOfflineCached: false,
+    bannerDismissedAt: null,
   };
 
   saveSubscriptionState(newState);
@@ -378,12 +559,12 @@ export function startTrialSubscription(
 }
 
 /**
- * Simulates a payment failure and triggers the 16-Day Grace Period
+ * Triggers a 16-Day Billing Grace Period.
  */
-export function triggerGracePeriod(errorReason: string = "Card declined: insufficient funds"): SubscriptionState {
+export function triggerGracePeriod(errorReason: string = "Payment retry pending"): SubscriptionState {
   const current = getSubscriptionState();
   const now = new Date();
-  const graceEnd = new Date(now.getTime() + 16 * 24 * 60 * 60 * 1000); // 16-day StoreKit 2 / Stripe window
+  const graceEnd = new Date(now.getTime() + 16 * MS_PER_DAY);
 
   const newState: SubscriptionState = {
     ...current,
@@ -397,32 +578,11 @@ export function triggerGracePeriod(errorReason: string = "Card declined: insuffi
 }
 
 /**
- * Resolves a grace period issue with a refreshed payment method
- */
-export function resolvePaymentIssue(newPaymentSummary: string): SubscriptionState {
-  const current = getSubscriptionState();
-  const now = new Date();
-  const nextBilling = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
-
-  const newState: SubscriptionState = {
-    ...current,
-    status: "active",
-    paymentMethodSummary: newPaymentSummary,
-    lastPaymentError: null,
-    gracePeriodEndDate: null,
-    nextBillingDate: nextBilling.toISOString(),
-  };
-
-  saveSubscriptionState(newState);
-  return newState;
-}
-
-/**
- * Freezes trajectory for up to 30 days under Cryo-Buffer ($0.00 rescue offer)
+ * Pauses a plan for up to 30 days.
  */
 export function applyCryoBufferFreeze(days: number = 30): SubscriptionState {
   const current = getSubscriptionState();
-  const resumeDate = new Date(Date.now() + days * 24 * 60 * 60 * 1000);
+  const resumeDate = new Date(Date.now() + days * MS_PER_DAY);
 
   const newState: SubscriptionState = {
     ...current,
@@ -435,7 +595,7 @@ export function applyCryoBufferFreeze(days: number = 30): SubscriptionState {
 }
 
 /**
- * Confirms dignified cancellation
+ * Confirms cancellation cleanly.
  */
 export function cancelSubscription(reason: string): SubscriptionState {
   const current = getSubscriptionState();
@@ -450,28 +610,30 @@ export function cancelSubscription(reason: string): SubscriptionState {
 }
 
 /**
- * Opt-in for Unmonitored Free Tier
+ * Transitions user into Kinetic Free (1 Focus + 5 Routines + 30-day cycle + 3 flex days).
  */
 export function optIntoFreeTier(): SubscriptionState {
+  const current = getSubscriptionState();
   const newState: SubscriptionState = {
     status: "unmonitored_free",
     tier: "unmonitored_free",
-    planId: "free",
-    trialStartDate: null,
-    trialEndDate: null,
+    planId: "free_30d",
+    trialStartDate: current.trialStartDate,
+    trialEndDate: current.trialEndDate,
     nextBillingDate: null,
     gracePeriodEndDate: null,
     cryoResumeDate: null,
     paymentMethodSummary: null,
     lastPaymentError: null,
     isOfflineCached: false,
+    bannerDismissedAt: null,
   };
 
   saveSubscriptionState(newState);
   return newState;
 }
 
-// Offline Optimistic Vault Cache & Sync
+// Offline Cache & Sync
 export function cacheOfflineAuthorization(plan: PlanPricing, method: string): void {
   if (typeof window === "undefined") return;
   try {
@@ -484,7 +646,7 @@ export function cacheOfflineAuthorization(plan: PlanPricing, method: string): vo
     };
     localStorage.setItem(VAULT_CACHE_KEY, JSON.stringify(payload));
   } catch (err) {
-    console.error("Offline vault caching failed:", err);
+    console.error("Offline sync caching failed:", err);
   }
 }
 
@@ -508,32 +670,46 @@ export function clearOfflineCachedToken(): void {
   }
 }
 
-// Telemetry Export for Dignified Cancellation
-export function exportTrajectoryTelemetryJSON(onboardingState: any, subState: SubscriptionState): string {
+export interface TrajectoryExportOnboardingSnapshot {
+  primaryGoal?: string;
+  goalCategory?: string;
+  supportingRoutines?: string[];
+  country?: string;
+  timezone?: string;
+  contextualTrigger?: string;
+  timeWindow?: string;
+  horizonDays?: number;
+  bufferDays?: number;
+}
+
+// Telemetry Export for Cancellation
+export function exportTrajectoryTelemetryJSON(
+  onboardingState: TrajectoryExportOnboardingSnapshot | undefined,
+  subState: SubscriptionState
+): string {
   const exportData = {
     schema: "kinetic_trajectory_telemetry_v1",
     exportedAt: new Date().toISOString(),
     brand: "Kinetic (The Improvement System)",
     invariants: {
-      focusConstraint: "1 Primary Focus + up to 2 Supporting Routines",
-      bufferEnvelope: "±10% mathematical buffer cone (9 flex days per 90-day horizon)",
+      focusConstraint: "1 Primary Focus + up to 5 Supporting Routines",
+      bufferEnvelope: "±10% mathematical buffer cone",
       gamificationStatus: "zero streaks / zero RPG tropes / deterministic telemetry",
     },
     trajectory: {
-      primaryObjective: onboardingState?.primaryGoal || "Production launch",
-      goalCategory: onboardingState?.goalCategory || "engineering",
-      supportingRoutines: (onboardingState?.supportingRoutines || []).slice(0, 2),
+      primaryObjective: onboardingState?.primaryGoal || "Primary Focus",
+      goalCategory: onboardingState?.goalCategory || "custom",
+      supportingRoutines: (onboardingState?.supportingRoutines || []).slice(0, 5),
       operatingRegion: onboardingState?.country || "Global",
       timezone: onboardingState?.timezone || "UTC",
-      executionAnchor: onboardingState?.contextualTrigger || "Morning standup",
-      timeWindow: onboardingState?.timeWindow || "dawn",
-      horizonDays: onboardingState?.horizonDays || 90,
-      bufferCapacityDays: onboardingState?.bufferDays || 9,
+      horizonDays: onboardingState?.horizonDays || FREE_HORIZON_DAYS,
+      bufferCapacityDays: onboardingState?.bufferDays || FREE_FLEX_DAYS,
     },
     subscriptionAudit: {
       status: subState.status,
       tier: subState.tier,
       trialStarted: subState.trialStartDate,
+      trialEnds: subState.trialEndDate,
       nextBillingDate: subState.nextBillingDate,
       cancellationReason: subState.cancellationReason || "User requested export",
     },

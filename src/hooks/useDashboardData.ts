@@ -1,9 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Quest, QuestRole, getQuestRole } from "@/types/quest";
-import { Json } from "@/integrations/supabase/types";
 import { getServerLocalDate, toServerLocalDate } from "@/lib/serverTime";
 import { comparePriorityThenCreatedAt } from "@/lib/priority";
+import {
+  QuestMutationPayload,
+  applyOfflineQueueLocally,
+  executeOrQueueQuestMutation,
+  flushOfflineQuestQueue,
+  readOfflineQuestQueue,
+} from "@/lib/offlineSyncQueue";
 
 // Focus & Cadence Model: allows up to 6 active quests at a time
 // strictly partitioned as: 1 Primary Focus + up to 5 Supporting Routines.
@@ -51,6 +57,24 @@ function resolveRecurrenceDays(preset: CadencePreset, customDays: number[], toda
     case "Weekly": return [todayWeekday];
     case "Custom": return customDays.length > 0 ? customDays : undefined;
   }
+}
+
+export function inferCadenceFromDays(
+  recurrenceDays?: number[],
+  todayWeekday?: number,
+): { cadence: CadencePreset; customDays: number[] } {
+  if (!recurrenceDays || recurrenceDays.length === 0) {
+    return { cadence: "Once", customDays: [] };
+  }
+  const sorted = Array.from(new Set(recurrenceDays)).sort((a, b) => a - b);
+  const key = sorted.join(",");
+  if (key === "0,1,2,3,4,5,6") return { cadence: "Daily", customDays: [] };
+  if (key === "1,2,3,4,5") return { cadence: "Weekdays", customDays: [] };
+  if (key === "0,6") return { cadence: "Weekends", customDays: [] };
+  if (sorted.length === 1 && todayWeekday !== undefined && sorted[0] === todayWeekday) {
+    return { cadence: "Weekly", customDays: sorted };
+  }
+  return { cadence: "Custom", customDays: sorted };
 }
 
 // A quest expires when it was scoped to "Today" and its creation date is
@@ -160,43 +184,52 @@ function occupiesActiveSlot(quest: Quest, today: string, timezone: string): bool
 // getServerLocalDate() by the caller (load(), below) — this function
 // itself has no knowledge of clocks beyond the timezone it's given,
 // only calendar-date comparisons, which keeps it trivially testable.
-function nextOccurrencesToCreate(quests: Quest[], todayStr: string, todayWeekday: number, nowInstant: Date, timezone: string): Quest[] {
+export function nextOccurrencesToCreate(
+  quests: Quest[],
+  todayStr: string,
+  todayWeekday: number,
+  nowInstant: Date,
+  timezone: string,
+): Quest[] {
   const seriesIds = Array.from(
     new Set(quests.filter((q) => q.seriesId).map((q) => q.seriesId as string)),
   );
 
   const created: Quest[] = [];
-  let activeCount = quests.filter((q) => occupiesActiveSlot(q, todayStr, timezone)).length;
+  const active = quests.filter((q) => occupiesActiveSlot(q, todayStr, timezone));
+  let activeFocusCount = active.filter((q) => getQuestRole(q) === "focus").length;
+  let activeRoutineCount = active.filter((q) => getQuestRole(q) === "routine").length;
 
   const mostRecentBySeriesId = new Map<string, Quest>();
+  const roleBySeriesId = new Map<string, QuestRole>();
   for (const seriesId of seriesIds) {
     const occurrences = quests.filter((q) => q.seriesId === seriesId);
-    mostRecentBySeriesId.set(
-      seriesId,
-      occurrences.reduce((latest, q) => (q.createdAt > latest.createdAt ? q : latest)),
-    );
+    const mostRecent = occurrences.reduce((latest, q) => (q.createdAt > latest.createdAt ? q : latest));
+    mostRecentBySeriesId.set(seriesId, mostRecent);
+    // Preserve 'focus' role across recurrences (and self-heal series whose prior continuation lost it)
+    const inheritedRole: QuestRole = occurrences.some((q) => q.role === "focus")
+      ? "focus"
+      : getQuestRole(mostRecent);
+    roleBySeriesId.set(seriesId, inheritedRole);
   }
 
-  // Deterministic order: highest-priority eligible series first, so when
-  // capacity is 1 and multiple series are eligible the same day, the
-  // outcome doesn't depend on Set/array insertion order.
-  const orderedSeriesIds = [...seriesIds].sort((a, b) =>
-    comparePriorityThenCreatedAt(mostRecentBySeriesId.get(a)!, mostRecentBySeriesId.get(b)!),
-  );
+  // Prioritize Primary Focus series first, then rank by priority and recency
+  const orderedSeriesIds = [...seriesIds].sort((a, b) => {
+    const roleA = roleBySeriesId.get(a)!;
+    const roleB = roleBySeriesId.get(b)!;
+    if (roleA !== roleB) return roleA === "focus" ? -1 : 1;
+    return comparePriorityThenCreatedAt(mostRecentBySeriesId.get(a)!, mostRecentBySeriesId.get(b)!);
+  });
 
   for (const seriesId of orderedSeriesIds) {
-    if (activeCount >= MAX_ACTIVE_QUESTS) break;
+    if (activeFocusCount + activeRoutineCount >= MAX_ACTIVE_QUESTS) break;
 
     const mostRecent = mostRecentBySeriesId.get(seriesId)!;
-    const occurrences = quests.filter((q) => q.seriesId === seriesId);
+    const inheritedRole = roleBySeriesId.get(seriesId)!;
+    if (inheritedRole === "focus" && activeFocusCount >= MAX_FOCUS_SLOTS) continue;
+    if (inheritedRole === "routine" && activeRoutineCount >= MAX_ROUTINE_SLOTS) continue;
 
-    // Founder Decision (Reliability chunk): root-cause fix, same bug as
-    // isQuestExpired above. createdAt is a UTC instant; todayStr is a
-    // local calendar date. The old raw split("T")[0] comparison could
-    // read "no occurrence today" near a local day boundary even though
-    // one had already been created, producing a duplicate occurrence for
-    // the same local day — the exact "an occurrence is not duplicated"
-    // requirement this idempotency check exists to guarantee.
+    const occurrences = quests.filter((q) => q.seriesId === seriesId);
     const alreadyHasToday = occurrences.some(
       (q) => toServerLocalDate(new Date(q.createdAt), timezone).dateStr === todayStr,
     );
@@ -209,12 +242,16 @@ function nextOccurrencesToCreate(quests: Quest[], todayStr: string, todayWeekday
         id: crypto.randomUUID(),
         completed: false,
         failed: false,
-        role: "routine",
+        role: inheritedRole,
         resolvedAt: undefined,
         createdAt: nowInstant.toISOString(),
       };
       created.push(next);
-      activeCount += 1;
+      if (inheritedRole === "focus") {
+        activeFocusCount += 1;
+      } else {
+        activeRoutineCount += 1;
+      }
     }
   }
 
@@ -325,12 +362,12 @@ export function useDashboardData(userId?: string, timezone?: string | null) {
           id: 'dev-5',
           title: 'Complete 5km outdoor cadence run',
           timeFrame: 'Today',
-          priority: 'Core',
+          priority: 'Important',
+          role: 'routine',
           completed: true,
           failed: false,
           createdAt: d2,
           resolvedAt: d2,
-          isPrimaryGoal: false,
         },
         {
           id: 'dev-6',
@@ -348,12 +385,12 @@ export function useDashboardData(userId?: string, timezone?: string | null) {
           id: 'dev-7',
           title: 'Weekly system calibration & evidence review',
           timeFrame: 'Today',
-          priority: 'Core',
+          priority: 'Important',
+          role: 'routine',
           completed: true,
           failed: false,
           createdAt: d4,
           resolvedAt: d4,
-          isPrimaryGoal: false,
         },
         {
           id: 'dev-8',
@@ -371,51 +408,51 @@ export function useDashboardData(userId?: string, timezone?: string | null) {
           id: 'dev-9',
           title: 'Morning stretch routine',
           timeFrame: 'Today',
-          priority: 'Core',
+          priority: 'Important',
+          role: 'routine',
           completed: false,
           failed: true,
           seriesId: 'series-stretch',
           recurrenceDays: [1, 2, 3, 4, 5],
           createdAt: d1,
           resolvedAt: d1,
-          isPrimaryGoal: false,
         },
         {
           id: 'dev-10',
           title: 'Morning stretch routine',
           timeFrame: 'Today',
-          priority: 'Core',
+          priority: 'Important',
+          role: 'routine',
           completed: false,
           failed: true,
           seriesId: 'series-stretch',
           recurrenceDays: [1, 2, 3, 4, 5],
           createdAt: d2,
           resolvedAt: d2,
-          isPrimaryGoal: false,
         },
         {
           id: 'dev-11',
           title: 'Morning stretch routine',
           timeFrame: 'Today',
-          priority: 'Core',
+          priority: 'Important',
+          role: 'routine',
           completed: false,
           failed: true,
           seriesId: 'series-stretch',
           recurrenceDays: [1, 2, 3, 4, 5],
           createdAt: d3,
           resolvedAt: d3,
-          isPrimaryGoal: false,
         },
         {
           id: 'dev-12',
           title: 'One-off quick errand',
           timeFrame: 'Today',
-          priority: 'Core',
+          priority: 'Important',
+          role: 'routine',
           completed: false,
           failed: true,
           createdAt: d4,
           resolvedAt: d4,
-          isPrimaryGoal: false,
         },
       ];
 
@@ -428,6 +465,7 @@ export function useDashboardData(userId?: string, timezone?: string | null) {
 
     setLoading(true);
     try {
+      await flushOfflineQuestQueue(userId);
       for (let attempt = 0; attempt < attempts; attempt++) {
         const { data, error: dbError } = await supabase
           .from("game_state")
@@ -436,7 +474,11 @@ export function useDashboardData(userId?: string, timezone?: string | null) {
           .maybeSingle();
 
         if (!dbError && data) {
-          const loadedQuests = Array.isArray(data.quests) ? data.quests as unknown as Quest[] : [];
+          const serverQuests = Array.isArray(data.quests) ? data.quests as unknown as Quest[] : [];
+          const pendingQueue = readOfflineQuestQueue(userId);
+          const loadedQuests = pendingQueue.length > 0
+            ? applyOfflineQueueLocally(serverQuests, pendingQueue)
+            : serverQuests;
           // Server-authoritative clock: never the client's own Date(). See
           // @/lib/serverTime — this fetches the server's real UTC instant
           // and converts it through the user's stored IANA timezone.
@@ -467,10 +509,11 @@ export function useDashboardData(userId?: string, timezone?: string | null) {
             setState({ quests: sweptQuests });
             setError(false);
             setLoading(false);
-            await supabase
-              .from("game_state")
-              .update({ quests: sweptQuests as unknown as Json })
-              .eq("user_id", userId);
+            await executeOrQueueQuestMutation(userId, {
+              op: "sweep",
+              expireIds: toExpire.map((q) => q.id),
+              createQuests: toCreate,
+            }).catch((err) => console.warn("[useDashboardData] Sweep mutation warning:", err));
             return;
           }
 
@@ -483,6 +526,12 @@ export function useDashboardData(userId?: string, timezone?: string | null) {
           await new Promise((resolve) => setTimeout(resolve, delayMs));
         }
       }
+      const fallbackPending = readOfflineQuestQueue(userId);
+      if (fallbackPending.length > 0) {
+        setState((prev) => ({
+          quests: applyOfflineQueueLocally(Array.isArray(prev?.quests) ? prev.quests : [], fallbackPending),
+        }));
+      }
       setError(true);
       setLoading(false);
     } catch {
@@ -492,6 +541,35 @@ export function useDashboardData(userId?: string, timezone?: string | null) {
   }, [userId, timezone]);
 
   useEffect(() => { void load(); }, [load]);
+
+  useEffect(() => {
+    if (!userId || userId === "dev-mock-user" || typeof window === "undefined") return;
+    const handleOnline = () => {
+      void flushOfflineQuestQueue(userId).then((res) => {
+        if (res.syncedCount > 0) {
+          void load();
+        }
+      });
+    };
+    window.addEventListener("online", handleOnline);
+    return () => window.removeEventListener("online", handleOnline);
+  }, [userId, load]);
+
+  const persistMutations = useCallback(async (mutations: QuestMutationPayload[]) => {
+    if (!userId) return { error: null };
+    try {
+      for (const m of mutations) {
+        const res = await executeOrQueueQuestMutation(userId, m);
+        if (!res.queued && res.quests) {
+          setState({ quests: res.quests });
+        }
+      }
+      return { error: null };
+    } catch (err) {
+      await load();
+      return { error: err instanceof Error ? err : new Error(String(err)) };
+    }
+  }, [userId, load]);
 
   // Completion: the constitutional recognition that reality has changed
   // (see Completion definition, §4 — "reality has been updated
@@ -504,29 +582,43 @@ export function useDashboardData(userId?: string, timezone?: string | null) {
   // deriveTrajectory(state.quests) runs (Journey/Dashboard), because
   // `completed: true` on this Quest is now part of its input — no
   // separate counter to keep in sync.
-  const completeQuest = useCallback(async (questId: string) => {
-    if (!userId || writeLockRef.current) return { error: null };
-    const quest = state.quests.find((item) => item.id === questId);
-    if (!quest || quest.completed) return { error: null };
+  const completeQuests = useCallback(async (questIds: string[]) => {
+    const uniqueIds = Array.from(new Set(questIds.filter(Boolean)));
+    if (!userId || writeLockRef.current || uniqueIds.length === 0) return { error: null };
+
+    const targetSet = new Set(uniqueIds);
+    const hasPending = state.quests.some(
+      (item) => targetSet.has(item.id) && !item.completed && !item.failed
+    );
+    if (!hasPending) return { error: null };
 
     const serverLocal = await getServerLocalDate(timezone);
-    const nextQuests = state.quests.map((item) => item.id === questId
-      ? { ...item, completed: true, resolvedAt: serverLocal.instant.toISOString() }
-      : item);
+    const resolvedIso = serverLocal.instant.toISOString();
+    const nextQuests = state.quests.map((item) =>
+      targetSet.has(item.id) && !item.completed && !item.failed
+        ? { ...item, completed: true, resolvedAt: resolvedIso }
+        : item
+    );
 
     writeLockRef.current = true;
     setSaving(true);
     setState((prev) => ({ ...prev, quests: nextQuests }));
-    const { error: dbError } = await supabase
-      .from("game_state")
-      .update({ quests: nextQuests as unknown as Json })
-      .eq("user_id", userId);
-
-    if (dbError) await load();
+    const mutations: QuestMutationPayload[] = state.quests
+      .filter((item) => targetSet.has(item.id) && !item.completed && !item.failed)
+      .map((item) => ({
+        op: "patch",
+        questId: item.id,
+        updates: { completed: true, resolvedAt: resolvedIso },
+      }));
+    const { error: dbError } = await persistMutations(mutations);
     writeLockRef.current = false;
     setSaving(false);
     return { error: dbError };
-  }, [load, state, userId, timezone]);
+  }, [persistMutations, state, userId, timezone]);
+
+  const completeQuest = useCallback(async (questId: string) => {
+    return completeQuests([questId]);
+  }, [completeQuests]);
 
   // Founder Decision (Cancel/abandon chunk): an honest way to say "I'm
   // not doing this" — distinct from letting a Quest silently expire.
@@ -559,50 +651,141 @@ export function useDashboardData(userId?: string, timezone?: string | null) {
     writeLockRef.current = true;
     setSaving(true);
     setState((prev) => ({ ...prev, quests: nextQuests }));
-    const { error: dbError } = await supabase
-      .from("game_state")
-      .update({ quests: nextQuests as unknown as Json })
-      .eq("user_id", userId);
-
-    if (dbError) await load();
+    const { error: dbError } = await persistMutations([{ op: "delete", questId }]);
     writeLockRef.current = false;
     setSaving(false);
     return { error: dbError };
-  }, [load, state, userId]);
+  }, [persistMutations, state, userId]);
 
   const updateQuest = useCallback(async (
     questId: string,
-    updates: { title?: string; priority?: Quest["priority"]; role?: QuestRole; linkedToGoal?: boolean; goalName?: string }
+    updates: {
+      title?: string;
+      priority?: Quest["priority"];
+      role?: QuestRole;
+      linkedToGoal?: boolean;
+      goalName?: string;
+      cadence?: CadencePreset;
+      customDays?: number[];
+    }
   ) => {
     if (!userId || writeLockRef.current) return { error: null };
-    const quest = state.quests.find((item) => item.id === questId);
+    const safeQuests = Array.isArray(state?.quests) ? state.quests.filter(Boolean) : [];
+    const quest = safeQuests.find((item) => item.id === questId);
     if (!quest || quest.completed || quest.failed) return { error: null };
 
-    const nextQuests = state.quests.map((item) => {
-      if (item.id !== questId) return item;
-      return {
-        ...item,
-        ...(updates.title !== undefined ? { title: updates.title.trim() } : {}),
-        ...(updates.priority !== undefined ? { priority: updates.priority } : {}),
-        ...(updates.role !== undefined ? { role: updates.role } : {}),
-        ...(updates.linkedToGoal !== undefined ? { linkedToGoal: updates.linkedToGoal } : {}),
-        ...(updates.goalName !== undefined ? { goalName: updates.goalName } : {}),
-      };
+    if (updates.title !== undefined && !updates.title.trim()) {
+      return { error: new Error("Task title cannot be empty.") };
+    }
+
+    const serverLocal = await getServerLocalDate(timezone);
+    const activeOthers = safeQuests.filter(
+      (q) => q.id !== questId && occupiesActiveSlot(q, serverLocal.dateStr, timezone || "UTC")
+    );
+
+    if (updates.role !== undefined && updates.role !== getQuestRole(quest)) {
+      if (updates.role === "focus") {
+        const hasActiveFocus = activeOthers.some((q) => getQuestRole(q) === "focus");
+        const hasCompletedFocusToday = safeQuests.some(
+          (q) =>
+            q.id !== questId &&
+            getQuestRole(q) === "focus" &&
+            q.completed &&
+            isQuestResolvedToday(q, serverLocal.dateStr, timezone || "UTC")
+        );
+        if (hasActiveFocus || hasCompletedFocusToday) {
+          return { error: new Error("Primary focus slot is already occupied.") };
+        }
+      } else {
+        const routineCount = activeOthers.filter((q) => getQuestRole(q) === "routine").length;
+        if (routineCount >= MAX_ROUTINE_SLOTS) {
+          return { error: new Error("Supporting routine slots are already full (max 5).") };
+        }
+      }
+    }
+
+    let nextSeriesId = quest.seriesId;
+    let nextRecurrenceDays = quest.recurrenceDays;
+    const cadenceUpdated = updates.cadence !== undefined;
+
+    if (cadenceUpdated) {
+      const resolvedDays = resolveRecurrenceDays(
+        updates.cadence!,
+        updates.customDays ?? [],
+        serverLocal.weekday
+      );
+      if (!resolvedDays || resolvedDays.length === 0) {
+        nextSeriesId = undefined;
+        nextRecurrenceDays = undefined;
+      } else {
+        nextSeriesId = quest.seriesId ?? crypto.randomUUID();
+        nextRecurrenceDays = resolvedDays;
+      }
+    }
+
+    const oldSeriesId = quest.seriesId;
+    const nextQuests = safeQuests.map((item) => {
+      if (item.id === questId) {
+        const nextLinked = updates.linkedToGoal ?? item.linkedToGoal;
+        const resolvedGoalName = nextLinked
+          ? (updates.goalName !== undefined ? updates.goalName : item.goalName)
+          : undefined;
+        const updatedItem: Quest = {
+          ...item,
+          ...(updates.title !== undefined ? { title: updates.title.trim() } : {}),
+          ...(updates.priority !== undefined ? { priority: updates.priority } : {}),
+          ...(updates.role !== undefined ? { role: updates.role } : {}),
+          ...(updates.linkedToGoal !== undefined ? { linkedToGoal: updates.linkedToGoal } : {}),
+          goalName: resolvedGoalName,
+        };
+        if (cadenceUpdated) {
+          if (nextSeriesId && nextRecurrenceDays) {
+            updatedItem.seriesId = nextSeriesId;
+            updatedItem.recurrenceDays = nextRecurrenceDays;
+          } else {
+            delete updatedItem.seriesId;
+            delete updatedItem.recurrenceDays;
+          }
+        }
+        return updatedItem;
+      }
+
+      // Keep recurring series cadence in sync on sibling records when editing an existing series
+      if (cadenceUpdated && oldSeriesId && item.seriesId === oldSeriesId) {
+        if (nextRecurrenceDays && nextRecurrenceDays.length > 0) {
+          return { ...item, recurrenceDays: nextRecurrenceDays };
+        }
+        const cleared = { ...item };
+        delete cleared.recurrenceDays;
+        return cleared;
+      }
+
+      return item;
     });
 
     writeLockRef.current = true;
     setSaving(true);
     setState((prev) => ({ ...prev, quests: nextQuests }));
-    const { error: dbError } = await supabase
-      .from("game_state")
-      .update({ quests: nextQuests as unknown as Json })
-      .eq("user_id", userId);
-
-    if (dbError) await load();
+    const updatedTarget = nextQuests.find((item) => item.id === questId);
+    const mutations: QuestMutationPayload[] = updatedTarget
+      ? [{ op: "upsert", quest: updatedTarget }]
+      : [];
+    if (cadenceUpdated && oldSeriesId) {
+      for (const sibling of nextQuests) {
+        if (sibling.id !== questId && sibling.seriesId === oldSeriesId && !sibling.completed && !sibling.failed) {
+          mutations.push({
+            op: "patch",
+            questId: sibling.id,
+            updates: { recurrenceDays: sibling.recurrenceDays ?? null },
+          });
+        }
+      }
+    }
+    const { error: dbError } = await persistMutations(mutations);
     writeLockRef.current = false;
     setSaving(false);
     return { error: dbError };
-  }, [load, state, userId]);
+  }, [persistMutations, state, userId, timezone]);
 
   // One-Tap Bump (Recalibrate): Forgiving rescheduling that preserves
   // Essential quests on today's schedule and bumps non-essential (Important /
@@ -633,16 +816,18 @@ export function useDashboardData(userId?: string, timezone?: string | null) {
     writeLockRef.current = true;
     setSaving(true);
     setState((prev) => ({ ...prev, quests: nextQuests }));
-    const { error: dbError } = await supabase
-      .from("game_state")
-      .update({ quests: nextQuests as unknown as Json })
-      .eq("user_id", userId);
-
-    if (dbError) await load();
+    const mutations: QuestMutationPayload[] = state.quests
+      .filter((item) => !item.completed && !item.failed && item.priority !== "Essential")
+      .map((item) => ({
+        op: "patch",
+        questId: item.id,
+        updates: { scheduledFor: tomorrowStr },
+      }));
+    const { error: dbError } = await persistMutations(mutations);
     writeLockRef.current = false;
     setSaving(false);
     return { shiftedCount, error: dbError };
-  }, [load, state, userId]);
+  }, [persistMutations, state, userId]);
 
   // Founder Decision (Quest domain model cleanup chunk): xpReward and
   // creditReward — RPG-era fields with no live consumer, fixed unseen
@@ -702,54 +887,98 @@ export function useDashboardData(userId?: string, timezone?: string | null) {
     writeLockRef.current = true;
     setSaving(true);
     setState((prev) => ({ ...prev, quests: nextQuests }));
-    const { error: dbError } = await supabase
-      .from("game_state")
-      .update({ quests: nextQuests as unknown as Json })
-      .eq("user_id", userId);
-
-    if (dbError) await load();
+    const { error: dbError } = await persistMutations([{ op: "upsert", quest }]);
     writeLockRef.current = false;
     setSaving(false);
     return { error: dbError };
-  }, [load, state, userId, timezone]);
+  }, [persistMutations, state, userId, timezone]);
 
   const seedOnboardingRoutines = useCallback(async (
     routines: string[],
     goalName: string
   ) => {
-    if (!userId || writeLockRef.current || routines.length === 0) return { error: null };
-    const serverLocal = await getServerLocalDate(timezone);
-    const safeQuests = Array.isArray(state?.quests) ? state.quests.filter(Boolean) : [];
+    const trimmedGoal = (goalName || "").trim();
+    if (!userId || (!trimmedGoal && routines.length === 0)) {
+      return { error: null };
+    }
 
-    const newQuests: Quest[] = routines.map((title) => ({
-      id: crypto.randomUUID(),
-      title: title.trim(),
-      priority: "Essential",
-      role: "routine" as QuestRole,
-      timeFrame: "Today",
-      linkedToGoal: true,
-      goalName,
-      completed: false,
-      failed: false,
-      createdAt: serverLocal.instant.toISOString(),
-      seriesId: crypto.randomUUID(),
-      recurrenceDays: [0, 1, 2, 3, 4, 5, 6],
-    }));
+    const serverLocal = await getServerLocalDate(timezone);
+    const createdIso = serverLocal.instant.toISOString();
+
+    // Fetch authoritative current quests from Supabase so newly registered accounts
+    // never race against stale React state or uncommitted game_state rows.
+    const { data: rowData, error: fetchErr } = await supabase
+      .from("game_state")
+      .select("quests")
+      .eq("user_id", userId)
+      .maybeSingle();
+
+    const dbQuests =
+      !fetchErr && rowData && Array.isArray(rowData.quests)
+        ? (rowData.quests as unknown as Quest[]).filter(Boolean)
+        : null;
+    const safeQuests =
+      dbQuests ?? (Array.isArray(state?.quests) ? state.quests.filter(Boolean) : []);
+
+    const newQuests: Quest[] = [];
+
+    // Seed today's Primary Focus commitment if none exists yet
+    const hasFocusQuest = safeQuests.some((q) => getQuestRole(q) === "focus" && !q.failed);
+    if (!hasFocusQuest && trimmedGoal) {
+      newQuests.push({
+        id: crypto.randomUUID(),
+        title: trimmedGoal,
+        priority: "Essential",
+        role: "focus" as QuestRole,
+        timeFrame: "Today",
+        linkedToGoal: true,
+        goalName: trimmedGoal,
+        completed: false,
+        failed: false,
+        createdAt: createdIso,
+        seriesId: crypto.randomUUID(),
+        recurrenceDays: [0, 1, 2, 3, 4, 5, 6],
+      });
+    }
+
+    // Seed up to 5 Supporting Routines, skipping any already seeded
+    const existingTitles = new Set(safeQuests.map((q) => q.title.trim().toLowerCase()));
+    const routinesToSeed = routines
+      .map((r) => r.trim())
+      .filter((title) => title && !existingTitles.has(title.toLowerCase()))
+      .slice(0, 5);
+
+    for (const title of routinesToSeed) {
+      newQuests.push({
+        id: crypto.randomUUID(),
+        title,
+        priority: "Essential",
+        role: "routine" as QuestRole,
+        timeFrame: "Today",
+        linkedToGoal: Boolean(trimmedGoal),
+        goalName: trimmedGoal || undefined,
+        completed: false,
+        failed: false,
+        createdAt: createdIso,
+        seriesId: crypto.randomUUID(),
+        recurrenceDays: [0, 1, 2, 3, 4, 5, 6],
+      });
+    }
+
+    if (newQuests.length === 0) return { error: null };
 
     const nextQuests = [...safeQuests, ...newQuests];
     writeLockRef.current = true;
     setSaving(true);
-    setState((prev) => ({ ...prev, quests: nextQuests }));
-    const { error: dbError } = await supabase
-      .from("game_state")
-      .update({ quests: nextQuests as unknown as Json })
-      .eq("user_id", userId);
+    setState({ quests: nextQuests });
 
-    if (dbError) await load();
+    const { error: dbError } = await persistMutations([
+      { op: "sweep", expireIds: [], createQuests: newQuests },
+    ]);
     writeLockRef.current = false;
     setSaving(false);
     return { error: dbError };
-  }, [load, state, userId, timezone]);
+  }, [persistMutations, state, userId, timezone]);
 
   const updateSeriesRecurrence = useCallback(async (seriesId: string, newRecurrenceDays: number[]) => {
     if (!userId || writeLockRef.current || !seriesId) return { error: null };
@@ -765,16 +994,18 @@ export function useDashboardData(userId?: string, timezone?: string | null) {
     writeLockRef.current = true;
     setSaving(true);
     setState((prev) => ({ ...prev, quests: nextQuests }));
-    const { error: dbError } = await supabase
-      .from("game_state")
-      .update({ quests: nextQuests as unknown as Json })
-      .eq("user_id", userId);
-
-    if (dbError) await load();
+    const mutations: QuestMutationPayload[] = state.quests
+      .filter((item) => item.seriesId === seriesId)
+      .map((item) => ({
+        op: "patch",
+        questId: item.id,
+        updates: { recurrenceDays: newRecurrenceDays },
+      }));
+    const { error: dbError } = await persistMutations(mutations);
     writeLockRef.current = false;
     setSaving(false);
     return { error: dbError };
-  }, [load, state, userId]);
+  }, [persistMutations, state, userId]);
 
   const pauseSeries = useCallback(async (seriesId: string) => {
     if (!userId || writeLockRef.current || !seriesId) return { error: null };
@@ -790,16 +1021,18 @@ export function useDashboardData(userId?: string, timezone?: string | null) {
     writeLockRef.current = true;
     setSaving(true);
     setState((prev) => ({ ...prev, quests: nextQuests }));
-    const { error: dbError } = await supabase
-      .from("game_state")
-      .update({ quests: nextQuests as unknown as Json })
-      .eq("user_id", userId);
-
-    if (dbError) await load();
+    const mutations: QuestMutationPayload[] = state.quests
+      .filter((item) => item.seriesId === seriesId)
+      .map((item) => ({
+        op: "patch",
+        questId: item.id,
+        updates: { recurrenceDays: [] },
+      }));
+    const { error: dbError } = await persistMutations(mutations);
     writeLockRef.current = false;
     setSaving(false);
     return { error: dbError };
-  }, [load, state, userId]);
+  }, [persistMutations, state, userId]);
 
   const resumeSeries = useCallback(async (seriesId: string, recurrenceDays = [0, 1, 2, 3, 4, 5, 6]) => {
     if (!userId || writeLockRef.current || !seriesId) return { error: null };
@@ -815,16 +1048,18 @@ export function useDashboardData(userId?: string, timezone?: string | null) {
     writeLockRef.current = true;
     setSaving(true);
     setState((prev) => ({ ...prev, quests: nextQuests }));
-    const { error: dbError } = await supabase
-      .from("game_state")
-      .update({ quests: nextQuests as unknown as Json })
-      .eq("user_id", userId);
-
-    if (dbError) await load();
+    const mutations: QuestMutationPayload[] = state.quests
+      .filter((item) => item.seriesId === seriesId)
+      .map((item) => ({
+        op: "patch",
+        questId: item.id,
+        updates: { recurrenceDays },
+      }));
+    const { error: dbError } = await persistMutations(mutations);
     writeLockRef.current = false;
     setSaving(false);
     return { error: dbError };
-  }, [load, state, userId]);
+  }, [persistMutations, state, userId]);
 
   const safeQuests = Array.isArray(state?.quests) ? state.quests.filter(Boolean) : [];
 
@@ -859,6 +1094,7 @@ export function useDashboardData(userId?: string, timezone?: string | null) {
     routineQuests,
     lastMissedQuest,
     completeQuest,
+    completeQuests,
     cancelQuest,
     updateQuest,
     updateSeriesRecurrence,

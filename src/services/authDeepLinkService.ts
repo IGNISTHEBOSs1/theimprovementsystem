@@ -61,8 +61,12 @@ function isUserCancellation(err: unknown): boolean {
     normalized.includes("cancelled") ||
     normalized.includes("canceled") ||
     normalized.includes("user_cancelled") ||
+    normalized.includes("user canceled") ||
     normalized.includes("dismiss") ||
-    normalized.includes("16:") // Android CommonStatusCodes.CANCELED
+    normalized.includes("16:") || // Android CommonStatusCodes.CANCELED
+    normalized.includes("type_user_canceled") ||
+    normalized.includes("interrupted") ||
+    normalized.includes("closed")
   );
 }
 
@@ -113,8 +117,6 @@ async function signInWithNativeGoogle(): Promise<{
         options: {
           style: "bottom",
           forcePrompt: true,
-          filterByAuthorizedAccounts: false,
-          autoSelectEnabled: false,
           nonce: nonceDigest,
         },
       });
@@ -128,8 +130,6 @@ async function signInWithNativeGoogle(): Promise<{
         options: {
           style: "standard",
           forcePrompt: true,
-          filterByAuthorizedAccounts: false,
-          autoSelectEnabled: false,
           nonce: nonceDigest,
         },
       });
@@ -159,6 +159,18 @@ async function signInWithNativeGoogle(): Promise<{
       });
       data = fallbackResult.data;
       error = fallbackResult.error;
+    }
+
+    // If an ephemeral fetch/network error occurred during token exchange, retry once
+    if (error && (error.message.includes("fetch") || error.message.includes("network") || error.message.includes("connect"))) {
+      console.warn("[NativeAuth] Ephemeral network error during Supabase token exchange. Retrying once in 500ms...");
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      const retryResult = await supabase.auth.signInWithIdToken({
+        provider: "google",
+        token: idToken,
+      });
+      data = retryResult.data;
+      error = retryResult.error;
     }
 
     if (error) {
@@ -261,7 +273,7 @@ async function signInWithBrowserFallback(
       await Browser.open({
         url: data.url,
         windowName: "_blank",
-        toolbarColor: "#090D16", // Kinetic deep obsidian
+        toolbarColor: "#0E0F10", // Kinetic machined carbon obsidian
         presentationStyle: "popover",
       });
       return { success: true };
@@ -288,7 +300,7 @@ async function signInWithBrowserFallback(
 export async function signInWithSocial(
   provider: "google" | "apple",
   onDismiss?: () => void
-): Promise<{ success: boolean; error?: Error }> {
+): Promise<{ success: boolean; cancelled?: boolean; error?: Error }> {
   try {
     if (onDismiss) {
       activeBrowserDismissCallback = onDismiss;
@@ -301,7 +313,7 @@ export async function signInWithSocial(
         if (nativeRes.cancelled) {
           activeBrowserDismissCallback = null;
           onDismiss?.();
-          return { success: false };
+          return { success: false, cancelled: true };
         }
 
         if (nativeRes.success) {
@@ -309,7 +321,8 @@ export async function signInWithSocial(
           return { success: true };
         }
 
-        // If native Google sign-in failed, log error and surface it to user directly
+        // On native Android/iOS, NEVER fall back to opening an external browser!
+        // Opening Chrome breaks the in-app experience and fails deep link handoffs.
         console.error(
           "[NativeAuth] Native Google Sign-In failed:",
           nativeRes.error?.message
@@ -325,7 +338,7 @@ export async function signInWithSocial(
         if (nativeRes.cancelled) {
           activeBrowserDismissCallback = null;
           onDismiss?.();
-          return { success: false };
+          return { success: false, cancelled: true };
         }
 
         if (nativeRes.success) {
@@ -333,11 +346,16 @@ export async function signInWithSocial(
           return { success: true };
         }
 
-        // Fallback to browser if native Apple login fails
-        return await signInWithBrowserFallback(provider, onDismiss);
+        console.error(
+          "[NativeAuth] Native Apple Sign-In failed:",
+          nativeRes.error?.message
+        );
+        activeBrowserDismissCallback = null;
+        onDismiss?.();
+        return { success: false, error: nativeRes.error };
       }
 
-      return await signInWithBrowserFallback(provider, onDismiss);
+      return { success: false, error: new Error(`Unsupported native provider: ${provider}`) };
     } else {
       // Standard web browser redirect
       const { error } = await supabase.auth.signInWithOAuth({

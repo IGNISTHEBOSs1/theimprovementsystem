@@ -214,10 +214,17 @@ export function TrajectoryVisualizer({
     );
   }, [activeScrubDay, safeElapsed, safeCompleted, sortedPoints, targetAnchors, cycleTotalDays, nowMs]);
 
-  // Milestones: 15, 30, 45, 60, 75
+  // Dynamic milestones scaled to cycle duration (default [15, 30, 45, 60, 75] for 90d)
   const milestoneDays = useMemo(() => {
-    return [15, 30, 45, 60, 75];
-  }, []);
+    if (cycleTotalDays <= 35) return [10, 20];
+    if (cycleTotalDays <= 65) return [15, 30, 45];
+    const step = 15;
+    const days: number[] = [];
+    for (let d = step; d < cycleTotalDays - 5; d += step) {
+      days.push(d);
+    }
+    return days;
+  }, [cycleTotalDays]);
 
   const badgeConfig = useMemo(() => {
     if (safeCompleted >= targetAnchors) {
@@ -306,9 +313,9 @@ export function TrajectoryVisualizer({
         </div>
 
         {/* Meaningful Progress Metric Badge */}
-        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-border/80 bg-card text-xs font-mono text-muted-foreground shrink-0 shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]">
-          <span className="size-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
-          <span>{Math.round(((activeScrubDay !== null ? scrubAnchors : completedQuests) / Math.max(1, targetAnchors)) * 100)}% to target</span>
+        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-border/70 bg-muted/40 text-xs font-mono text-muted-foreground shrink-0">
+          <span className="size-1.5 rounded-full bg-kinetic" aria-hidden="true" />
+          <span className="tabular-nums">{Math.round(((activeScrubDay !== null ? scrubAnchors : completedQuests) / Math.max(1, targetAnchors)) * 100)}% to target</span>
         </div>
       </div>
 
@@ -346,24 +353,24 @@ export function TrajectoryVisualizer({
           }}
         >
           <defs>
-            {/* 80% Buffer Corridor Gradient */}
+            {/* ±10% Buffer Corridor Gradient */}
             <linearGradient id={coneGradId} x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="hsl(var(--primary))" stopOpacity={0.22} />
-              <stop offset="60%" stopColor="hsl(var(--primary))" stopOpacity={0.10} />
-              <stop offset="100%" stopColor="hsl(var(--primary))" stopOpacity={0.03} />
+              <stop offset="0%" stopColor="hsl(var(--kinetic-emerald))" stopOpacity={0.18} />
+              <stop offset="60%" stopColor="hsl(var(--kinetic-emerald))" stopOpacity={0.08} />
+              <stop offset="100%" stopColor="hsl(var(--kinetic-emerald))" stopOpacity={0.02} />
             </linearGradient>
 
             {/* Predictive Vector Path Gradient */}
             <linearGradient id={gradientId} x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="hsl(var(--primary))" stopOpacity={0.8} />
-              <stop offset="60%" stopColor="hsl(var(--primary))" stopOpacity={1} />
+              <stop offset="0%" stopColor="hsl(var(--kinetic-emerald-ink))" stopOpacity={0.8} />
+              <stop offset="60%" stopColor="hsl(var(--kinetic-emerald-ink))" stopOpacity={1} />
               <stop offset="100%" stopColor="hsl(var(--foreground))" stopOpacity={1} />
             </linearGradient>
 
             {/* Historical Trail Gradient */}
             <linearGradient id={trailGradId} x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="hsl(var(--foreground))" stopOpacity={0.25} />
-              <stop offset="100%" stopColor="hsl(var(--foreground))" stopOpacity={0.8} />
+              <stop offset="0%" stopColor="hsl(var(--foreground))" stopOpacity={0.35} />
+              <stop offset="100%" stopColor="hsl(var(--foreground))" stopOpacity={0.95} />
             </linearGradient>
 
             {/* Subtle glow filter */}
@@ -371,14 +378,14 @@ export function TrajectoryVisualizer({
               <feDropShadow
                 dx="0"
                 dy="0"
-                stdDeviation="4"
-                floodColor="hsl(var(--primary))"
-                floodOpacity={0.35}
+                stdDeviation="3"
+                floodColor="hsl(var(--kinetic-emerald))"
+                floodOpacity={0.25}
               />
             </filter>
           </defs>
 
-          {/* Altitude grid baselines & Y-axis labels (right-aligned at x=38, chart starts at xOrigin=48) */}
+          {/* Quiet altitude baselines & Y-axis labels */}
           {[
             { y: yGoal, label: String(targetAnchors) },
             { y: (yOrigin + yGoal) / 2, label: String(Math.round(targetAnchors / 2)) },
@@ -391,19 +398,19 @@ export function TrajectoryVisualizer({
                 x2={WIDTH - 24}
                 y2={item.y}
                 stroke="hsl(var(--foreground))"
-                strokeOpacity={0.07}
+                strokeOpacity={0.04}
                 strokeDasharray="4 8"
                 strokeWidth={1}
               />
               <text
-                x={38}
-                y={item.y + 7}
+                x={36}
+                y={item.y + 4}
                 textAnchor="end"
-                fontSize="22"
+                fontSize="13"
                 fontFamily="monospace"
-                fontWeight="700"
-                fill="hsl(var(--foreground))"
-                opacity={0.9}
+                fontWeight="600"
+                fill="hsl(var(--muted-foreground))"
+                opacity={0.75}
               >
                 {item.label}
               </text>
@@ -415,7 +422,7 @@ export function TrajectoryVisualizer({
             x2={WIDTH - 24}
             y2={yGoalCeiling}
             stroke="hsl(var(--foreground))"
-            strokeOpacity={0.05}
+            strokeOpacity={0.03}
             strokeDasharray="4 8"
             strokeWidth={1}
           />
@@ -432,7 +439,7 @@ export function TrajectoryVisualizer({
                 x2={mx}
                 y2={yOrigin + 6}
                 stroke="hsl(var(--foreground))"
-                strokeOpacity={isPast ? 0.12 : 0.05}
+                strokeOpacity={isPast ? 0.08 : 0.03}
                 strokeDasharray="2 4"
                 strokeWidth={1}
               />
@@ -452,8 +459,8 @@ export function TrajectoryVisualizer({
             y1={yOrigin}
             x2={xGoal}
             y2={yGoalCeiling}
-            stroke="hsl(var(--primary) / 0.35)"
-            strokeWidth={1.5}
+            stroke="hsl(var(--kinetic-emerald-ink) / 0.35)"
+            strokeWidth={1.25}
             strokeDasharray="4 5"
           />
           <line
@@ -461,8 +468,8 @@ export function TrajectoryVisualizer({
             y1={yOrigin}
             x2={xGoal}
             y2={yGoalFloor}
-            stroke="hsl(var(--primary) / 0.35)"
-            strokeWidth={1.5}
+            stroke="hsl(var(--kinetic-emerald-ink) / 0.35)"
+            strokeWidth={1.25}
             strokeDasharray="4 5"
           />
 
@@ -472,7 +479,7 @@ export function TrajectoryVisualizer({
             y1={yOrigin}
             x2={xGoal}
             y2={yGoal}
-            stroke="hsl(var(--primary) / 0.55)"
+            stroke="hsl(var(--kinetic-emerald-ink) / 0.55)"
             strokeWidth={1.5}
             strokeLinecap="round"
           />

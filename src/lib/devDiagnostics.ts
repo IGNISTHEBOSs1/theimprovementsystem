@@ -12,7 +12,7 @@
  * hand-write throwaway console.log statements during development again.
  */
 
-const DEV = import.meta.env.DEV;
+const DEV = Boolean(import.meta.env?.DEV);
 
 const BORDER = '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━';
 

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
-import { ArrowRight, Check, ChevronRight, CircleDot, Loader2, Target } from "lucide-react";
+import { ArrowRight, Check, ChevronRight, CircleDot, Loader2, Pencil, Target } from "lucide-react";
 import { motion, useReducedMotion } from "framer-motion";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -15,10 +15,11 @@ interface PrimaryActionPanelProps {
   completing?: boolean;
   onComplete: () => void;
   onChooseQuest: () => void;
+  onEdit?: (quest: Quest) => void;
   completedGoalQuests?: number;
 }
 
-export function PrimaryActionPanel({ quest, completing, onComplete, onChooseQuest, completedGoalQuests = 0 }: PrimaryActionPanelProps) {
+export function PrimaryActionPanel({ quest, completing, onComplete, onChooseQuest, onEdit, completedGoalQuests = 0 }: PrimaryActionPanelProps) {
   const shouldReduceMotion = useReducedMotion();
   const [completionStage, setCompletionStage] = useState<"idle" | "complete">("idle");
 
@@ -39,7 +40,7 @@ export function PrimaryActionPanel({ quest, completing, onComplete, onChooseQues
 
   if (!quest) {
     return (
-      <section className="rounded-2xl border border-border bg-card p-5 sm:p-7" aria-labelledby="focus-heading">
+      <section className="rounded-[24px] border border-dashed border-border/80 p-5 sm:p-7" aria-labelledby="focus-heading">
         <p className="text-xs font-semibold text-primary">Today&apos;s focus</p>
         <h2 id="focus-heading" className="mt-2 text-2xl font-semibold tracking-tight text-foreground">
           Begin with one meaningful action.
@@ -47,8 +48,8 @@ export function PrimaryActionPanel({ quest, completing, onComplete, onChooseQues
         <p className="mt-2 max-w-xl text-body-md text-muted-foreground">
           Your next commitment starts here.
         </p>
-        <Button className="mt-6 min-h-11" onClick={onChooseQuest}>
-          Choose today&apos;s focus <ChevronRight className="size-4" aria-hidden="true" />
+        <Button className="mt-6 min-h-11 px-5 py-2.5 rounded-xl bg-cobalt hover:bg-cobalt-hover text-white font-medium tracking-tight shadow-xs transition-all duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35" onClick={onChooseQuest}>
+          Set Today&apos;s Focus <ChevronRight className="size-4 ml-1.5" aria-hidden="true" />
         </Button>
       </section>
     );
@@ -63,12 +64,12 @@ export function PrimaryActionPanel({ quest, completing, onComplete, onChooseQues
       animate={
         isComplete && !shouldReduceMotion
           ? {
-              scale: 0.94,
-              x: 280,
+              scale: 0.96,
+              x: 24,
+              y: -4,
               opacity: 0,
-              filter: "blur(4px)",
               transition: {
-                duration: 0.22,
+                duration: 0.20,
                 ease: TIS_EASINGS.exitDecel,
               },
             }
@@ -78,18 +79,18 @@ export function PrimaryActionPanel({ quest, completing, onComplete, onChooseQues
         shouldReduceMotion
           ? { opacity: 0 }
           : {
-              scale: 0.94,
-              x: 280,
+              scale: 0.96,
+              x: 24,
+              y: -4,
               opacity: 0,
-              filter: "blur(4px)",
-              transition: { duration: 0.22, ease: TIS_EASINGS.exitDecel },
+              transition: { duration: 0.20, ease: TIS_EASINGS.exitDecel },
             }
       }
       transition={{
         layout: TIS_SPRINGS.settle,
       }}
       className={cn(
-        "relative overflow-hidden rounded-2xl glass-hero p-5 sm:p-7 transition-colors duration-250",
+        "relative overflow-hidden rounded-[24px] glass-hero p-5 sm:p-7 transition-colors duration-250",
         isComplete && "bg-emerald-500/[0.08] border-emerald-500/40"
       )}
       aria-labelledby="focus-heading"
@@ -100,9 +101,21 @@ export function PrimaryActionPanel({ quest, completing, onComplete, onChooseQues
           <CircleDot className="size-3.5 text-primary shrink-0" aria-hidden="true" />
           <span>Today&apos;s Focus {quest.timeFrame ? `/ ${quest.timeFrame}` : ""}</span>
         </div>
-        <span className="text-[11px] font-medium text-muted-foreground hidden sm:inline-block">
-          Primary milestone / Slide to complete
-        </span>
+        {onEdit && (
+          <button
+            type="button"
+            onClick={() => {
+              soundEngine.playTap();
+              onEdit(quest);
+            }}
+            disabled={completing}
+            aria-label={`Edit focus "${quest.title}"`}
+            title="Edit task"
+            className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] -my-2 -mr-2 rounded-xl text-muted-foreground hover:text-foreground transition-colors active:scale-[0.97] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35"
+          >
+            <Pencil className="size-4" aria-hidden="true" />
+          </button>
+        )}
       </div>
 
       <div className="mt-3 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -142,7 +155,7 @@ export function PrimaryActionPanel({ quest, completing, onComplete, onChooseQues
             totalSteps={90}
           />
           <p className="text-[11px] text-muted-foreground text-center sm:text-right mt-1.5 sm:mt-1">
-            Slide puck past 65% to lock in today&apos;s focus.
+            Slide to lock in milestone
           </p>
         </div>
       </div>
@@ -428,7 +441,7 @@ function SwipeToComplete({
       onPointerCancel={handlePointerCancel}
       onLostPointerCapture={handlePointerCancel}
       className={cn(
-        "relative flex h-12 w-full sm:w-64 sm:shrink-0 items-center overflow-hidden rounded-full px-1 text-left touch-none select-none transition-colors duration-200 border glass-slider-track focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2",
+        "relative flex h-12 w-full sm:w-64 sm:shrink-0 items-center overflow-hidden rounded-full px-1 text-left touch-none select-none transition-colors duration-200 border glass-slider-track focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35",
         thresholdMet && !isDone && "glass-slider-track-ready",
         isDone && "border-emerald-500/50 bg-emerald-500/15 shadow-[inset_0_1px_2px_rgba(0,0,0,0.1)]"
       )}

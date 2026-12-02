@@ -151,7 +151,7 @@ export function InUiSelect({
             className={cn(
               "absolute left-0 right-0 top-full mt-1.5 z-50",
               "rounded-xl border border-border/80 dark:border-white/10",
-              "bg-card/95 dark:bg-[#090D16]/95 backdrop-blur-2xl shadow-2xl",
+              "bg-card/95 dark:bg-[#0E0F10]/95 backdrop-blur-2xl shadow-2xl",
               "overflow-hidden p-1.5 space-y-1.5 max-h-72 flex flex-col"
             )}
           >

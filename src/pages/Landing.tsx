@@ -364,7 +364,7 @@ function PinAndTransformWorkflow({ isDark }: { isDark: boolean }) {
       <div className="text-center max-w-2xl mx-auto mb-10 sm:mb-16">
         <AtmosphericLift yOffset={14} blurAmount={4}>
           <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-card/70 dark:bg-card/50 backdrop-blur-xl border border-border/80 mb-3 shadow-xs">
-            <span className="size-1.5 rounded-full bg-foreground animate-pulse" />
+            <span className="size-1.5 rounded-full bg-foreground animate-pulse motion-reduce:animate-none" aria-hidden="true" />
             <span className="text-xs font-medium text-foreground">
               System Mechanics / 4-Stage Trajectory Engine
             </span>
@@ -393,7 +393,7 @@ function PinAndTransformWorkflow({ isDark }: { isDark: boolean }) {
               {/* Console HUD Bar */}
               <div className="flex items-center justify-between pb-3 mb-4 border-b border-border/60 text-xs">
                 <div className="flex items-center gap-2">
-                  <span className="size-2 rounded-full bg-foreground animate-pulse" />
+                  <span className="size-2 rounded-full bg-foreground animate-pulse motion-reduce:animate-none" aria-hidden="true" />
                   <span className="font-semibold text-foreground">
                     Stage <span className="font-mono font-bold">{steps[activeStep].num}</span> / <span className="font-sans font-medium text-muted-foreground">{steps[activeStep].tag}</span>
                   </span>
@@ -415,7 +415,7 @@ function PinAndTransformWorkflow({ isDark }: { isDark: boolean }) {
                 />
 
                 {/* Dynamic SVG Visuals for each Step */}
-                <svg className="w-full h-44 sm:h-48 relative z-10" viewBox="0 0 400 160" preserveAspectRatio="xMidYMid meet">
+                <svg className="w-full h-44 sm:h-48 relative z-10" viewBox="0 0 400 160" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
                   <defs>
                     <linearGradient id="pinBufferGrad" x1="0%" y1="0%" x2="100%" y2="0%">
                       <stop offset="0%" stopColor={isDark ? '#ffffff' : '#000000'} stopOpacity={isDark ? 0.08 : 0.07} />
@@ -677,12 +677,11 @@ export default function Landing() {
             <Magnetic strength={0.18}>
               <Button
                 variant="default"
-                size="sm"
                 data-cuelume-press="press"
                 data-cuelume-release="release"
                 data-cuelume-hover="tick"
                 onClick={() => navigate('/auth?mode=signin')}
-                className="text-xs px-3.5 sm:px-4 h-8 sm:h-9 font-display font-semibold shadow-xs active:scale-[0.96] rounded-full transition-transform"
+                className="text-xs px-5 py-2 min-h-9 font-medium tracking-tight bg-[#005EC4] hover:bg-[#004CA0] text-white shadow-xs active:scale-[0.97] rounded-full transition-all duration-150 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#005EC4]/35"
               >
                 <span>Log In</span>
               </Button>
@@ -736,7 +735,7 @@ export default function Landing() {
                 data-cuelume-release="release"
                 data-cuelume-hover="tick"
                 onClick={() => navigate('/onboarding')}
-                className="w-full sm:w-auto h-11 sm:h-12 px-7 sm:px-9 font-display text-xs sm:text-sm font-semibold shadow-lg active:scale-[0.96] rounded-xl group transition-transform"
+                className="w-full sm:w-auto min-h-12 py-2.5 px-8 font-medium tracking-tight text-xs sm:text-sm bg-[#005EC4] hover:bg-[#004CA0] text-white shadow-lg active:scale-[0.97] rounded-xl group transition-all duration-150 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#005EC4]/35"
               >
                 <span>Start My 90-Day Trajectory</span>
                 <ArrowRight className="size-4 ml-2 transition-transform duration-200 group-hover:translate-x-1.5" />
@@ -751,7 +750,7 @@ export default function Landing() {
                 const el = document.getElementById('sneak-peek-frame');
                 el?.scrollIntoView({ behavior: 'smooth' });
               }}
-              className="w-full sm:w-auto h-11 sm:h-12 px-5 sm:px-6 text-xs sm:text-sm font-medium text-muted-foreground hover:text-foreground border-border/80 bg-card/60 backdrop-blur-md active:scale-[0.96] rounded-xl transition-transform"
+              className="w-full sm:w-auto min-h-12 py-2.5 px-6 text-xs sm:text-sm font-medium tracking-tight text-muted-foreground hover:text-[#005EC4] hover:border-[#005EC4]/40 border-border/80 bg-card/60 backdrop-blur-md active:scale-[0.97] rounded-xl transition-all duration-150 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#005EC4]/35"
             >
               <span>Watch Live Preview</span>
             </Button>
@@ -760,16 +759,16 @@ export default function Landing() {
           {/* Prominent Trust Signal with Staggered entrance */}
           <div className="flex flex-wrap items-center justify-center gap-3 text-xs text-muted-foreground mt-1">
             <span className="flex items-center gap-1.5 font-medium text-foreground">
-              <Check className="size-3.5 text-foreground" />
-              Free Forever
+              <Check className="size-3.5 text-foreground" aria-hidden="true" />
+              14-Day Pro Preview (No Card)
             </span>
             <span className="text-muted-foreground/40 font-mono">/</span>
             <span className="flex items-center gap-1.5">
-              <Lock className="size-3 text-muted-foreground" />
-              Local-First & Private (Zero Tracking)
+              <Lock className="size-3 text-muted-foreground" aria-hidden="true" />
+              Free Core: 1+5 · 30-Day Cycle
             </span>
             <span className="text-muted-foreground/40 font-mono">/</span>
-            <span className="hidden sm:inline">No Credit Card Required</span>
+            <span className="hidden sm:inline">Zero Ad Trackers</span>
           </div>
         </AtmosphericLift>
       </section>
@@ -899,7 +898,7 @@ export default function Landing() {
               </div>
               <div>
                 <h3 className="font-display font-semibold text-sm sm:text-base text-foreground">
-                  You want an execution system you can finish in 90 seconds
+                  You want an execution system without daily clutter
                 </h3>
                 <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
                   1 primary focus. Up to 5 routines. Zero backlog. Open it, mark your anchor, and shut the screen to live your life.
@@ -1059,7 +1058,7 @@ export default function Landing() {
                       data-cuelume-release="release"
                       data-cuelume-hover="tick"
                       onClick={() => navigate('/onboarding')}
-                      className="w-full sm:w-auto h-11 sm:h-12 px-8 font-display text-xs sm:text-sm font-semibold shadow-lg active:scale-[0.96] rounded-xl group transition-transform"
+                      className="w-full sm:w-auto min-h-12 py-2.5 px-8 font-medium tracking-tight text-xs sm:text-sm bg-[#005EC4] hover:bg-[#004CA0] text-white shadow-lg active:scale-[0.97] rounded-xl group transition-all duration-150 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#005EC4]/35"
                     >
                       <span>Start My 90-Day Trajectory</span>
                       <ArrowRight className="size-4 ml-2 transition-transform duration-200 group-hover:translate-x-1.5" />
@@ -1069,18 +1068,18 @@ export default function Landing() {
 
                 <div className="flex flex-wrap items-center justify-center gap-4 text-xs text-muted-foreground mt-6 pt-4 border-t border-border/40">
                   <span className="flex items-center gap-1 text-foreground font-medium">
-                    <Check className="size-3 text-foreground" />
-                    Free Forever (Zero Paywalls)
+                    <Check className="size-3 text-foreground" aria-hidden="true" />
+                    14-Day Pro Preview (No Card)
                   </span>
                   <span className="text-muted-foreground/40 font-mono">/</span>
                   <span className="flex items-center gap-1">
-                    <Check className="size-3 text-foreground" />
-                    No Credit Card Required
+                    <Check className="size-3 text-foreground" aria-hidden="true" />
+                    Free Core: 1+5 · 30-Day Cycle
                   </span>
                   <span className="text-muted-foreground/40 font-mono">/</span>
                   <span className="flex items-center gap-1">
-                    <Lock className="size-3 text-foreground" />
-                    Local-First & Private (Zero Tracking)
+                    <Lock className="size-3 text-foreground" aria-hidden="true" />
+                    Zero Ad Trackers
                   </span>
                 </div>
               </div>
@@ -1099,18 +1098,53 @@ export default function Landing() {
                 Kinetic
               </span>
               <p className="text-xs text-muted-foreground">
-                Personal Trajectory Engine / Consistency Without Perfection
+                Personal Trajectory Engine · Rajasthan, India
               </p>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-4 sm:gap-6 text-xs text-muted-foreground">
+          <div className="flex flex-wrap items-center justify-center md:justify-end gap-4 sm:gap-5 text-xs text-muted-foreground">
             <button
               type="button"
               onClick={() => navigate('/auth?mode=signin')}
-              className="hover:text-foreground transition-colors touch-target font-medium"
+              className="hover:text-foreground transition-colors touch-target font-medium cursor-pointer"
             >
               Log In
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('/privacy')}
+              className="hover:text-foreground transition-colors touch-target font-medium cursor-pointer"
+            >
+              Privacy
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('/terms')}
+              className="hover:text-foreground transition-colors touch-target font-medium cursor-pointer"
+            >
+              Terms
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('/cookies')}
+              className="hover:text-foreground transition-colors touch-target font-medium cursor-pointer"
+            >
+              Cookies
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('/refund-policy')}
+              className="hover:text-foreground transition-colors touch-target font-medium cursor-pointer"
+            >
+              Refund Policy
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('/account-deletion')}
+              className="hover:text-foreground transition-colors touch-target font-medium cursor-pointer"
+            >
+              Account Deletion
             </button>
             <span className="hidden sm:inline text-border">|</span>
             <span className="text-muted-foreground">© 2026 Kinetic</span>

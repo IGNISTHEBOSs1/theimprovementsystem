@@ -1,5 +1,5 @@
 // src/hooks/useGoogleOneTap.ts
-import { useEffect, useRef } from "react";
+import { useCallback, useRef } from "react";
 import { isCapacitorNative } from "@/services/otaUpdateService";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
@@ -39,26 +39,23 @@ declare global {
 /**
  * useGoogleOneTap
  * ─────────────────────────────────────────────────────────────────────────────
- * Enables the ambient Google One-Tap account chooser on Web browsers.
- * Skipped entirely on Capacitor Native (which uses Android Credential Manager).
+ * Provides an explicit user-triggered Google One-Tap helper on Web browsers.
+ * Does NOT inject https://accounts.google.com/gsi/client on cold page load,
+ * preventing unrequested third-party network/IP calls before user intent.
  */
 export function useGoogleOneTap(enabled: boolean = true) {
   const initializedRef = useRef(false);
 
-  useEffect(() => {
-    // Only run on Web
+  const triggerOneTap = useCallback(() => {
     if (isCapacitorNative() || !enabled) return;
 
     const webClientId = import.meta.env.VITE_GOOGLE_WEB_CLIENT_ID;
     if (!webClientId) {
-      console.warn("[OneTap] VITE_GOOGLE_WEB_CLIENT_ID not set. Ambient One Tap disabled.");
       return;
     }
 
-    let isMounted = true;
-
     const initOneTap = () => {
-      if (!isMounted || !window.google?.accounts?.id || initializedRef.current) return;
+      if (!window.google?.accounts?.id || initializedRef.current) return;
 
       try {
         window.google.accounts.id.initialize({
@@ -69,14 +66,12 @@ export function useGoogleOneTap(enabled: boolean = true) {
           callback: async (response: GoogleCredentialResponse) => {
             if (!response.credential) return;
 
-            console.log("[OneTap] Exchanging Google One-Tap credential with Supabase...");
             const { error } = await supabase.auth.signInWithIdToken({
               provider: "google",
               token: response.credential,
             });
 
             if (error) {
-              console.error("[OneTap] Supabase sign-in error:", error.message);
               toast({
                 title: "Google sign-in failed",
                 description: error.message,
@@ -88,47 +83,33 @@ export function useGoogleOneTap(enabled: boolean = true) {
           },
         });
 
-        window.google.accounts.id.prompt((notification) => {
-          if (notification.isNotDisplayed()) {
-            console.log("[OneTap] Prompt not displayed:", notification.getNotDisplayedReason());
-          }
-        });
-
+        window.google.accounts.id.prompt();
         initializedRef.current = true;
       } catch (err) {
         console.warn("[OneTap] Could not initialize Google One-Tap:", err);
       }
     };
 
-    // Check if script already exists
     if (window.google?.accounts?.id) {
       initOneTap();
-    } else {
-      const existingScript = document.getElementById("google-gsi-script");
-      if (!existingScript) {
-        const script = document.createElement("script");
-        script.id = "google-gsi-script";
-        script.src = "https://accounts.google.com/gsi/client";
-        script.async = true;
-        script.defer = true;
-        script.onload = () => {
-          initOneTap();
-        };
-        document.head.appendChild(script);
-      } else {
-        existingScript.addEventListener("load", initOneTap);
-      }
+      return;
     }
 
-    return () => {
-      isMounted = false;
-      if (window.google?.accounts?.id) {
-        try {
-          window.google.accounts.id.cancel();
-        } catch {
-          // ignore
-        }
-      }
-    };
+    const existingScript = document.getElementById("google-gsi-script");
+    if (!existingScript) {
+      const script = document.createElement("script");
+      script.id = "google-gsi-script";
+      script.src = "https://accounts.google.com/gsi/client";
+      script.async = true;
+      script.defer = true;
+      script.onload = () => {
+        initOneTap();
+      };
+      document.head.appendChild(script);
+    } else {
+      existingScript.addEventListener("load", initOneTap, { once: true });
+    }
   }, [enabled]);
+
+  return { triggerOneTap };
 }

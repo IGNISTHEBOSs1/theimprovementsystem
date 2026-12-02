@@ -43,11 +43,14 @@ export function AutoRebalanceModal({
     };
   }, []);
 
-  const targetDays = proposal.currentDays
-    .map((d) => (d === proposal.fromDay ? proposal.toDay : d))
-    .sort();
+  const isTrimMode = proposal.actionMode === "trim";
+  const targetDays = isTrimMode
+    ? proposal.currentDays.filter((d) => d !== proposal.fromDay).sort()
+    : proposal.currentDays
+        .map((d) => (d === proposal.fromDay ? proposal.toDay : d))
+        .sort();
 
-  const canReduce = proposal.currentDays.length > 1;
+  const canReduce = !isTrimMode && proposal.currentDays.length > 1;
 
   const handleApply = async () => {
     if (applying || pausing || reducing || appliedMessage) return;
@@ -56,7 +59,11 @@ export function AutoRebalanceModal({
     playSuccess();
     try {
       await onApplyProposal(proposal.seriesId, targetDays);
-      setAppliedMessage(`Routine moved from ${proposal.fromDayLabel} to ${proposal.toDayLabel}.`);
+      setAppliedMessage(
+        isTrimMode
+          ? `Removed ${proposal.fromDayLabel} from routine (${targetDays.length} days/week).`
+          : `Routine moved from ${proposal.fromDayLabel} to ${proposal.toDayLabel}.`
+      );
       timerRef.current = setTimeout(() => {
         onOpenChange(false);
         setAppliedMessage(null);
@@ -137,7 +144,15 @@ export function AutoRebalanceModal({
           </div>
 
           <p className="text-xs text-muted-foreground leading-relaxed">
-            You frequently miss on <strong className="text-foreground font-mono">{proposal.fromDayLabel}</strong> ({Math.round(proposal.fromDayRate * 100)}% follow-through across {proposal.fromDaySample} checks). Moving this occurrence to <strong className="text-foreground font-mono">{proposal.toDayLabel}</strong> removes structural friction.
+            {isTrimMode ? (
+              <>
+                You frequently miss on <strong className="text-foreground font-mono">{proposal.fromDayLabel}</strong> ({Math.round(proposal.fromDayRate * 100)}% follow-through across {proposal.fromDaySample} checks). Dropping {proposal.fromDayLabel} reduces daily overload while keeping your {targetDays.length}-day rhythm intact.
+              </>
+            ) : (
+              <>
+                You frequently miss on <strong className="text-foreground font-mono">{proposal.fromDayLabel}</strong> ({Math.round(proposal.fromDayRate * 100)}% follow-through across {proposal.fromDaySample} checks). Moving this occurrence to <strong className="text-foreground font-mono">{proposal.toDayLabel}</strong> removes structural friction.
+              </>
+            )}
           </p>
         </div>
 
@@ -180,9 +195,13 @@ export function AutoRebalanceModal({
             size="sm"
             onClick={() => void handleApply()}
             disabled={applying || pausing || reducing || Boolean(appliedMessage)}
-            className="min-h-10 text-xs font-semibold rounded-xl active:scale-[0.98]"
+            className="min-h-10 text-xs font-medium tracking-tight rounded-xl bg-[#005EC4] hover:bg-[#004CA0] text-white active:scale-[0.97] transition-all duration-150 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#005EC4]/35"
           >
-            {applying ? "Applying…" : `Move to ${proposal.toDayLabel}`}
+            {applying
+              ? "Applying…"
+              : isTrimMode
+                ? `Drop ${proposal.fromDayLabel}`
+                : `Move to ${proposal.toDayLabel}`}
           </Button>
         </DialogFooter>
       </DialogContent>

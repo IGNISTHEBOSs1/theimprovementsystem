@@ -1,85 +1,60 @@
 // src/components/onboarding/OnboardingFlow.tsx
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useLayoutEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
-import { Sun, Moon, Monitor, ArrowLeft } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { StatusBar, Style } from "@capacitor/status-bar";
 import { isCapacitorNative } from "@/services/otaUpdateService";
-import { KineticLogo } from "@/components/branding/Logo";
 import { OnboardingProgress } from "./OnboardingProgress";
 import { Stage1BurnoutAudit } from "./Stage1BurnoutAudit";
 import { Stage2GeographicAnchor } from "./Stage2GeographicAnchor";
 import { Stage3NorthStar } from "./Stage3NorthStar";
 import { Stage4Scaffolding } from "./Stage4Scaffolding";
-import { Stage5ExecutionAnchor } from "./Stage5ExecutionAnchor";
 import { Stage6AlgorithmicCalibration } from "./Stage6AlgorithmicCalibration";
 import { Stage7SovereignPact } from "./Stage7SovereignPact";
+import { PostActionInterstitial } from "./PostActionInterstitial";
 import { OnboardingState } from "./types";
+import { classifyGoalDomain, getTailoredRoutines } from "@/lib/goalDomain";
 import { pageTransitionVariants } from "@/lib/motion-tokens";
 import { triggerHaptic } from "@/lib/haptics";
-import { useThemeContext } from "@/providers/ThemeProvider";
+import { soundEngine } from "@/hooks/useSoundEffects";
+import { applyTheme, useThemeContext } from "@/providers/ThemeProvider";
 import { useAndroidBackNavigation } from "@/hooks/useAndroidBackNavigation";
-import { cn } from "@/lib/utils";
-import {
-  PaywallView,
-  CheckoutView,
-  ThreeDSecureChallengeView,
-  PaymentFailedView,
-  OfflineSyncView,
-} from "@/components/paywall";
-import {
-  PlanPricing,
-  SubscriptionState,
-  startTrialSubscription,
-  triggerGracePeriod,
-  cacheOfflineAuthorization,
-  optIntoFreeTier,
-  getSubscriptionState,
-} from "@/services/monetizationService";
+import { parseFailureReasons, serializeFailureReasons } from "@/lib/onboardingPreferences";
 
 interface OnboardingFlowProps {
   onComplete: (state: OnboardingState) => Promise<void> | void;
 }
 
-type MonetizationScreen =
-  | "none"
-  | "paywall"
-  | "checkout"
-  | "3ds"
-  | "payment_failed"
-  | "offline";
-
 export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
   const navigate = useNavigate();
   useAndroidBackNavigation();
-  const { mode: themeMode, setMode: setThemeMode } = useThemeContext();
+  const { theme, resolvedMode } = useThemeContext();
   const queryStep = typeof window !== "undefined"
     ? parseInt(new URLSearchParams(window.location.search).get("step") || "1", 10)
     : 1;
-  const initialStep = !isNaN(queryStep) && queryStep >= 1 && queryStep <= 7 ? queryStep : 1;
+  const initialStep = !isNaN(queryStep) && queryStep >= 1 && queryStep <= 6 ? queryStep : 1;
   const [step, setStep] = useState(initialStep);
+  const [interstitial, setInterstitial] = useState<"obstacle" | "goal" | null>(null);
   const [direction, setDirection] = useState(1);
 
-  // Monetization flow state
-  const [monetizationScreen, setMonetizationScreen] = useState<MonetizationScreen>("none");
-  const [activePlan, setActivePlan] = useState<PlanPricing | null>(null);
-  const [paymentFailureReason, setPaymentFailureReason] = useState<string>("Card declined");
-  const [subState, setSubState] = useState<SubscriptionState>(() => getSubscriptionState());
+  // Force light mode exclusively throughout onboarding, restoring user's theme on exit
+  useLayoutEffect(() => {
+    applyTheme(theme, "light");
+    return () => {
+      applyTheme(theme, resolvedMode);
+    };
+  }, [theme, resolvedMode]);
 
-  // Sync mobile native status bar on theme change
+  // Keep native status bar in light mode during onboarding
   useEffect(() => {
     if (!isCapacitorNative()) return;
     try {
-      const isDark =
-        themeMode === "dark" ||
-        (themeMode === "system" &&
-          typeof window !== "undefined" &&
-          Boolean(window.matchMedia?.("(prefers-color-scheme: dark)")?.matches));
-      StatusBar.setStyle({ style: isDark ? Style.Dark : Style.Light }).catch(() => {});
+      StatusBar.setStyle({ style: Style.Light }).catch(() => {});
     } catch {
       // Graceful fallback
     }
-  }, [themeMode]);
+  }, []);
 
   const [state, setState] = useState<OnboardingState>(() => {
     try {
@@ -101,6 +76,7 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
               : [],
             timeWindow: parsed.timeWindow ?? "dawn",
             contextualTrigger: parsed.contextualTrigger ?? "",
+            signatureName: parsed.signatureName ?? "",
             horizonDays: parsed.horizonDays ?? 90,
             bufferDays: parsed.bufferDays ?? 9,
           };
@@ -166,7 +142,8 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
           ]
         : [],
       timeWindow: "dawn",
-      contextualTrigger: "Immediately after morning espresso / tea",
+      contextualTrigger: "",
+      signatureName: "",
       horizonDays: 90,
       bufferDays: 9,
     };
@@ -174,40 +151,34 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
 
   const nextStep = () => {
     triggerHaptic.light();
+    soundEngine.playNavigation();
     setDirection(1);
-    setStep((prev) => Math.min(7, prev + 1));
+    setInterstitial(null);
+    setStep((prev) => Math.min(6, prev + 1));
   };
 
   const prevStep = () => {
     triggerHaptic.light();
+    soundEngine.playNavigation();
     setDirection(-1);
-    setStep((prev) => {
-      if (prev === 7) {
-        setMonetizationScreen("paywall");
-        return 6;
-      }
-      return Math.max(1, prev - 1);
-    });
+    if (interstitial !== null) {
+      setInterstitial(null);
+      return;
+    }
+    setStep((prev) => Math.max(1, prev - 1));
   };
 
   const handleBack = () => {
     triggerHaptic.light();
-    if (monetizationScreen === "checkout") {
-      setMonetizationScreen("paywall");
+    soundEngine.playNavigation();
+    if (interstitial !== null) {
+      setDirection(-1);
+      setInterstitial(null);
       return;
     }
-    if (monetizationScreen === "paywall") {
-      setMonetizationScreen("none");
-      setStep(6);
-      return;
-    }
-    if (monetizationScreen === "3ds" || monetizationScreen === "payment_failed" || monetizationScreen === "offline") {
-      setMonetizationScreen("checkout");
-      return;
-    }
-
     if (step > 1) {
-      prevStep();
+      setDirection(-1);
+      setStep((prev) => Math.max(1, prev - 1));
     } else {
       if (window.history.length > 1) {
         navigate(-1);
@@ -217,288 +188,182 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
     }
   };
 
-  // Stage 6 Calibration completes -> Transition to Tactile Paywall
+  // Stage 6 Calibration completes -> Advance directly to Stage 7 Sovereign Pact
   const handleStage6Complete = () => {
     triggerHaptic.medium();
-    setDirection(1);
-    setMonetizationScreen("paywall");
+    soundEngine.playConfirmation();
+    nextStep();
   };
 
-  // Paywall actions
-  const handleSelectPlanAndCheckout = (plan: PlanPricing) => {
-    setActivePlan(plan);
-    setMonetizationScreen("checkout");
-  };
-
-  const handleContinueUnmonitored = () => {
-    const updated = optIntoFreeTier();
-    setSubState(updated);
-    setMonetizationScreen("none");
-    setDirection(1);
-    setStep(7);
-  };
-
-  // Checkout actions
-  const handleCheckoutSuccess = (summary: string) => {
-    if (activePlan) {
-      const updated = startTrialSubscription(activePlan, summary);
-      setSubState(updated);
-    }
-    setMonetizationScreen("none");
-    setDirection(1);
-    setStep(7); // Day-0 Cancellation Shield: Handoff to Stage 7 Sovereign Pact
-  };
-
-  const handleRequire3DS = () => {
-    setMonetizationScreen("3ds");
-  };
-
-  const handlePaymentFailed = (reason: string) => {
-    setPaymentFailureReason(reason);
-    const updated = triggerGracePeriod(reason);
-    setSubState(updated);
-    setMonetizationScreen("payment_failed");
-  };
-
-  const handleOfflineDetected = () => {
-    if (activePlan) {
-      cacheOfflineAuthorization(activePlan, "Offline Vault");
-    }
-    setMonetizationScreen("offline");
-  };
-
-  // 3DS actions
-  const handle3DSSuccess = () => {
-    if (activePlan) {
-      const updated = startTrialSubscription(activePlan, "Verified by Bank (3DS)");
-      setSubState(updated);
-    }
-    setMonetizationScreen("none");
-    setDirection(1);
-    setStep(7);
-  };
+  const isFullScreenCalibration = step === 5 && interstitial === null;
+  const canGoBack = step > 1 || interstitial !== null;
 
   return (
-    <div className="w-full max-w-full min-w-0 mx-auto space-y-4">
-      {/* Top Protocol Header */}
-      <div className="flex items-center justify-between border-b border-border/80 pb-3">
-        <div className="flex items-center gap-2.5">
+    <div className="w-full max-w-full min-w-0 mx-auto flex-1 flex flex-col space-y-3">
+      {/* 1. Top: Discrete 6-Segment Progress */}
+      <OnboardingProgress currentStep={step} totalSteps={6} />
+
+      {/* 2. Just below progress: Naked Back Arrow (unmounted on Step 1 when inactive) */}
+      {canGoBack && (
+        <div className="flex items-center justify-start">
           <button
             type="button"
             data-onboarding-back="true"
-            disabled={step <= 1 && monetizationScreen === "none"}
             onClick={handleBack}
-            className="flex h-11 w-11 min-h-[44px] min-w-[44px] items-center justify-center rounded-xl bg-muted/60 hover:bg-muted border border-border text-foreground transition-colors active:scale-[0.96] motion-reduce:transform-none shadow-xs cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground disabled:opacity-30 disabled:pointer-events-none"
+            className="inline-flex items-center justify-center -ml-2 min-h-[44px] min-w-[44px] p-2 text-muted-foreground hover:text-foreground transition-[color,transform] duration-150 active:scale-[0.97] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35 rounded-xl"
             aria-label="Previous step"
             title="Previous step"
           >
-            <ArrowLeft className="h-4 w-4 stroke-[2.2]" />
+            <ArrowLeft className="h-5 w-5 stroke-[2]" aria-hidden="true" />
           </button>
-
-          <div className="flex items-center gap-2 pl-0.5">
-            <KineticLogo size={22} className="shrink-0 drop-shadow-xs" />
-            <span className="text-xs sm:text-sm font-semibold tracking-tight text-foreground">
-              Kinetic
-            </span>
-          </div>
         </div>
-
-        <div className="flex items-center gap-2">
-          {/* Theme switcher */}
-          <div className="flex items-center gap-1 p-1 rounded-xl bg-muted/60 border border-border shadow-xs">
-            <button
-              type="button"
-              onClick={() => setThemeMode('light')}
-              className={cn(
-                "min-h-[44px] min-w-[44px] p-2 flex items-center justify-center rounded-lg text-xs transition-colors cursor-pointer active:scale-[0.98]",
-                themeMode === 'light' ? "bg-background text-foreground shadow-xs font-bold" : "text-muted-foreground hover:text-foreground"
-              )}
-              title="Light"
-              aria-label="Light palette"
-            >
-              <Sun className="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setThemeMode('dark')}
-              className={cn(
-                "min-h-[44px] min-w-[44px] p-2 flex items-center justify-center rounded-lg text-xs transition-colors cursor-pointer active:scale-[0.98]",
-                themeMode === 'dark' ? "bg-background text-foreground shadow-xs font-bold" : "text-muted-foreground hover:text-foreground"
-              )}
-              title="Dark"
-              aria-label="Dark palette"
-            >
-              <Moon className="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setThemeMode('system')}
-              className={cn(
-                "min-h-[44px] min-w-[44px] p-2 flex items-center justify-center rounded-lg text-xs transition-colors cursor-pointer active:scale-[0.98]",
-                themeMode === 'system' ? "bg-background text-foreground shadow-xs font-bold" : "text-muted-foreground hover:text-foreground"
-              )}
-              title="Auto"
-              aria-label="Auto palette"
-            >
-              <Monitor className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* Discrete 7-Segment Progress (shown when not on dedicated paywall view) */}
-      {monetizationScreen === "none" && (
-        <OnboardingProgress currentStep={step} totalSteps={7} />
       )}
 
-      <div className="relative overflow-hidden min-w-0 min-h-[460px]">
-        {/* Interstitial Monetization Views */}
-        {monetizationScreen === "paywall" && (
-          <PaywallView
-            onboardingState={state}
-            onSelectPlanAndCheckout={handleSelectPlanAndCheckout}
-            onContinueUnmonitored={handleContinueUnmonitored}
-          />
-        )}
+      <div className="relative overflow-hidden min-w-0 flex-1 flex flex-col p-0.5">
+        {/* Standard Onboarding Stages 1-7 + Post-Action Fact Interstitials */}
+        <AnimatePresence initial={false} custom={direction} mode="wait">
+          <motion.div
+            key={interstitial ? `interstitial-${interstitial}` : `step-${step}`}
+            custom={direction}
+            variants={pageTransitionVariants}
+            initial={false}
+            animate="center"
+            exit="exit"
+            className="w-full min-w-0 flex-1 flex flex-col"
+          >
+            {step === 1 && !interstitial && (
+              <Stage1BurnoutAudit
+                selectedReasons={parseFailureReasons(state.failureReason)}
+                onToggle={(reason) =>
+                  setState((s) => {
+                    const current = parseFailureReasons(s.failureReason);
+                    const next = current.includes(reason)
+                      ? current.filter((item) => item !== reason)
+                      : [...current, reason];
+                    return { ...s, failureReason: serializeFailureReasons(next) };
+                  })
+                }
+                onNext={() => {
+                  triggerHaptic.medium();
+                  soundEngine.playConfirmation();
+                  setDirection(1);
+                  setInterstitial("obstacle");
+                }}
+              />
+            )}
 
-        {monetizationScreen === "checkout" && activePlan && (
-          <CheckoutView
-            plan={activePlan}
-            onBack={() => setMonetizationScreen("paywall")}
-            onSuccess={handleCheckoutSuccess}
-            onRequire3DS={handleRequire3DS}
-            onPaymentFailed={handlePaymentFailed}
-            onOfflineDetected={handleOfflineDetected}
-          />
-        )}
+            {interstitial === "obstacle" && (
+              <PostActionInterstitial
+                variant="obstacle"
+                failureReason={state.failureReason}
+                onContinue={() => {
+                  setDirection(1);
+                  setInterstitial(null);
+                  setStep(2);
+                }}
+                onBack={handleBack}
+              />
+            )}
 
-        {monetizationScreen === "3ds" && (
-          <ThreeDSecureChallengeView
-            onSuccess={handle3DSSuccess}
-            onCancel={() => setMonetizationScreen("checkout")}
-          />
-        )}
+            {step === 2 && !interstitial && (
+              <Stage2GeographicAnchor
+                country={state.country}
+                countryCode={state.countryCode}
+                timezone={state.timezone}
+                coordinates={state.coordinates}
+                onChange={(geo) => setState((s) => ({ ...s, ...geo }))}
+                onNext={nextStep}
+                onBack={prevStep}
+              />
+            )}
 
-        {monetizationScreen === "payment_failed" && (
-          <PaymentFailedView
-            subscriptionState={subState}
-            onPaymentResolved={(summary) => {
-              handleCheckoutSuccess(summary);
-            }}
-            onContinueUninterrupted={() => {
-              setMonetizationScreen("none");
-              setDirection(1);
-              setStep(7);
-            }}
-          />
-        )}
-
-        {monetizationScreen === "offline" && (
-          <OfflineSyncView
-            onProceedToPact={() => {
-              handleCheckoutSuccess("Offline Vault Token");
-            }}
-            onReconnected={() => {
-              setMonetizationScreen("checkout");
-            }}
-          />
-        )}
-
-        {/* Standard Onboarding Stages 1-7 */}
-        {monetizationScreen === "none" && (
-          <AnimatePresence initial={false} custom={direction} mode="wait">
-            <motion.div
-              key={step}
-              custom={direction}
-              variants={pageTransitionVariants}
-              initial={false}
-              animate="center"
-              exit="exit"
-              className="w-full min-w-0"
-            >
-              {step === 1 && (
-                <Stage1BurnoutAudit
-                  selectedReason={state.failureReason}
-                  onSelect={(reason) => setState((s) => ({ ...s, failureReason: reason }))}
-                  onNext={nextStep}
-                />
-              )}
-
-              {step === 2 && (
-                <Stage2GeographicAnchor
-                  country={state.country}
-                  countryCode={state.countryCode}
-                  timezone={state.timezone}
-                  coordinates={state.coordinates}
-                  onChange={(geo) => setState((s) => ({ ...s, ...geo }))}
-                  onNext={nextStep}
-                  onBack={prevStep}
-                />
-              )}
-
-              {step === 3 && (
-                <Stage3NorthStar
-                  goal={state.primaryGoal}
-                  category={state.goalCategory}
-                  onChange={(primaryGoal, goalCategory) =>
-                    setState((s) => ({
+            {step === 3 && !interstitial && (
+              <Stage3NorthStar
+                goal={state.primaryGoal}
+                category={state.goalCategory}
+                onChange={(primaryGoal, goalCategory) =>
+                  setState((s) => {
+                    const prevDomain = classifyGoalDomain(s.primaryGoal, s.goalCategory);
+                    const nextDomain = classifyGoalDomain(primaryGoal, goalCategory);
+                    let nextRoutines = s.supportingRoutines;
+                    if (prevDomain !== nextDomain && s.supportingRoutines.length > 0) {
+                      const prevPresets = getTailoredRoutines(s.primaryGoal, s.goalCategory);
+                      nextRoutines = s.supportingRoutines.filter((r) => !prevPresets.includes(r));
+                    }
+                    return {
                       ...s,
                       primaryGoal,
                       goalCategory: goalCategory as OnboardingState["goalCategory"],
-                    }))
-                  }
-                  onNext={nextStep}
-                  onBack={prevStep}
-                />
-              )}
+                      supportingRoutines: nextRoutines,
+                    };
+                  })
+                }
+                onNext={() => {
+                  triggerHaptic.medium();
+                  soundEngine.playConfirmation();
+                  setDirection(1);
+                  setInterstitial("goal");
+                }}
+                onBack={prevStep}
+              />
+            )}
 
-              {step === 4 && (
-                <Stage4Scaffolding
-                  selectedRoutines={state.supportingRoutines}
-                  onChange={(routinesOrFn) =>
-                    setState((s) => ({
-                      ...s,
-                      supportingRoutines:
-                        typeof routinesOrFn === "function"
-                          ? routinesOrFn(s.supportingRoutines)
-                          : routinesOrFn,
-                    }))
-                  }
-                  onNext={nextStep}
-                  onBack={prevStep}
-                />
-              )}
+            {interstitial === "goal" && (
+              <PostActionInterstitial
+                variant="goal"
+                goal={state.primaryGoal}
+                goalCategory={state.goalCategory}
+                onContinue={() => {
+                  setDirection(1);
+                  setInterstitial(null);
+                  setStep(4);
+                }}
+                onBack={handleBack}
+              />
+            )}
 
-              {step === 5 && (
-                <Stage5ExecutionAnchor
-                  timeWindow={state.timeWindow}
-                  trigger={state.contextualTrigger}
-                  onChange={(timeWindow, contextualTrigger) =>
-                    setState((s) => ({ ...s, timeWindow, contextualTrigger }))
-                  }
-                  onNext={nextStep}
-                  onBack={prevStep}
-                />
-              )}
+            {step === 4 && !interstitial && (
+              <Stage4Scaffolding
+                goal={state.primaryGoal}
+                category={state.goalCategory}
+                selectedRoutines={state.supportingRoutines}
+                onChange={(routinesOrFn) =>
+                  setState((s) => ({
+                    ...s,
+                    supportingRoutines:
+                      typeof routinesOrFn === "function"
+                        ? routinesOrFn(s.supportingRoutines)
+                        : routinesOrFn,
+                  }))
+                }
+                onNext={nextStep}
+                onBack={prevStep}
+              />
+            )}
 
-              {step === 6 && (
-                <Stage6AlgorithmicCalibration onComplete={handleStage6Complete} />
-              )}
+            {step === 5 && (
+              <Stage6AlgorithmicCalibration
+                state={state}
+                onComplete={handleStage6Complete}
+              />
+            )}
 
-              {step === 7 && (
-                <Stage7SovereignPact
-                  state={state}
-                  onCommit={async () => {
-                    await onComplete(state);
-                  }}
-                  onBack={() => {
-                    setMonetizationScreen("paywall");
-                  }}
-                />
-              )}
-            </motion.div>
-          </AnimatePresence>
-        )}
+            {step === 6 && (
+              <Stage7SovereignPact
+                state={state}
+                onCommit={async (signatureName) => {
+                  const finalized: OnboardingState = {
+                    ...state,
+                    signatureName,
+                  };
+                  setState(finalized);
+                  await onComplete(finalized);
+                }}
+                onBack={prevStep}
+              />
+            )}
+          </motion.div>
+        </AnimatePresence>
       </div>
     </div>
   );

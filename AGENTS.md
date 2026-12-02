@@ -1,7 +1,7 @@
 # Agent Rules — Kinetic
 
-Read this before making any change. These aren't style preferences — the
-two sections below exist because both already happened in this repo.
+Read this before making any change. These aren't style preferences — every
+section below exists because it was learned from real failures in this repo.
 
 ## 1. Never commit a secret. Ever. No exceptions.
 
@@ -81,4 +81,40 @@ point of asking.
 - **No Streak Counters or Attendance Gamification**: Never introduce streak counters, streak badges, flame meters, or streak-preservation pressure ("extend your streak", "streak preserved", "don't break the chain"). Kinetic does not treat unbroken daily attendance as proof of progress. Daily practice is honored only to the extent that it genuinely serves a chosen Goal. Progress is measured strictly through deterministic trajectory velocity (within the ±10% buffer), commitment follow-through rates, and verified cumulative execution proof.
 - **Side-by-Side Comparative Clarity**: When contrasting Kinetic with conventional streak apps, use clean side-by-side matrices with responsive segmented controls, never ambiguous sliders.
 - **Story-Driven Motion**: Motion must do real work (guiding the eye, recalculating velocity curves, demonstrating buffer resilience). If the user notices the animation before the product, the motion is too loud.
+
+## 5. UI Anti-Patterns & Cognitive Load Invariants (Hard Lessons)
+
+The following rules are non-negotiable architectural mandates born from direct post-mortems of past agent failures in this repository:
+
+1. **Never Echo Prompts or Specs into the UI as Literal Text**:
+   - When a prompt or specification includes conceptual phrases (e.g. "Sovereign Protocol", "Execution Horizon", "Kinetic Countermeasure", "Day-0 Cancellation Shield", "Continuous Squircle"), DO NOT paste those exact phrases into the interface as headers, badges, or labels.
+   - Text prediction often treats verbatim repetition as "proof of compliance," but in product design it creates unreadable, jargon-heavy clutter.
+   - Always translate concepts into intuitive, 6th-grade clarity affordances and clear action verbs (e.g. "Pause Membership" or "Export Data", never "Initiate Cryo-Buffer Protocol").
+
+2. **Self-Explanatory Affordances over Explanatory Prose**:
+   - If a button, toggle, or card requires an explanatory sentence above or below it to explain what it is, the visual hierarchy has failed.
+   - Design the interface so users can act almost impulsively through shape, hierarchy, position, iconography, and clear labels.
+   - Never write explanatory sentences or subtext paragraphs just to fill space or explain an un-intuitive UI. Strip noise and cognitive load aggressively.
+
+3. **Subdued Exits Must Still Be Real Buttons (Never Bare Text Links)**:
+   - When instructed to make dismissal, skipping, or cancellation unforced and dignified, NEVER emit flimsy, bare underlined text links (e.g. `<button className="underline text-[11px]...">`).
+   - Every secondary or tertiary action in a native neoskeuomorphic mobile app must be a legitimate button (e.g., standard `Button variant="outline"` or `variant="ghost"` with minimum 44px touch envelope) with tactile depth, hover/active states, and keyboard/focus halos.
+
+4. **Zero RPG Gamification & Complete Purge of "Quest" Terminology**:
+   - Kinetic is a deterministic personal trajectory tool, NOT a game.
+   - The word "quest" is strictly prohibited in user-facing UI, labels, tooltips, or new code. Always use "task", "routine", or "commitment".
+   - Never introduce hunter ranks, XP bars, mana, levels, flame meters, or streak attendance pressure.
+
+5. **No Artificial Boxes Around Navigation Glyphs (Apple HIG Alignment)**:
+   - Do NOT reflexively wrap naked navigation icons (back arrows, dismiss Xs, chevron buttons) in card-like bordered boxes (`rounded-xl bg-card/60 border border-border shadow-xs`).
+   - Standalone navigation controls should be naked glyphs positioned with natural negative margins and generous tap envelopes (`min-h-[44px] min-w-[44px]`). Stop putting random stuff inside boxes.
+
+6. **Unmount Inactive Navigation Instead of Ghosting (No Opacity Placeholders)**:
+   - When a navigation element has nowhere to navigate (such as a back arrow on the root screen or Stage 1 of onboarding), unmount/hide it completely (`null` or `hidden`).
+   - Never leave a disabled, semi-transparent ghost arrow (`opacity-30 pointer-events-none`) on screen to preserve layout height. On native mobile, displaying a dead, ghosted navigation glyph clutters the screen and creates user confusion.
+
+7. **Product & Visual Evaluation Beyond Compiler Passes**:
+   - Automated checks (`npx tsc`, `npm test`, `vite build`) only verify syntax, types, and math. They pass with green checkmarks even if the screen is cluttered with jargon, bad layout boxes, or unclickable text links.
+   - A passing compiler pass is the bare minimum prerequisite, NOT proof of design quality. Always evaluate the product visually, ergonomically, and behaviorally before considering any task complete.
+
 

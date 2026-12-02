@@ -1,105 +1,94 @@
-import type { Quest } from "@/types/quest";
-import { deriveTrajectory, deriveTrajectoryTolerance, deriveResolvedAt } from "@/lib/trajectory";
+import { type Quest, getQuestRole } from "@/types/quest";
+import {
+  deriveTrajectory,
+  deriveTrajectoryTolerance,
+  deriveResolvedAt,
+  deriveGoalPace,
+} from "@/lib/trajectory";
 import { toServerLocalDate } from "@/lib/serverTime";
 
-// Founder Decision (Guidance chunk): "deterministic, data-grounded
-// guidance only — no LLM." Every message here is produced by a pure
-// function over the account's real Quest history: no external API call,
-// no model inference, no randomness, no invented facts. Same input,
-// same output, every time — identical spirit to deriveTrajectory.
-//
-// Founder Decision (Mentor depth chunk): two further rules, same
-// standard — trajectory position (reuses deriveTrajectory's own numbers,
-// no new derivation) and priority-specific completion rate (reads
-// completed/failed directly, same as the weekday rule below).
-//
-// Founder Decision (Mentor depth chunk, evidence expansion): three more
-// rules on top of those, reading data already in the model that no
-// guidance rule previously touched — seriesId (recurring-series
-// reliability), linkedToGoal (goal-linked vs non-goal-linked follow-
-// through), and cross-Quest chronological ordering via deriveResolvedAt
-// (recovery after a miss). Seven rules total, deliberately still narrow
-// rather than an open-ended rule engine:
-//
-// 1. Repeated one-shot commitment — the same commitment typed 3+ times
-//    as separate one-shot Quests is itself evidence the user is already
-//    treating it as recurring; recurrence isn't invented, it's noticed.
-// 2. Weekday miss concentration — when a clear majority of failures
-//    cluster on one weekday, that's a real, visible pattern worth
-//    naming, not a prediction.
-// 3. Recurring-series reliability — one specific series completing
-//    notably worse than the account's overall rate, with a real sample.
-// 4. Goal-linkage gap — goal-linked vs non-goal-linked completion rates
-//    diverging meaningfully, in either direction.
-// 5. Recovery after a miss — how often a miss is immediately followed by
-//    another miss, not a consecutive-run streak count.
-// 6. Trajectory position — only fires when meaningfully behind the
-//    intended path (a higher bar than Journey's own no-threshold
-//    reporting, so this is "worth a note," not a running score).
-//    Deliberately does not fire when ahead — an "ahead" message reads as
-//    praise/gamification, which guidance is not for.
-// 7. Priority completion pattern — compares resolved-Quest completion
-//    rates across priority tiers; only fires on a real, sizeable gap
-//    with a minimum sample in both tiers, not on a couple of data points.
-//
-// Every rule recomputes from `quests` on every call — nothing here is
-// stored, cached, or persisted. If the underlying pattern stops being
-// true (the repeated commitment becomes recurring, the weekday
-// concentration evens out, trajectory catches up, completion rates
-// converge), the corresponding message simply isn't produced the next
-// time this runs. There is no separate "dismiss" mechanism because none
-// is needed — a resolved pattern cannot linger as stale advice.
-//
-// Founder Decision (Reliability chunk): the limitation this comment used
-// to document — weekday derived from createdAt's UTC calendar day
-// instead of the user's local day — is fixed. Rule 2
-// (weekdayMissPatternGuidance) now takes `timezone` as a required
-// parameter and converts createdAt through toServerLocalDate(), the same
-// conversion path used everywhere else in the app. deriveGuidance is no
-// longer synchronous-with-no-timezone-access; it takes timezone as a
-// plain string argument (resolved by the caller, e.g. Mentor.tsx, from
-// the account's stored IANA timezone) rather than needing to be async
-// itself — it remains a pure function, same input always produces the
-// same output.
-// Founder Decision (Mentor selectivity chunk): `strength` added to every
-// rule's output — a small, internal, explainable 0–1 score used only for
-// ranking (see deriveGuidance's final sort/cap, and mentorRanking.ts
-// which merges this against Insight strength too). Not a new scoring
-// SYSTEM invented from scratch: each rule already computed a sample
-// count and/or an effect magnitude before formatting its sentence —
-// strength is just that same already-computed number, exposed instead
-// of discarded. Roughly: (effect magnitude, 0–1 where applicable) ×
-// (sample-size confidence, capped at a modest sample so one extra data
-// point can't dominate). Never shown to the user — internal only.
 export interface GuidanceMessage {
   id: string;
   text: string;
+  nextStep?: string;
   strength: number;
+}
+
+export interface GuidanceContextOptions {
+  primaryGoal?: string | null;
+  targetDate?: string | null;
+  timeWindow?: string | null;
+  horizonDays?: number;
+  nowMs?: number;
 }
 
 const MIN_REPEAT_COUNT = 3;
 const MIN_FAILURES_FOR_WEEKDAY_RULE = 3;
 const WEEKDAY_CONCENTRATION_THRESHOLD = 0.5;
-const WEEKDAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-// Sample-size floor: with very few resolved goal-linked Quests, 10% of a
-// small intendedEnd is itself tiny, so without this floor guidance would
-// fire on day 2 off a single missed Quest.
-const MIN_TRAJECTORY_EVIDENCE = 5;
+const WEEKDAY_NAMES = [
+  "Sunday",
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+];
+const MIN_TRAJECTORY_EVIDENCE = 4;
 const MIN_RESOLVED_PER_PRIORITY = 3;
-const MIN_COMPLETION_RATE_GAP = 0.4;
-// Founder Decision (Mentor depth chunk, evidence expansion): same
-// standard as the four rules above — a real, sizeable gap with a
-// minimum sample, not a couple of data points. These three new rules
-// read seriesId, linkedToGoal, and cross-Quest chronological ordering —
-// all already present in the data model, none previously read by
-// guidance.
+const MIN_COMPLETION_RATE_GAP = 0.35;
 const MIN_RESOLVED_PER_SERIES = 3;
-const MIN_SERIES_RELIABILITY_GAP = 0.4;
+const MIN_SERIES_RELIABILITY_GAP = 0.35;
 const MIN_RESOLVED_PER_GOAL_GROUP = 3;
-const MIN_GOAL_LINKAGE_GAP = 0.4;
-const MIN_MISSES_WITH_FOLLOWUP_FOR_RECOVERY_RULE = 3;
+const MIN_GOAL_LINKAGE_GAP = 0.35;
+const MIN_MISSES_WITH_FOLLOWUP_FOR_RECOVERY_RULE = 2;
 const RECOVERY_REPEAT_FAILURE_THRESHOLD = 0.6;
 
+/**
+ * Day 1-3 Cold Start / Early Baseline:
+ * Clear signal + single concrete first step.
+ */
+function earlyBaselineGuidance(
+  quests: Quest[],
+  _options?: GuidanceContextOptions
+): GuidanceMessage | null {
+  const resolved = quests.filter((q) => q.completed || q.failed);
+  const active = quests.filter((q) => !q.completed && !q.failed);
+
+  if (resolved.length >= 4) return null;
+  if (quests.length === 0) return null;
+
+  const focusCount = active.filter((q) => getQuestRole(q) === "focus").length;
+  const routineCount = active.filter((q) => getQuestRole(q) === "routine").length;
+
+  if (resolved.length === 0 && active.length > 0) {
+    const setupDesc =
+      focusCount > 0 && routineCount > 0
+        ? `Your main focus and ${routineCount} daily ${routineCount === 1 ? "routine are" : "routines are"} ready.`
+        : focusCount > 0
+          ? "Your main focus is set for today."
+          : `${routineCount} ${routineCount === 1 ? "routine is" : "routines are"} queued for today.`;
+
+    return {
+      id: "early-baseline",
+      text: setupDesc,
+      nextStep: "Finish your main focus task first today to start your 90-day record.",
+      strength: 0.72,
+    };
+  }
+
+  const completedCount = resolved.filter((q) => q.completed).length;
+  return {
+    id: "early-baseline",
+    text: `You've finished ${completedCount} of your first ${resolved.length} tasks.`,
+    nextStep: "Complete today's main focus task to build your steady pace.",
+    strength: 0.65,
+  };
+}
+
+/**
+ * Same one-shot task logged 3+ times without a schedule.
+ */
 function repeatedCommitmentGuidance(quests: Quest[]): GuidanceMessage | null {
   const oneShotTitles = quests
     .filter((q) => q && !q.seriesId && q.title)
@@ -119,31 +108,28 @@ function repeatedCommitmentGuidance(quests: Quest[]): GuidanceMessage | null {
   }
   if (!best) return null;
 
-  // Recover original-case title for display — first matching Quest.
-  const original = quests.find((q) => (q?.title || "").trim().toLowerCase() === best!.title)?.title ?? best.title;
+  const original =
+    quests.find((q) => (q?.title || "").trim().toLowerCase() === best!.title)?.title ??
+    best.title;
 
   return {
     id: "repeated-commitment",
-    text: `"${original}" — committed ${best.count} times separately. Worth making it recurring instead.`,
+    text: `You added "${original}" ${best.count} separate times.`,
+    nextStep: "Turn it into a repeating routine so it schedules itself automatically.",
     strength: Math.min(best.count / 6, 1),
   };
 }
 
-// Founder Decision (Reliability chunk): root-cause fix. createdAt is a
-// UTC instant; getUTCDay() reads its UTC weekday, which is the wrong
-// weekday for any user not in UTC (e.g. a miss at 11pm IST on a Tuesday
-// is still Monday in UTC — attributed to the wrong day entirely, not
-// just off by a few hours). `timezone` is threaded in from the caller
-// (Mentor.tsx, via the account's stored IANA timezone) and converted
-// through the same toServerLocalDate() used everywhere else in the app —
-// one time-conversion path, not a second one invented for Mentor.
+/**
+ * Misses concentrated on one local weekday.
+ */
 function weekdayMissPatternGuidance(quests: Quest[], timezone: string): GuidanceMessage | null {
   const failed = quests.filter((q) => q.failed);
   if (failed.length < MIN_FAILURES_FOR_WEEKDAY_RULE) return null;
 
   const countsByWeekday = new Array(7).fill(0) as number[];
   for (const quest of failed) {
-    const weekday = toServerLocalDate(new Date(quest.createdAt), timezone).weekday;
+    const weekday = toServerLocalDate(new Date(deriveResolvedAt(quest)), timezone).weekday;
     countsByWeekday[weekday] += 1;
   }
 
@@ -154,61 +140,15 @@ function weekdayMissPatternGuidance(quests: Quest[], timezone: string): Guidance
   const dayLabel = WEEKDAY_NAMES[weekday];
   return {
     id: "weekday-miss-pattern",
-    text: `${maxCount} of your last ${failed.length} misses fell on a ${dayLabel}. That day may need lighter commitments.`,
+    text: `${maxCount} of your last ${failed.length} misses happened on ${dayLabel}.`,
+    nextStep: `Keep ${dayLabel} lighter or move harder tasks to an easier day.`,
     strength: (maxCount / failed.length) * Math.min(failed.length / 8, 1),
   };
 }
 
-function trajectoryPositionGuidance(quests: Quest[]): GuidanceMessage | null {
-  const trajectory = deriveTrajectory(quests);
-  if (trajectory.actual.length < MIN_TRAJECTORY_EVIDENCE) return null;
-
-  const intendedEnd = trajectory.intended.length > 0
-    ? trajectory.intended[trajectory.intended.length - 1].position
-    : 0;
-  const deficit = intendedEnd - trajectory.currentPosition;
-  const tolerance = deriveTrajectoryTolerance(trajectory);
-  if (deficit <= tolerance) return null;
-
-  return {
-    id: "trajectory-position",
-    text: `${deficit} steps behind your intended path — outside your ±10% buffer, not a verdict, just useful for your next commitment.`,
-    strength: Math.min((deficit - tolerance) / 10, 1),
-  };
-}
-
-function priorityCompletionGuidance(quests: Quest[]): GuidanceMessage | null {
-  const resolved = quests.filter((q) => q.completed || q.failed);
-  const priorities: Quest["priority"][] = ["Essential", "Important", "Optional"];
-
-  const rates = priorities.map((priority) => {
-    const inTier = resolved.filter((q) => q.priority === priority);
-    if (inTier.length < MIN_RESOLVED_PER_PRIORITY) return null;
-    return { priority, rate: inTier.filter((q) => q.completed).length / inTier.length, count: inTier.length };
-  }).filter((r): r is { priority: Quest["priority"]; rate: number; count: number } => r !== null);
-
-  if (rates.length < 2) return null;
-
-  const best = rates.reduce((a, b) => (b.rate > a.rate ? b : a));
-  const worst = rates.reduce((a, b) => (b.rate < a.rate ? b : a));
-  if (best.priority === worst.priority || best.rate - worst.rate < MIN_COMPLETION_RATE_GAP) return null;
-
-  return {
-    id: "priority-completion-pattern",
-    text: `${worst.priority} Quests complete ${Math.round(worst.rate * 100)}%, vs ${Math.round(best.rate * 100)}% for ${best.priority}. Worth a look at what's realistic there.`,
-    strength: (best.rate - worst.rate) * Math.min(Math.min(best.count, worst.count) / 8, 1),
-  };
-}
-
-// Founder Decision (Mentor depth chunk, evidence expansion): recurring-
-// series reliability. Reads Quest.seriesId — already present on every
-// occurrence of a recurring commitment (see types/quest.ts), previously
-// unread by any guidance rule. Finds the one recurring series whose
-// completion rate is notably worse than the account's overall resolved-
-// Quest completion rate, with a real sample in both. Answers "what" (the
-// specific series and its rate), "why it matters" (it's an outlier
-// against the account's own baseline, not an arbitrary bar), and "what
-// to adjust" (the commitment's cadence or scope may not match reality).
+/**
+ * One recurring routine performing well below overall rate.
+ */
 function seriesReliabilityGuidance(quests: Quest[]): GuidanceMessage | null {
   const resolved = quests.filter((q) => q.completed || q.failed);
   if (resolved.length < MIN_RESOLVED_PER_SERIES) return null;
@@ -229,7 +169,7 @@ function seriesReliabilityGuidance(quests: Quest[]): GuidanceMessage | null {
     if (overallRate - rate < MIN_SERIES_RELIABILITY_GAP) continue;
     if (!worst || rate < worst.rate) {
       const mostRecentTitle = [...occurrences].sort(
-        (a, b) => deriveResolvedAt(b).localeCompare(deriveResolvedAt(a)),
+        (a, b) => deriveResolvedAt(b).localeCompare(deriveResolvedAt(a))
       )[0].title;
       worst = { title: mostRecentTitle, rate, count: occurrences.length };
     }
@@ -238,22 +178,192 @@ function seriesReliabilityGuidance(quests: Quest[]): GuidanceMessage | null {
 
   return {
     id: "series-reliability",
-    text: `"${worst.title}" completes ${Math.round(worst.rate * 100)}%, well below your ${Math.round(overallRate * 100)}% overall. Its cadence may not fit right now.`,
+    text: `"${worst.title}" finishes ${Math.round(worst.rate * 100)}% of the time, below your ${Math.round(overallRate * 100)}% average.`,
+    nextStep: "Drop a tough weekday or pause this routine to ease pressure.",
     strength: (overallRate - worst.rate) * Math.min(worst.count / 8, 1),
   };
 }
 
-// Founder Decision (Mentor depth chunk, evidence expansion): goal-linked
-// vs non-goal-linked follow-through. Reuses the same linkedToGoal field
-// Journey's deriveGoalStats already reads, but asks a different
-// question: not "how is the goal doing" (Journey's job) but "do I follow
-// through differently depending on whether something is tied to my goal"
-// (Mentor's job — a pattern in behavior, not a position on the goal).
+/**
+ * Primary Focus vs Supporting Routines imbalance.
+ */
+function focusRoutineGapGuidance(quests: Quest[]): GuidanceMessage | null {
+  const resolved = quests.filter((q) => q.completed || q.failed);
+  const focusItems = resolved.filter((q) => getQuestRole(q) === "focus");
+  const routineItems = resolved.filter((q) => getQuestRole(q) === "routine");
+
+  if (focusItems.length < 2 || routineItems.length < 3) return null;
+
+  const focusRate = focusItems.filter((q) => q.completed).length / focusItems.length;
+  const routineRate = routineItems.filter((q) => q.completed).length / routineItems.length;
+
+  if (routineRate - focusRate < 0.25) return null;
+
+  return {
+    id: "focus-routine-gap",
+    text: `You finish ${Math.round(routineRate * 100)}% of routines, but only ${Math.round(focusRate * 100)}% of your Primary Focus tasks.`,
+    nextStep: "Do your single Primary Focus task first before checking off smaller routines.",
+    strength: (routineRate - focusRate) * Math.min(focusItems.length / 5, 1) + 0.08,
+  };
+}
+
+/**
+ * Flex buffer status & pace check.
+ */
+function bufferMarginGuidance(
+  quests: Quest[],
+  options?: GuidanceContextOptions
+): GuidanceMessage | null {
+  const resolved = quests.filter((q) => q.completed || q.failed);
+  if (resolved.length < MIN_TRAJECTORY_EVIDENCE) return null;
+
+  const pace = deriveGoalPace(
+    quests,
+    options?.targetDate ?? null,
+    options?.nowMs,
+    options?.primaryGoal,
+    options?.horizonDays ? { horizonDays: options.horizonDays } : undefined
+  );
+  if (!pace) return null;
+
+  if (pace.bufferDaysRemaining <= 0) {
+    return {
+      id: "buffer-margin",
+      text: `You've used all ${pace.bufferDaysTotal} flex days and fallen behind pace.`,
+      nextStep: "Pick one small goal task today to rebuild your margin step by step.",
+      strength: 0.92,
+    };
+  }
+
+  if (pace.paceRatio >= 0.9) {
+    return {
+      id: "buffer-margin",
+      text: `You're right on pace with ${pace.bufferDaysRemaining} of ${pace.bufferDaysTotal} flex days still available.`,
+      nextStep: "Keep finishing one goal task per day in your focus window.",
+      strength: 0.58,
+    };
+  }
+
+  if (pace.bufferDaysRemaining <= Math.max(1, Math.floor(pace.bufferDaysTotal / 2))) {
+    return {
+      id: "buffer-margin",
+      text: `Only ${pace.bufferDaysRemaining} of ${pace.bufferDaysTotal} flex days remain in your ${pace.targetCycleQuests}-day cushion.`,
+      nextStep: "Pause optional routines this week and focus strictly on your main goal task.",
+      strength: 0.78,
+    };
+  }
+
+  return {
+    id: "buffer-margin",
+    text: `You're inside your safety margin with ${pace.bufferDaysRemaining} of 9 flex days left.`,
+    nextStep: "Stay steady with one goal task today so you don't spend extra flex days.",
+    strength: 0.56,
+  };
+}
+
+/**
+ * Strongest weekday for consistent operators.
+ */
+function peakExecutionDayGuidance(quests: Quest[], timezone: string): GuidanceMessage | null {
+  const resolved = quests.filter((q) => q.completed || q.failed);
+  if (resolved.length < 6) return null;
+
+  const byDay = new Map<number, { completed: number; total: number }>();
+  for (const q of resolved) {
+    const day = toServerLocalDate(new Date(deriveResolvedAt(q)), timezone).weekday;
+    const stat = byDay.get(day) ?? { completed: 0, total: 0 };
+    stat.total += 1;
+    if (q.completed) stat.completed += 1;
+    byDay.set(day, stat);
+  }
+
+  let bestDay: { day: number; rate: number; total: number } | null = null;
+  let qualifyingDays = 0;
+  for (const [day, stat] of byDay.entries()) {
+    if (stat.total < 2) continue;
+    qualifyingDays += 1;
+    const rate = stat.completed / stat.total;
+    if (!bestDay || rate > bestDay.rate || (rate === bestDay.rate && stat.total > bestDay.total)) {
+      bestDay = { day, rate, total: stat.total };
+    }
+  }
+
+  if (!bestDay || qualifyingDays < 2 || bestDay.rate < 0.75) return null;
+
+  const dayLabel = WEEKDAY_NAMES[bestDay.day];
+  return {
+    id: "peak-execution-day",
+    text: `${dayLabel} is your strongest day (${Math.round(bestDay.rate * 100)}% completed).`,
+    nextStep: `Schedule your hardest weekly milestone on ${dayLabel}.`,
+    strength: bestDay.rate * Math.min(bestDay.total / 5, 0.85) * 0.65,
+  };
+}
+
+/**
+ * Routine overload check.
+ */
+function routineLoadBalanceGuidance(quests: Quest[]): GuidanceMessage | null {
+  const activeRoutines = quests.filter(
+    (q) => !q.completed && !q.failed && getQuestRole(q) === "routine"
+  );
+  const resolvedRoutines = quests.filter(
+    (q) => (q.completed || q.failed) && getQuestRole(q) === "routine"
+  );
+
+  if (activeRoutines.length < 4 || resolvedRoutines.length < 6) return null;
+
+  const rate =
+    resolvedRoutines.filter((q) => q.completed).length / resolvedRoutines.length;
+  if (rate >= 0.55) return null;
+
+  return {
+    id: "routine-load-balance",
+    text: `${activeRoutines.length} daily routines are active, with ${Math.round(rate * 100)}% getting done.`,
+    nextStep: "Pause 1 or 2 extra routines until your core habits reach 75%+.",
+    strength: (0.75 - rate) * Math.min(resolvedRoutines.length / 10, 1) + 0.12,
+  };
+}
+
+/**
+ * Return after 3+ inactive days.
+ */
+function reentryCadenceGuidance(
+  quests: Quest[],
+  options?: GuidanceContextOptions
+): GuidanceMessage | null {
+  const resolved = quests
+    .filter((q) => q.completed || q.failed)
+    .sort((a, b) => deriveResolvedAt(b).localeCompare(deriveResolvedAt(a)));
+  if (resolved.length === 0) return null;
+
+  const lastMs = new Date(deriveResolvedAt(resolved[0])).getTime();
+  const nowMs = options?.nowMs ?? Date.now();
+  if (!Number.isFinite(lastMs)) return null;
+
+  const daysGap = Math.floor((nowMs - lastMs) / (1000 * 60 * 60 * 24));
+  if (daysGap < 3) return null;
+
+  return {
+    id: "reentry-cadence",
+    text: `It has been ${daysGap} days since your last logged task.`,
+    nextStep: "Do one easy 15-minute task today to get moving again—nothing was reset.",
+    strength: Math.min(0.6 + (daysGap - 3) * 0.05, 0.9),
+  };
+}
+
+/**
+ * Goal-linked vs unlinked divergence.
+ */
 function goalLinkageGapGuidance(quests: Quest[]): GuidanceMessage | null {
   const resolved = quests.filter((q) => q.completed || q.failed);
   const linked = resolved.filter((q) => q.linkedToGoal);
   const unlinked = resolved.filter((q) => !q.linkedToGoal);
-  if (linked.length < MIN_RESOLVED_PER_GOAL_GROUP || unlinked.length < MIN_RESOLVED_PER_GOAL_GROUP) return null;
+  if (
+    linked.length < MIN_RESOLVED_PER_GOAL_GROUP ||
+    unlinked.length < MIN_RESOLVED_PER_GOAL_GROUP
+  ) {
+    return null;
+  }
 
   const linkedRate = linked.filter((q) => q.completed).length / linked.length;
   const unlinkedRate = unlinked.filter((q) => q.completed).length / unlinked.length;
@@ -263,29 +373,24 @@ function goalLinkageGapGuidance(quests: Quest[]): GuidanceMessage | null {
   return gap < 0
     ? {
         id: "goal-linkage-gap",
-        text: `Goal-linked Quests complete ${Math.round(linkedRate * 100)}% vs ${Math.round(unlinkedRate * 100)}% elsewhere — maybe set at a harder bar.`,
+        text: `Goal tasks finish ${Math.round(linkedRate * 100)}% vs ${Math.round(unlinkedRate * 100)}% for everyday tasks.`,
+        nextStep: "Make each goal step smaller (around 30–45 minutes) so it is easier to start.",
         strength: Math.abs(gap) * Math.min(Math.min(linked.length, unlinked.length) / 8, 1),
       }
     : {
         id: "goal-linkage-gap",
-        text: `Goal-linked Quests complete ${Math.round(linkedRate * 100)}% vs ${Math.round(unlinkedRate * 100)}% elsewhere — notably more reliable.`,
+        text: `Goal tasks finish ${Math.round(linkedRate * 100)}% vs ${Math.round(unlinkedRate * 100)}% for unlinked tasks.`,
+        nextStep: "Keep tying your daily work directly to your 90-day focus.",
         strength: Math.abs(gap) * Math.min(Math.min(linked.length, unlinked.length) / 8, 1),
       };
 }
 
-// Founder Decision (Mentor depth chunk, evidence expansion): recovery
-// after a miss. Orders ALL resolved Quests (not just goal-linked, unlike
-// deriveTrajectory) by deriveResolvedAt to find, for each failed Quest,
-// the next Quest resolved afterward — then asks how often that next
-// Quest is also a miss. Deliberately not framed as a "streak" (no
-// consecutive-run counting, no visual meter) — this is a single
-// factual rate, phrased once, non-judgmentally. Answers "what" (the
-// rate), "why it matters" (a miss compounding into another miss is a
-// different situation than an isolated one), "what to adjust" (framed as
-// a neutral suggestion, never a verdict).
+/**
+ * Recovery after a miss.
+ */
 function recoveryAfterMissGuidance(quests: Quest[]): GuidanceMessage | null {
   const resolved = [...quests.filter((q) => q.completed || q.failed)].sort(
-    (a, b) => deriveResolvedAt(a).localeCompare(deriveResolvedAt(b)),
+    (a, b) => deriveResolvedAt(a).localeCompare(deriveResolvedAt(b))
   );
 
   let followedByAnotherMiss = 0;
@@ -302,66 +407,105 @@ function recoveryAfterMissGuidance(quests: Quest[]): GuidanceMessage | null {
 
   return {
     id: "recovery-after-miss",
-    text: `After a miss, your next Quest is also missed ${Math.round(repeatRate * 100)}% of the time. A smaller next step can help.`,
+    text: `After a missed day, the next task is also missed ${Math.round(repeatRate * 100)}% of the time.`,
+    nextStep: "Cut tomorrow's goal in half right after any miss so restarting feels easy.",
     strength: repeatRate * Math.min(missesWithFollowup / 8, 1),
   };
 }
 
-// Ordered by how directly actionable each rule is. At most one of each
-// rule ever fires (not one per matching title/weekday/priority) — this
-// stays a short, occasional note, not a running commentary.
-export function deriveGuidance(quests: Quest[], timezone: string): GuidanceMessage[] {
+/**
+ * Trajectory lagging behind ±10% tolerance cone.
+ */
+function trajectoryPositionGuidance(quests: Quest[]): GuidanceMessage | null {
+  const trajectory = deriveTrajectory(quests);
+  if (trajectory.actual.length < MIN_TRAJECTORY_EVIDENCE) return null;
+
+  const intendedEnd =
+    trajectory.intended.length > 0
+      ? trajectory.intended[trajectory.intended.length - 1].position
+      : 0;
+  const deficit = intendedEnd - trajectory.currentPosition;
+  const tolerance = deriveTrajectoryTolerance(trajectory);
+  if (deficit <= tolerance) return null;
+
+  return {
+    id: "trajectory-position",
+    text: `You're ${deficit} steps behind your 90-day pace target.`,
+    nextStep: "Finish one goal-linked focus block each day this week to close the gap.",
+    strength: Math.min((deficit - tolerance) / 10, 1),
+  };
+}
+
+/**
+ * Priority completion gap.
+ */
+function priorityCompletionGuidance(quests: Quest[]): GuidanceMessage | null {
+  const resolved = quests.filter((q) => q.completed || q.failed);
+  const priorities: Quest["priority"][] = ["Essential", "Important", "Optional"];
+
+  const rates = priorities
+    .map((priority) => {
+      const inTier = resolved.filter((q) => q.priority === priority);
+      if (inTier.length < MIN_RESOLVED_PER_PRIORITY) return null;
+      return {
+        priority,
+        rate: inTier.filter((q) => q.completed).length / inTier.length,
+        count: inTier.length,
+      };
+    })
+    .filter(
+      (r): r is { priority: Quest["priority"]; rate: number; count: number } => r !== null
+    );
+
+  if (rates.length < 2) return null;
+
+  const best = rates.reduce((a, b) => (b.rate > a.rate ? b : a));
+  const worst = rates.reduce((a, b) => (b.rate < a.rate ? b : a));
+  if (best.priority === worst.priority || best.rate - worst.rate < MIN_COMPLETION_RATE_GAP) {
+    return null;
+  }
+
+  return {
+    id: "priority-completion-pattern",
+    text: `${worst.priority} tasks finish ${Math.round(worst.rate * 100)}% vs ${Math.round(best.rate * 100)}% for ${best.priority}.`,
+    nextStep: `Drop optional ${worst.priority.toLowerCase()} tasks on busy days to protect your energy.`,
+    strength:
+      (best.rate - worst.rate) * Math.min(Math.min(best.count, worst.count) / 8, 1),
+  };
+}
+
+export function deriveGuidance(
+  quests: Quest[],
+  timezone: string,
+  options?: GuidanceContextOptions
+): GuidanceMessage[] {
   const safeQuests = Array.isArray(quests) ? quests.filter(Boolean) : [];
   const safeTz = timezone || "UTC";
   const messages: GuidanceMessage[] = [];
 
-  try {
-    const repeated = repeatedCommitmentGuidance(safeQuests);
-    if (repeated) messages.push(repeated);
-  } catch {
-    /* ignore */
-  }
+  const rules: Array<() => GuidanceMessage | null> = [
+    () => earlyBaselineGuidance(safeQuests, options),
+    () => reentryCadenceGuidance(safeQuests, options),
+    () => focusRoutineGapGuidance(safeQuests),
+    () => routineLoadBalanceGuidance(safeQuests),
+    () => repeatedCommitmentGuidance(safeQuests),
+    () => weekdayMissPatternGuidance(safeQuests, safeTz),
+    () => seriesReliabilityGuidance(safeQuests),
+    () => recoveryAfterMissGuidance(safeQuests),
+    () => trajectoryPositionGuidance(safeQuests),
+    () => bufferMarginGuidance(safeQuests, options),
+    () => peakExecutionDayGuidance(safeQuests, safeTz),
+    () => goalLinkageGapGuidance(safeQuests),
+    () => priorityCompletionGuidance(safeQuests),
+  ];
 
-  try {
-    const weekday = weekdayMissPatternGuidance(safeQuests, safeTz);
-    if (weekday) messages.push(weekday);
-  } catch {
-    /* ignore */
-  }
-
-  try {
-    const seriesReliability = seriesReliabilityGuidance(safeQuests);
-    if (seriesReliability) messages.push(seriesReliability);
-  } catch {
-    /* ignore */
-  }
-
-  try {
-    const goalLinkage = goalLinkageGapGuidance(safeQuests);
-    if (goalLinkage) messages.push(goalLinkage);
-  } catch {
-    /* ignore */
-  }
-
-  try {
-    const recovery = recoveryAfterMissGuidance(safeQuests);
-    if (recovery) messages.push(recovery);
-  } catch {
-    /* ignore */
-  }
-
-  try {
-    const trajectoryPosition = trajectoryPositionGuidance(safeQuests);
-    if (trajectoryPosition) messages.push(trajectoryPosition);
-  } catch {
-    /* ignore */
-  }
-
-  try {
-    const priorityCompletion = priorityCompletionGuidance(safeQuests);
-    if (priorityCompletion) messages.push(priorityCompletion);
-  } catch {
-    /* ignore */
+  for (const runRule of rules) {
+    try {
+      const msg = runRule();
+      if (msg) messages.push(msg);
+    } catch {
+      /* ignore */
+    }
   }
 
   return messages;

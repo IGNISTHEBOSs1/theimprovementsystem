@@ -1,15 +1,13 @@
-import { useState, useEffect } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
+import { useState, useEffect, useRef } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   Mail,
   Lock,
   User,
   Eye,
   EyeOff,
-  Loader2,
   ArrowLeft,
-  ArrowRight,
   Sun,
   Moon,
   Monitor,
@@ -17,102 +15,206 @@ import {
   ShieldCheck,
   Layers,
   KeyRound,
-} from 'lucide-react';
-import { useAuth } from '@/hooks/useAuth';
-import { useSoundEffects } from '@/hooks/useSoundEffects';
-import { useThemeContext } from '@/providers/ThemeProvider';
-import { signInWithSocial } from '@/services/authDeepLinkService';
-import { generateSecurePassword } from '@/lib/passwordGenerator';
-import { isCapacitorNative } from '@/services/otaUpdateService';
-import { useGoogleOneTap } from '@/hooks/useGoogleOneTap';
-import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
-import { toast } from '@/hooks/use-toast';
-import { SystemLogo } from '@/components/branding/Logo';
-import { TIS_SPRINGS } from '@/lib/motion-tokens';
-import { cn } from '@/lib/utils';
-import { z } from 'zod';
+  AlertCircle,
+  CheckCircle2,
+} from "lucide-react";
+import { z } from "zod";
+import { useAuth } from "@/hooks/useAuth";
+import { useSoundEffects } from "@/hooks/useSoundEffects";
+import { useThemeContext } from "@/providers/ThemeProvider";
+import { signInWithSocial } from "@/services/authDeepLinkService";
+import { generateSecurePassword } from "@/lib/passwordGenerator";
+import { isCapacitorNative } from "@/services/otaUpdateService";
+import { useSafeReducedMotion } from "@/lib/useSafeReducedMotion";
+import {
+  AuthRateLimitAction,
+  getClientAuthLockoutSeconds,
+  validateHumanSubmission,
+} from "@/lib/authRateLimit";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
+import { toast } from "@/hooks/use-toast";
+import { SystemLogo } from "@/components/branding/Logo";
+import { TrajectoryPreview } from "@/components/auth/TrajectoryPreview";
+import { AtomDemo } from "@/components/ui/loading-screen";
+import { TIS_SPRINGS } from "@/lib/motion-tokens";
+import { cn } from "@/lib/utils";
 
-const emailSchema = z.string().email('Please enter a valid email address');
-const passwordSchema = z.string().min(6, 'Password must be at least 6 characters');
+const emailSchema = z.string().email("Please enter a valid email address");
+const passwordSchema = z.string().min(6, "Password must be at least 6 characters");
 const usernameSchema = z
   .string()
-  .min(2, 'Username must be at least 2 characters')
-  .max(20, 'Username must be 20 characters or less');
+  .trim()
+  .min(2, "Name must be at least 2 characters")
+  .max(20, "Name must be 20 characters or less");
 
-type AuthMode = 'welcome' | 'signin' | 'signup' | 'reset';
+type AuthMode = "welcome" | "signin" | "signup" | "reset";
+
+interface FieldErrors {
+  username?: string;
+  email?: string;
+  password?: string;
+  legal?: string;
+}
+
+interface PendingOnboardingSummary {
+  signatureName: string;
+  hasPlan: boolean;
+}
+
+function readPendingOnboarding(): PendingOnboardingSummary {
+  try {
+    const raw = localStorage.getItem("kinetic_pending_onboarding");
+    if (!raw) return { signatureName: "", hasPlan: false };
+    const parsed = JSON.parse(raw);
+    const signatureName =
+      parsed && typeof parsed.signatureName === "string"
+        ? parsed.signatureName.trim()
+        : "";
+    const hasPlan = Boolean(
+      parsed && (parsed.primaryGoal || signatureName || parsed.timezone),
+    );
+    return { signatureName, hasPlan };
+  } catch {
+    return { signatureName: "", hasPlan: false };
+  }
+}
+
+function formatAuthError(err?: { message: string } | null): string {
+  if (!err?.message) return "Authentication could not be completed. Please try again.";
+  if (
+    err.message.includes("Failed to fetch") ||
+    err.message.includes("Network") ||
+    err.message.includes("Failed to connect")
+  ) {
+    return "Cannot reach the server. Please check your internet connection or mobile data.";
+  }
+  if (err.message.includes("already registered")) {
+    return "This email is already registered.";
+  }
+  if (err.message.includes("Invalid login") || err.message.includes("invalid_grant")) {
+    return "Invalid email or password.";
+  }
+  return err.message;
+}
+
+const VALUE_PILLARS = [
+  {
+    icon: Target,
+    title: "1 Focus + up to 5 Routines",
+    detail: "Clear daily limits remove backlog guilt.",
+  },
+  {
+    icon: ShieldCheck,
+    title: "±10% Safety Buffer",
+    detail: "9 flex days absorb off-days without a reset.",
+  },
+  {
+    icon: Layers,
+    title: "Local-First & Private",
+    detail: "Zero ad trackers. Encrypted private sync.",
+  },
+] as const;
+
+const INPUT_CLASS =
+  "pl-10 h-12 rounded-2xl border border-input bg-background/90 dark:bg-muted/30 text-sm text-foreground placeholder:text-muted-foreground shadow-2xs transition-[border-color,box-shadow,background-color] focus-visible:border-cobalt focus-visible:ring-4 focus-visible:ring-cobalt/20 focus-visible:ring-offset-0";
 
 const Auth = () => {
   const [searchParams] = useSearchParams();
-  const queryMode = searchParams.get('mode');
+  const queryMode = searchParams.get("mode");
+  const prefersReduced = useSafeReducedMotion();
 
-  // Initial mode determination:
-  // Explicit ?mode=signin or ?mode=login -> 'signin'
-  // Explicit ?mode=signup -> 'signup'
-  // Explicit ?mode=reset -> 'reset'
-  // Fresh launch / no query param -> 'welcome' (The Get Started Screen)
   const resolveInitialMode = (): AuthMode => {
-    if (queryMode === 'signin' || queryMode === 'login') return 'signin';
-    if (queryMode === 'signup') return 'signup';
-    if (queryMode === 'reset') return 'reset';
-    return 'welcome';
+    if (queryMode === "signin" || queryMode === "login") return "signin";
+    if (queryMode === "signup") return "signup";
+    if (queryMode === "reset") return "reset";
+    return "welcome";
   };
 
+  const [pendingInfo] = useState<PendingOnboardingSummary>(() => readPendingOnboarding());
   const [mode, setMode] = useState<AuthMode>(resolveInitialMode);
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [username, setUsername] = useState('');
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [username, setUsername] = useState(pendingInfo.signatureName);
   const [showPassword, setShowPassword] = useState(false);
+  const [acceptedLegal, setAcceptedLegal] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+  const [formError, setFormError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
-  const [appleLoading, setAppleLoading] = useState(false);
+  const [honeypot, setHoneypot] = useState("");
+  const [cooldownSeconds, setCooldownSeconds] = useState(0);
+  const formOpenedAtRef = useRef<number>(Date.now());
+
   const { signIn, signUp, resetPassword, user, loading: authLoading } = useAuth();
-  useGoogleOneTap(!user && !authLoading);
   const { mode: themeMode, setMode: setThemeMode } = useThemeContext();
   const { playClick, playQuestComplete, playError } = useSoundEffects();
   const navigate = useNavigate();
 
-  // Sync mode if query params change
+  const activeRateLimitAction: AuthRateLimitAction | null =
+    mode === "signin" || mode === "signup" || mode === "reset" ? mode : null;
+
+  const switchMode = (next: AuthMode) => {
+    setMode(next);
+    setFieldErrors({});
+    setFormError(null);
+    setHoneypot("");
+    formOpenedAtRef.current = Date.now();
+  };
+
   useEffect(() => {
-    const q = searchParams.get('mode');
-    if (q === 'signin' || q === 'login') setMode('signin');
-    else if (q === 'signup') setMode('signup');
-    else if (q === 'reset') setMode('reset');
+    if (!activeRateLimitAction) {
+      setCooldownSeconds(0);
+      return;
+    }
+    const syncCooldown = () => {
+      setCooldownSeconds(getClientAuthLockoutSeconds(activeRateLimitAction));
+    };
+    syncCooldown();
+    const timer = window.setInterval(syncCooldown, 1000);
+    return () => window.clearInterval(timer);
+  }, [activeRateLimitAction]);
+
+  useEffect(() => {
+    const q = searchParams.get("mode");
+    if (q === "signin" || q === "login") switchMode("signin");
+    else if (q === "signup") switchMode("signup");
+    else if (q === "reset") switchMode("reset");
   }, [searchParams]);
 
   useEffect(() => {
-    if (!authLoading && user) navigate('/');
+    if (!authLoading && user) navigate("/");
   }, [user, authLoading, navigate]);
 
-  const validateInputs = () => {
-    try {
-      emailSchema.parse(email);
-    } catch (e) {
-      if (e instanceof z.ZodError) {
-        toast({ title: 'Invalid email', description: e.errors[0].message, variant: 'destructive' });
-        return false;
+  const validateInputs = (): boolean => {
+    const nextErrors: FieldErrors = {};
+
+    const emailResult = emailSchema.safeParse(email);
+    if (!emailResult.success) {
+      nextErrors.email = emailResult.error.errors[0].message;
+    }
+
+    if (mode !== "reset") {
+      const passwordResult = passwordSchema.safeParse(password);
+      if (!passwordResult.success) {
+        nextErrors.password = passwordResult.error.errors[0].message;
       }
     }
-    try {
-      passwordSchema.parse(password);
-    } catch (e) {
-      if (e instanceof z.ZodError) {
-        toast({ title: 'Invalid password', description: e.errors[0].message, variant: 'destructive' });
-        return false;
+
+    if (mode === "signup") {
+      const usernameResult = usernameSchema.safeParse(username);
+      if (!usernameResult.success) {
+        nextErrors.username = usernameResult.error.errors[0].message;
+      }
+      if (!acceptedLegal) {
+        nextErrors.legal = "Please confirm you are 18+ and accept the Terms & Privacy Policy.";
       }
     }
-    if (mode === 'signup') {
-      try {
-        usernameSchema.parse(username);
-      } catch (e) {
-        if (e instanceof z.ZodError) {
-          toast({ title: 'Invalid username', description: e.errors[0].message, variant: 'destructive' });
-          return false;
-        }
-      }
-    }
-    return true;
+
+    setFieldErrors(nextErrors);
+    return Object.keys(nextErrors).length === 0;
   };
 
   const handleGeneratePassword = async () => {
@@ -120,16 +222,17 @@ const Auth = () => {
     const generated = generateSecurePassword(16);
     setPassword(generated);
     setShowPassword(true);
+    setFieldErrors((prev) => ({ ...prev, password: undefined }));
     try {
       await navigator.clipboard.writeText(generated);
       toast({
-        title: 'Secure password generated',
-        description: 'A 16-character password has been generated and copied to your clipboard.',
+        title: "Secure password generated",
+        description: "A 16-character password has been generated and copied to your clipboard.",
       });
     } catch {
       toast({
-        title: 'Secure password generated',
-        description: 'A 16-character password has been filled into the password field.',
+        title: "Secure password generated",
+        description: "A 16-character password has been filled into the password field.",
       });
     }
   };
@@ -137,28 +240,29 @@ const Auth = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     playClick();
+    setFormError(null);
 
-    if (mode === 'reset') {
-      try {
-        emailSchema.parse(email);
-      } catch (err) {
-        if (err instanceof z.ZodError) {
-          toast({ title: 'Invalid email', description: err.errors[0].message, variant: 'destructive' });
-          playError();
-          return;
-        }
-      }
-      setLoading(true);
-      const { error } = await resetPassword(email);
-      setLoading(false);
-      if (error) {
+    if (activeRateLimitAction) {
+      const currentCooldown = getClientAuthLockoutSeconds(activeRateLimitAction);
+      if (currentCooldown > 0) {
+        setCooldownSeconds(currentCooldown);
         playError();
-        toast({ title: 'Reset failed', description: error.message, variant: 'destructive' });
-      } else {
-        playQuestComplete();
-        toast({ title: 'Check your email!', description: 'Password reset instructions have been sent.' });
-        setMode('signin');
+        setFormError(`Too many attempts. Try again in ${currentCooldown}s.`);
+        return;
       }
+    }
+
+    const humanCheck = validateHumanSubmission({
+      honeypotValue: honeypot,
+      formOpenedAtMs: formOpenedAtRef.current,
+    });
+    if (!humanCheck.ok) {
+      playError();
+      setFormError(
+        "reason" in humanCheck && humanCheck.reason === "too_fast"
+          ? "Please take a moment before submitting."
+          : "Unable to process request. Please try again.",
+      );
       return;
     }
 
@@ -166,416 +270,430 @@ const Auth = () => {
       playError();
       return;
     }
-    setLoading(true);
 
-    const formatAuthError = (err: { message: string }) => {
-      if (
-        err.message.includes('Failed to fetch') ||
-        err.message.includes('Network') ||
-        err.message.includes('Failed to connect')
-      ) {
-        return 'Cannot reach the server. Please check your internet connection or mobile data.';
-      }
-      if (err.message.includes('already registered')) {
-        return 'This email is already registered.';
-      }
-      if (err.message.includes('Invalid login') || err.message.includes('invalid_grant')) {
-        return 'Invalid email or password.';
-      }
-      return err.message;
-    };
-
-    if (mode === 'signup') {
-      localStorage.removeItem('the-system-game-state');
-      localStorage.removeItem('the-system-achievements');
-      localStorage.removeItem('pomodoro-state');
-      const { error } = await signUp(email, password, username);
+    if (mode === "reset") {
+      setLoading(true);
+      const { error } = await resetPassword(email);
+      setLoading(false);
+      setCooldownSeconds(getClientAuthLockoutSeconds("reset"));
       if (error) {
         playError();
-        toast({ title: 'Sign up failed', description: formatAuthError(error), variant: 'destructive' });
+        setFormError(formatAuthError(error));
       } else {
         playQuestComplete();
-        toast({ title: 'Welcome!', description: 'Your account has been created.' });
+        toast({
+          title: "Check your email",
+          description: "Password reset instructions have been sent.",
+        });
+        switchMode("signin");
+      }
+      return;
+    }
+
+    setLoading(true);
+
+    if (mode === "signup") {
+      localStorage.removeItem("the-system-game-state");
+      localStorage.removeItem("the-system-achievements");
+      localStorage.removeItem("pomodoro-state");
+      const { error } = await signUp(email, password, username.trim());
+      setCooldownSeconds(getClientAuthLockoutSeconds("signup"));
+      if (error) {
+        playError();
+        setFormError(formatAuthError(error));
+      } else {
+        playQuestComplete();
+        toast({ title: "Welcome!", description: "Your account has been created." });
       }
     } else {
       const { error } = await signIn(email, password);
+      setCooldownSeconds(getClientAuthLockoutSeconds("signin"));
       if (error) {
         playError();
-        toast({ title: 'Sign in failed', description: formatAuthError(error), variant: 'destructive' });
+        setFormError(formatAuthError(error));
       } else {
         playQuestComplete();
-        toast({ title: 'Welcome back!' });
+        toast({ title: "Welcome back!" });
       }
     }
+
     setLoading(false);
   };
 
   if (authLoading) {
     return (
-      <div className="min-h-screen bg-background flex-center">
-        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      <div className="min-h-dvh bg-background flex items-center justify-center">
+        <AtomDemo />
       </div>
     );
   }
 
+  const isNative = isCapacitorNative();
+  const showBackButton = mode !== "welcome" || !isNative;
+
   return (
-    <div className="min-h-[100dvh] w-full bg-background relative overflow-y-auto overflow-x-hidden flex flex-col justify-start sm:justify-center p-3 sm:p-6 lg:p-8 pt-[calc(env(safe-area-inset-top,0px)+12px)] pb-[calc(env(safe-area-inset-bottom,0px)+24px)] selection:bg-white/20 selection:text-white">
-      {/* Contained Background Layer (Grid) */}
+    <div className="min-h-dvh w-full bg-background relative overflow-y-auto overflow-x-clip flex flex-col justify-start sm:justify-center p-4 sm:p-6 lg:p-8 pt-[calc(env(safe-area-inset-top,0px)+14px)] pb-[calc(env(safe-area-inset-bottom,0px)+28px)]">
+      {/* Subtle Architectural Grid Backdrop */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden z-0" aria-hidden="true">
         <div
           className="absolute inset-0 opacity-[0.22] dark:opacity-[0.14] text-foreground transition-opacity"
           style={{
-            backgroundImage: `linear-gradient(currentColor 1.25px, transparent 1.25px), linear-gradient(90deg, currentColor 1.25px, transparent 1.25px)`,
-            backgroundSize: '40px 40px',
-            maskImage: 'radial-gradient(ellipse at center, rgba(0,0,0,1) 60%, rgba(0,0,0,0.25) 95%)',
-            WebkitMaskImage: 'radial-gradient(ellipse at center, rgba(0,0,0,1) 60%, rgba(0,0,0,0.25) 95%)',
+            backgroundImage:
+              "linear-gradient(currentColor 1.25px, transparent 1.25px), linear-gradient(90deg, currentColor 1.25px, transparent 1.25px)",
+            backgroundSize: "40px 40px",
+            maskImage:
+              "radial-gradient(ellipse at center, rgba(0,0,0,1) 60%, rgba(0,0,0,0.25) 95%)",
+            WebkitMaskImage:
+              "radial-gradient(ellipse at center, rgba(0,0,0,1) 60%, rgba(0,0,0,0.25) 95%)",
           }}
         />
       </div>
 
       <div className="w-full max-w-5xl relative z-10 mx-auto lg:grid lg:grid-cols-12 lg:gap-12 xl:gap-16 lg:items-center">
-        {/* ── LEFT PANE: PC BRAND & ARCHITECTURE SHOWCASE (Visible on lg+ screens) ── */}
-        <div className="hidden lg:flex lg:col-span-6 flex-col space-y-6 pr-4">
-          {!isCapacitorNative() && (
-            <nav aria-label="Navigation" className="flex items-center gap-2">
-              <button
+        {/* ── LEFT PANE: DESKTOP BRAND & LIVE ±10% BUFFER PREVIEW ── */}
+        <div className="hidden lg:flex lg:col-span-6 flex-col space-y-6 pr-2 min-w-0">
+          <div className="space-y-3.5">
+            {!isNative && (
+              <Button
                 type="button"
-                onClick={() => navigate('/')}
-                className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground rounded"
+                variant="ghost"
+                size="sm"
+                onClick={() => navigate("/")}
+                className="-ml-3 min-h-[44px] px-3 rounded-xl text-muted-foreground hover:text-foreground w-fit"
               >
-                <ArrowLeft className="w-3.5 h-3.5" />
-                <span>Overview</span>
-              </button>
-            </nav>
-          )}
+                <ArrowLeft className="size-4" aria-hidden="true" />
+                <span>Back to Overview</span>
+              </Button>
+            )}
 
-          <div className="space-y-3">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-xl bg-card border border-border/80 dark:border-white/[0.08] shadow-xs">
+            <div className="flex items-center gap-3.5">
+              <div className="p-2.5 rounded-2xl bg-card border border-border/80 shadow-xs">
                 <SystemLogo size={32} />
               </div>
               <div>
-                <span className="font-bold text-xl tracking-tight text-foreground block">Kinetic</span>
-                <span className="text-xs text-muted-foreground font-medium">Personal Trajectory Engine</span>
+                <span className="font-bold text-xl text-foreground block leading-tight">
+                  Kinetic
+                </span>
+                <span className="text-xs text-muted-foreground font-medium">
+                  Personal Trajectory Engine
+                </span>
               </div>
             </div>
 
-            <h1 className="font-bold text-3xl xl:text-4xl tracking-tight text-foreground leading-[1.18]">
-              Deterministic momentum.<br />
+            <h1 className="font-bold text-3xl xl:text-4xl text-foreground leading-[1.15] text-balance break-words min-w-0">
+              Deterministic momentum.{" "}
               <span className="text-muted-foreground font-medium">Zero noise.</span>
             </h1>
-            <p className="text-sm text-muted-foreground leading-relaxed max-w-md">
-              A personal execution system built on mathematical velocity, an elastic ±10% buffer cone, and strict daily constraints.
+            <p className="text-sm text-muted-foreground leading-relaxed max-w-md text-pretty">
+              One daily focus, up to five habits, and a built-in ±10% safety buffer when
+              schedules shift.
             </p>
           </div>
 
-          {/* 3 Architectural Pillars */}
-          <div className="space-y-3 pt-1">
-            <div className="milled-slab p-3.5 rounded-xl border border-border/70 bg-card shadow-xs flex items-start gap-3">
-              <div className="size-8 rounded-lg bg-muted flex items-center justify-center shrink-0 mt-0.5 text-foreground">
-                <Target className="size-4" />
-              </div>
-              <div>
-                <h2 className="font-semibold text-xs text-foreground">1 Primary Focus + up to 5 Routines</h2>
-                <p className="text-xs text-muted-foreground mt-0.5 leading-snug">
-                  Strict daily constraint eliminates backlog guilt. Execute in under 90 seconds.
-                </p>
-              </div>
-            </div>
+          <TrajectoryPreview />
 
-            <div className="milled-slab p-3.5 rounded-xl border border-border/70 bg-card shadow-xs flex items-start gap-3">
-              <div className="size-8 rounded-lg bg-muted flex items-center justify-center shrink-0 mt-0.5 text-foreground">
-                <ShieldCheck className="size-4" />
-              </div>
-              <div>
-                <h2 className="font-semibold text-xs text-foreground">±10% Mathematical Safety Buffer</h2>
-                <p className="text-xs text-muted-foreground mt-0.5 leading-snug">
-                  Life interrupts. Sickness or travel are absorbed without breaking your 90-day vector.
-                </p>
-              </div>
-            </div>
-
-            <div className="milled-slab p-3.5 rounded-xl border border-border/70 bg-card shadow-xs flex items-start gap-3">
-              <div className="size-8 rounded-lg bg-muted flex items-center justify-center shrink-0 mt-0.5 text-foreground">
-                <Layers className="size-4" />
-              </div>
-              <div>
-                <h2 className="font-semibold text-xs text-foreground">Local-First Privacy</h2>
-                <p className="text-xs text-muted-foreground mt-0.5 leading-snug">
-                  Zero third-party trackers or telemetry brokers. You maintain full ownership of your data.
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <div className="pt-1 flex flex-wrap gap-2">
-            <span className="px-3 py-1 rounded-full border border-border bg-card text-xs text-muted-foreground shadow-2xs font-medium">
-              Local-first encrypted
-            </span>
-            <span className="px-3 py-1 rounded-full border border-border bg-card text-xs text-muted-foreground shadow-2xs font-medium">
-              ±10% flexible buffer
-            </span>
-            <span className="px-3 py-1 rounded-full border border-border bg-card text-xs text-muted-foreground shadow-2xs font-medium">
-              Zero trackers
-            </span>
+          <div className="flex flex-wrap gap-2">
+            {VALUE_PILLARS.map((item) => (
+              <span
+                key={item.title}
+                className="px-3.5 py-1.5 rounded-full border border-border bg-card text-xs text-muted-foreground shadow-2xs font-medium"
+              >
+                {item.title}
+              </span>
+            ))}
           </div>
         </div>
 
-        {/* ── RIGHT PANE: GET STARTED OR AUTHENTICATION TERMINAL ── */}
+        {/* ── RIGHT PANE: WELCOME ENTRY OR AUTHENTICATION TERMINAL ── */}
         <motion.div
-          initial={{ opacity: 0, y: 12 }}
+          initial={prefersReduced ? false : { opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-          className="w-full max-w-xl sm:max-w-md lg:max-w-none lg:col-span-6 relative z-10 mx-auto min-w-0"
+          transition={prefersReduced ? { duration: 0.01 } : { duration: 0.25, ease: "easeOut" }}
+          className="w-full max-w-md lg:max-w-none lg:col-span-6 relative z-10 mx-auto min-w-0"
         >
-          {/* Top Control Bar: Mode back navigation + Palette switcher */}
-          <div className="flex items-center justify-between mb-2 sm:mb-3 px-1">
-            {mode !== 'welcome' ? (
-              <button
-                type="button"
-                onClick={() => {
-                  playClick();
-                  setMode('welcome');
-                }}
-                className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors cursor-pointer active:scale-[0.98] motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground rounded"
-              >
-                <ArrowLeft className="w-3.5 h-3.5" />
-                <span>Get Started</span>
-              </button>
-            ) : !isCapacitorNative() ? (
-              <button
-                onClick={() => navigate('/')}
-                className="lg:hidden flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors cursor-pointer active:scale-[0.98] motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground rounded"
-              >
-                <ArrowLeft className="w-3.5 h-3.5" />
-                <span>Overview</span>
-              </button>
-            ) : (
-              <div />
-            )}
+          {/* Top Control Bar */}
+          <div className="flex items-center justify-between mb-3.5 px-0.5 min-h-[44px]">
+            {showBackButton ? (
+              mode !== "welcome" ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    playClick();
+                    switchMode(mode === "reset" ? "signin" : "welcome");
+                  }}
+                  className="-ml-2 min-h-[44px] px-3 rounded-xl text-muted-foreground hover:text-foreground"
+                >
+                  <ArrowLeft className="size-4" aria-hidden="true" />
+                  <span>{mode === "reset" ? "Back to Log In" : "Back"}</span>
+                </Button>
+              ) : (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => navigate("/")}
+                  className="lg:hidden -ml-2 min-h-[44px] px-3 rounded-xl text-muted-foreground hover:text-foreground"
+                >
+                  <ArrowLeft className="size-4" aria-hidden="true" />
+                  <span>Back to Overview</span>
+                </Button>
+              )
+            ) : null}
 
-            {/* Color Palette Controls */}
-            <div className="flex items-center gap-0.5 p-0.5 rounded-lg bg-card/90 dark:bg-card/85 border border-border dark:border-white/10 backdrop-blur-md shadow-xs ml-auto">
-              <button
-                type="button"
-                onClick={() => setThemeMode('light')}
-                className={cn(
-                  'p-1.5 rounded text-xs transition-colors cursor-pointer active:scale-[0.98] motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground',
-                  themeMode === 'light' ? 'bg-foreground text-background shadow-xs' : 'text-muted-foreground hover:text-foreground'
-                )}
-                title="Light Palette"
-                aria-label="Light palette"
-              >
-                <Sun className="w-3.5 h-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setThemeMode('dark')}
-                className={cn(
-                  'p-1.5 rounded text-xs transition-colors cursor-pointer active:scale-[0.98] motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground',
-                  themeMode === 'dark' ? 'bg-foreground text-background shadow-xs' : 'text-muted-foreground hover:text-foreground'
-                )}
-                title="Dark Palette"
-                aria-label="Dark palette"
-              >
-                <Moon className="w-3.5 h-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setThemeMode('system')}
-                className={cn(
-                  'p-1.5 rounded text-xs transition-colors cursor-pointer active:scale-[0.98] motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground',
-                  themeMode === 'system' ? 'bg-foreground text-background shadow-xs' : 'text-muted-foreground hover:text-foreground'
-                )}
-                title="Auto Palette"
-                aria-label="Auto palette"
-              >
-                <Monitor className="w-3.5 h-3.5" />
-              </button>
+            {/* Unified Spring-Sliding Theme Switcher */}
+            <div
+              role="group"
+              aria-label="Color theme"
+              className="inline-flex items-center gap-0.5 p-1 rounded-2xl bg-card/90 dark:bg-card/85 border border-border backdrop-blur-md shadow-xs ml-auto"
+            >
+              {(
+                [
+                  { id: "light", label: "Light palette", icon: Sun },
+                  { id: "dark", label: "Dark palette", icon: Moon },
+                  { id: "system", label: "Auto palette", icon: Monitor },
+                ] as const
+              ).map(({ id, label, icon: Icon }) => {
+                const active = themeMode === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => setThemeMode(id)}
+                    aria-label={label}
+                    aria-pressed={active}
+                    title={label}
+                    className={cn(
+                      "relative min-h-[36px] min-w-[38px] flex items-center justify-center rounded-xl text-xs transition-colors cursor-pointer active:scale-[0.97] disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35",
+                      active
+                        ? "text-background"
+                        : "text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    {active && (
+                      <motion.div
+                        layoutId="auth-theme-pill"
+                        className="absolute inset-0 rounded-xl bg-foreground shadow-xs"
+                        transition={prefersReduced ? { duration: 0.01 } : TIS_SPRINGS.snap}
+                      />
+                    )}
+                    <Icon className="size-3.5 relative z-10" aria-hidden="true" />
+                  </button>
+                );
+              })}
             </div>
           </div>
 
-          {/* Main Card Surface - Prominent neoskeuomorphic milled card */}
-          <div className="w-full milled-slab rounded-2xl sm:rounded-3xl border border-border/80 bg-card shadow-[var(--shadow-card)] overflow-hidden">
-            {mode === 'welcome' ? (
-              /* ── 1. THE GET STARTED SCREEN (Initial mobile / unauthenticated entry) ── */
-              <div className="p-5 sm:p-7 space-y-5">
-                <div className="flex flex-col items-center text-center space-y-2">
-                  <div className="p-2.5 rounded-2xl bg-muted/60 border border-border shadow-xs">
-                    <SystemLogo size={38} />
+          {/* Main Card Surface — Neoskeuomorphic Milled Card */}
+          <div className="w-full milled-slab rounded-[28px] border border-border/80 bg-card shadow-[var(--shadow-card)] overflow-hidden">
+            {mode === "welcome" ? (
+              /* ── 1. WELCOME ENTRY ── */
+              <div className="p-6 sm:p-8 space-y-6">
+                <div className="flex flex-col items-center text-center space-y-2.5">
+                  <div className="lg:hidden flex flex-col items-center space-y-1.5">
+                    <div className="p-2.5 rounded-2xl bg-muted/60 border border-border shadow-xs">
+                      <SystemLogo size={38} />
+                    </div>
+                    <span className="font-bold text-base text-foreground block">Kinetic</span>
                   </div>
-                  <div>
-                    <span className="font-bold text-base tracking-tight text-foreground block">Kinetic</span>
-                    <span className="text-xs text-muted-foreground font-medium">Personal Trajectory Engine</span>
-                  </div>
-                  <h2 className="font-extrabold text-xl sm:text-2xl text-foreground tracking-tight pt-1 leading-snug">
-                    Deterministic momentum.<br />
+
+                  <h2 className="font-extrabold text-xl sm:text-2xl text-foreground leading-snug text-balance">
+                    Deterministic momentum.{" "}
                     <span className="text-muted-foreground font-normal">Zero noise.</span>
                   </h2>
-                  <p className="text-xs text-muted-foreground leading-relaxed max-w-xs mx-auto text-pretty">
-                    A personal execution system built on mathematical velocity, an elastic ±10% buffer cone, and strict daily constraints.
+                  <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed max-w-xs mx-auto text-pretty">
+                    One focus, up to five daily routines, and a ±10% buffer so off-days never erase
+                    your progress.
                   </p>
                 </div>
 
-                {/* 3 Value Pillars */}
-                <div className="space-y-2.5 pt-1">
-                  <div className="flex items-start gap-3 py-1">
-                    <div className="size-8 rounded-lg bg-muted/80 flex items-center justify-center shrink-0 mt-0.5 text-foreground">
-                      <Target className="size-4 text-emerald-500" />
+                {/* 3 Value Pillars with Emerald Kinetic Accents */}
+                <div className="divide-y divide-border/50 border-y border-border/50">
+                  {VALUE_PILLARS.map(({ icon: Icon, title, detail }) => (
+                    <div key={title} className="flex items-center gap-3.5 py-3">
+                      <div className="size-9 rounded-xl bg-kinetic/12 flex items-center justify-center shrink-0">
+                        <Icon className="size-4 text-kinetic" aria-hidden="true" />
+                      </div>
+                      <div className="min-w-0">
+                        <h3 className="font-semibold text-xs sm:text-sm text-foreground leading-tight">
+                          {title}
+                        </h3>
+                        <p className="text-xs text-muted-foreground mt-0.5 leading-snug text-pretty">
+                          {detail}
+                        </p>
+                      </div>
                     </div>
-                    <div className="min-w-0">
-                      <h3 className="font-semibold text-xs text-foreground">1 Primary Focus + up to 5 Routines</h3>
-                      <p className="text-xs text-muted-foreground mt-0.5 leading-snug">
-                        Strict daily discipline eliminates backlog guilt. Execute in under 90 seconds.
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-start gap-3 py-1 border-t border-border/40">
-                    <div className="size-8 rounded-lg bg-muted/80 flex items-center justify-center shrink-0 mt-0.5 text-foreground">
-                      <ShieldCheck className="size-4 text-emerald-500" />
-                    </div>
-                    <div className="min-w-0">
-                      <h3 className="font-semibold text-xs text-foreground">±10% Safety Buffer</h3>
-                      <p className="text-xs text-muted-foreground mt-0.5 leading-snug">
-                        9 flexible buffer days over 90 days absorb disruptions without resetting.
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-start gap-3 py-1 border-t border-border/40">
-                    <div className="size-8 rounded-lg bg-muted/80 flex items-center justify-center shrink-0 mt-0.5 text-foreground">
-                      <Layers className="size-4 text-emerald-500" />
-                    </div>
-                    <div className="min-w-0">
-                      <h3 className="font-semibold text-xs text-foreground">Local-First & Private</h3>
-                      <p className="text-xs text-muted-foreground mt-0.5 leading-snug">
-                        Encrypted on your device. Zero third-party trackers or telemetry brokers.
-                      </p>
-                    </div>
-                  </div>
+                  ))}
                 </div>
 
-                {/* Primary Get Started Button */}
-                <div className="space-y-3 pt-2">
+                <div className="space-y-2.5 pt-1">
                   <Button
                     type="button"
                     size="lg"
                     onClick={() => {
                       playClick();
-                      navigate('/onboarding');
+                      navigate("/onboarding");
                     }}
-                    className="w-full h-12 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 font-semibold text-sm tracking-wide shadow-xs active:scale-[0.98] motion-reduce:transform-none transition-colors flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground"
+                    className="w-full min-h-[50px] rounded-2xl text-sm font-semibold"
                   >
-                    <span>Get Started</span>
+                    Get Started
                   </Button>
 
-                  <div className="text-center pt-0.5">
-                    <p className="text-xs text-muted-foreground">
-                      Already have an account?{' '}
-                      <button
-                        type="button"
-                        onClick={() => {
-                          playClick();
-                          setMode('signin');
-                        }}
-                        className="text-foreground font-semibold hover:underline cursor-pointer active:scale-[0.98] motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground rounded ml-1"
-                      >
-                        Log In
-                      </button>
-                    </p>
-                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="lg"
+                    onClick={() => {
+                      playClick();
+                      switchMode("signin");
+                    }}
+                    className="w-full min-h-[50px] rounded-2xl text-sm font-medium"
+                  >
+                    Log in to existing account
+                  </Button>
                 </div>
               </div>
             ) : (
-              /* ── 2. CREDENTIAL AUTHENTICATION TERMINAL (Sign In, Sign Up, Reset) ── */
+              /* ── 2. CREDENTIAL AUTHENTICATION TERMINAL ── */
               <>
-                <div className="px-5 py-4 sm:py-5 text-center bg-muted/40 dark:bg-muted/20 border-b border-border/80 dark:border-white/10">
-                  <motion.div
-                    initial={{ scale: 0 }}
-                    animate={{ scale: 1 }}
-                    transition={{ ...TIS_SPRINGS.settle, delay: 0.05 }}
-                    className="flex flex-col items-center justify-center mb-2 lg:hidden"
-                  >
-                    <div className="p-1.5 rounded-xl bg-muted/70 border border-border/80 dark:border-white/10 shadow-xs mb-1.5">
-                      <SystemLogo size={32} />
+                <div className="px-6 py-5 text-center bg-muted/40 dark:bg-muted/20 border-b border-border/80 space-y-1.5">
+                  <div className="flex flex-col items-center justify-center mb-1.5 lg:hidden">
+                    <div className="p-2 rounded-2xl bg-muted/70 border border-border/80 shadow-xs mb-1.5">
+                      <SystemLogo size={30} />
                     </div>
-                    <span className="font-bold text-sm tracking-tight text-foreground block">Kinetic</span>
-                    <span className="text-[11px] text-muted-foreground font-medium">Personal Trajectory Engine</span>
-                  </motion.div>
-                  <h2 className="font-bold text-lg sm:text-xl text-foreground tracking-tight">
-                    {mode === 'signin' ? 'Welcome Back' : mode === 'signup' ? 'Create Account' : 'Reset Password'}
+                    <span className="font-bold text-sm text-foreground block">Kinetic</span>
+                  </div>
+
+                  <h2 className="font-bold text-lg sm:text-xl text-foreground text-balance">
+                    {mode === "signin"
+                      ? "Welcome Back"
+                      : mode === "signup"
+                        ? pendingInfo.hasPlan
+                          ? "Save your 90-day plan"
+                          : "Create Account"
+                        : "Reset Password"}
                   </h2>
-                  <p className="text-xs text-muted-foreground mt-0.5">
-                    {mode === 'signin'
-                      ? 'Sign in to continue your personal progress.'
-                      : mode === 'signup'
-                      ? 'Save your calibrated trajectory to your cockpit.'
-                      : 'Enter your email for password reset instructions.'}
+                  <p className="text-xs text-muted-foreground text-pretty">
+                    {mode === "signin"
+                      ? "Sign in to continue your personal progress."
+                      : mode === "signup"
+                        ? "Sync your focus and daily routines securely."
+                        : "Enter your email for password reset instructions."}
                   </p>
+
+                  {mode === "signup" && pendingInfo.hasPlan && (
+                    <div
+                      role="status"
+                      className="inline-flex items-center gap-1.5 rounded-full bg-kinetic/12 px-3 py-1 text-xs font-medium text-kinetic-ink"
+                    >
+                      <CheckCircle2 className="size-3.5 shrink-0" aria-hidden="true" />
+                      <span>Plan calibrated, save to begin</span>
+                    </div>
+                  )}
                 </div>
 
-                {/* Mode toggle */}
-                <AnimatePresence>
-                  {mode !== 'reset' && (
-                    <div className="px-4 py-2 border-b border-border/80 bg-muted/20">
-                      <div className="flex p-1 rounded-xl bg-muted/60 border border-border/80">
-                        {(['signin', 'signup'] as const).map((m) => (
+                {/* Unified Segmented Mode Switcher */}
+                {mode !== "reset" && (
+                  <div className="px-5 py-2.5 border-b border-border/80 bg-muted/20">
+                    <div
+                      role="tablist"
+                      aria-label="Authentication mode"
+                      className="flex p-1 gap-1 rounded-2xl bg-muted/60 border border-border/80"
+                    >
+                      {(["signin", "signup"] as const).map((m) => {
+                        const active = mode === m;
+                        return (
                           <button
                             key={m}
                             type="button"
+                            role="tab"
+                            aria-selected={active}
                             onClick={() => {
                               playClick();
-                              setMode(m);
+                              switchMode(m);
                             }}
-                            className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-medium transition-colors relative cursor-pointer active:scale-[0.98] motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground ${
-                              mode === m ? 'text-foreground font-semibold' : 'text-muted-foreground hover:text-foreground'
-                            }`}
+                            className={cn(
+                              "flex-1 min-h-[42px] px-3 rounded-xl text-xs font-medium transition-colors relative cursor-pointer active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35",
+                              active
+                                ? "text-foreground font-semibold"
+                                : "text-muted-foreground hover:text-foreground",
+                            )}
                           >
-                            {mode === m && (
+                            {active && (
                               <motion.div
                                 layoutId="auth-tab"
-                                className="absolute inset-0 rounded-lg bg-card shadow-xs"
-                                transition={{ type: 'spring', stiffness: 350, damping: 30 }}
+                                className="absolute inset-0 rounded-xl bg-card shadow-xs"
+                                transition={
+                                  prefersReduced ? { duration: 0.01 } : TIS_SPRINGS.snap
+                                }
                               />
                             )}
-                            <span className="relative z-10">{m === 'signin' ? 'Log In' : 'Create Account'}</span>
+                            <span className="relative z-10">
+                              {m === "signin" ? "Log In" : "Create Account"}
+                            </span>
                           </button>
-                        ))}
-                      </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                <form onSubmit={handleSubmit} noValidate className="p-6 space-y-4">
+                  {/* Bot honeypot field — kept invisible and out of keyboard order */}
+                  <div className="sr-only" aria-hidden="true">
+                    <label htmlFor="auth-company-website">Website</label>
+                    <input
+                      id="auth-company-website"
+                      name="website"
+                      type="text"
+                      tabIndex={-1}
+                      autoComplete="off"
+                      value={honeypot}
+                      onChange={(e) => setHoneypot(e.target.value)}
+                    />
+                  </div>
+                  {/* Inline Auth / Network Error Banner */}
+                  {formError && (
+                    <div
+                      role="alert"
+                      className="flex items-start gap-2.5 rounded-2xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-xs text-destructive"
+                    >
+                      <AlertCircle className="size-4 shrink-0 mt-0.5" aria-hidden="true" />
+                      <span className="leading-snug text-pretty">{formError}</span>
                     </div>
                   )}
-                </AnimatePresence>
 
-                <form onSubmit={handleSubmit} className="p-5 sm:p-6 space-y-3.5">
-                  {/* Social OAuth Providers (Google & Apple) */}
-                  {mode !== 'reset' && (
-                    <div className="space-y-3.5">
-                      <div className="grid grid-cols-2 gap-2.5">
+                  {/* Google OAuth */}
+                  {mode !== "reset" && (
+                    <div className="space-y-3">
+                      <div>
                         <Button
                           type="button"
                           variant="outline"
-                          disabled={googleLoading}
-                          className="rounded-xl border border-border/80 bg-card hover:bg-muted/60 text-foreground text-xs sm:text-sm h-11 active:scale-[0.98] motion-reduce:transform-none shadow-xs cursor-pointer font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground disabled:opacity-40 disabled:cursor-not-allowed"
+                          loading={googleLoading}
+                          disabled={loading || googleLoading}
+                          className="w-full min-h-[48px] rounded-2xl border-border/80 bg-card hover:bg-muted/60 text-foreground"
                           onClick={async () => {
                             playClick();
+                            setFormError(null);
                             setGoogleLoading(true);
-                            const result = await signInWithSocial('google', () => setGoogleLoading(false));
+                            const result = await signInWithSocial("google", () =>
+                              setGoogleLoading(false),
+                            );
+                            if (result.cancelled) {
+                              setGoogleLoading(false);
+                              return;
+                            }
                             if (!result.success) {
                               playError();
-                              toast({
-                                title: 'Google sign-in failed',
-                                description: result.error?.message,
-                                variant: 'destructive',
-                              });
+                              setFormError(formatAuthError(result.error));
                               setGoogleLoading(false);
                             }
                           }}
                         >
-                          {googleLoading ? (
-                            <Loader2 className="w-4 h-4 motion-safe:animate-spin" />
-                          ) : (
-                            <svg className="w-4 h-4 mr-2" viewBox="0 0 24 24" aria-hidden="true">
+                          {!googleLoading && (
+                            <svg className="size-4 mr-1" viewBox="0 0 24 24" aria-hidden="true">
                               <path
                                 d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z"
                                 fill="#4285F4"
@@ -594,65 +712,56 @@ const Auth = () => {
                               />
                             </svg>
                           )}
-                          Google
+                          <span>Continue with Google</span>
                         </Button>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          disabled={appleLoading}
-                          className="rounded-xl border border-border/80 bg-card hover:bg-muted/60 text-foreground text-xs sm:text-sm h-11 active:scale-[0.98] motion-reduce:transform-none shadow-xs cursor-pointer font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground disabled:opacity-40 disabled:cursor-not-allowed"
-                          onClick={async () => {
-                            playClick();
-                            setAppleLoading(true);
-                            const result = await signInWithSocial('apple', () => setAppleLoading(false));
-                            if (!result.success) {
-                              playError();
-                              toast({
-                                title: 'Apple sign-in failed',
-                                description: result.error?.message,
-                                variant: 'destructive',
-                              });
-                              setAppleLoading(false);
-                            }
-                          }}
-                        >
-                          {appleLoading ? (
-                            <Loader2 className="w-4 h-4 motion-safe:animate-spin" />
-                          ) : (
-                            <svg className="w-4 h-4 mr-2" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                              <path d="M17.05 20.28c-.98.95-2.05.88-3.08.4-1.09-.5-2.08-.48-3.24 0-1.44.62-2.2.44-3.06-.4C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.54 4.09zM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25z" />
-                            </svg>
-                          )}
-                          Apple
-                        </Button>
+                        <p className="mt-2.5 text-[11px] text-muted-foreground text-center leading-snug text-pretty">
+                          By continuing with Google, you confirm you are 18+ and accept the{" "}
+                          <Link
+                            to="/terms"
+                            className="text-foreground underline underline-offset-2"
+                          >
+                            Terms
+                          </Link>{" "}
+                          and{" "}
+                          <Link
+                            to="/privacy"
+                            className="text-foreground underline underline-offset-2"
+                          >
+                            Privacy Policy
+                          </Link>
+                          .
+                        </p>
                       </div>
 
-                      <div className="relative my-2">
-                        <div className="absolute inset-0 flex items-center">
-                          <span className="w-full border-t border-border" />
-                        </div>
-                        <div className="relative flex justify-center">
-                          <span className="bg-background dark:bg-muted/60 px-2.5 text-xs text-muted-foreground font-medium rounded">or with email</span>
-                        </div>
+                      <div className="flex items-center gap-3 py-1">
+                        <span className="h-px flex-1 bg-border" aria-hidden="true" />
+                        <span className="text-xs text-muted-foreground font-medium">
+                          or with email
+                        </span>
+                        <span className="h-px flex-1 bg-border" aria-hidden="true" />
                       </div>
                     </div>
                   )}
 
-                  {/* Username field on signup */}
-                  <AnimatePresence mode="wait">
-                    {mode === 'signup' && (
+                  {/* Name Field (Sign Up) */}
+                  <AnimatePresence initial={false}>
+                    {mode === "signup" && (
                       <motion.div
                         key="username"
-                        initial={{ opacity: 0, height: 0 }}
-                        animate={{ opacity: 1, height: 'auto' }}
-                        exit={{ opacity: 0, height: 0 }}
+                        initial={prefersReduced ? false : { opacity: 0, y: -4 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={prefersReduced ? undefined : { opacity: 0, y: -4 }}
+                        transition={prefersReduced ? { duration: 0.01 } : { duration: 0.16 }}
                         className="space-y-1.5"
                       >
                         <Label htmlFor="username" className="text-xs font-medium text-foreground">
                           Your Name
                         </Label>
                         <div className="relative">
-                          <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                          <User
+                            className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none"
+                            aria-hidden="true"
+                          />
                           <Input
                             id="username"
                             name="username"
@@ -660,22 +769,42 @@ const Auth = () => {
                             autoComplete="name"
                             spellCheck={false}
                             value={username}
-                            onChange={(e) => setUsername(e.target.value)}
+                            aria-invalid={Boolean(fieldErrors.username)}
+                            aria-describedby={fieldErrors.username ? "username-error" : undefined}
+                            onChange={(e) => {
+                              setUsername(e.target.value);
+                              if (fieldErrors.username) {
+                                setFieldErrors((prev) => ({ ...prev, username: undefined }));
+                              }
+                            }}
                             placeholder="Enter your name"
-                            className="pl-10 bg-background/90 dark:bg-muted/30 border border-input focus:border-foreground/50 focus-visible:ring-1 focus-visible:ring-foreground/20 rounded-xl text-foreground placeholder:text-muted-foreground h-11 text-xs sm:text-sm shadow-2xs"
                             maxLength={20}
+                            className={cn(
+                              INPUT_CLASS,
+                              fieldErrors.username &&
+                                "border-destructive focus-visible:border-destructive focus-visible:ring-destructive/30",
+                            )}
                           />
                         </div>
+                        {fieldErrors.username && (
+                          <p id="username-error" role="alert" className="text-xs text-destructive">
+                            {fieldErrors.username}
+                          </p>
+                        )}
                       </motion.div>
                     )}
                   </AnimatePresence>
 
+                  {/* Email Field */}
                   <div className="space-y-1.5">
                     <Label htmlFor="email" className="text-xs font-medium text-foreground">
                       Email
                     </Label>
                     <div className="relative">
-                      <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                      <Mail
+                        className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none"
+                        aria-hidden="true"
+                      />
                       <Input
                         id="email"
                         name="email"
@@ -684,108 +813,209 @@ const Auth = () => {
                         spellCheck={false}
                         inputMode="email"
                         value={email}
-                        onChange={(e) => setEmail(e.target.value)}
+                        aria-invalid={Boolean(fieldErrors.email)}
+                        aria-describedby={fieldErrors.email ? "email-error" : undefined}
+                        onChange={(e) => {
+                          setEmail(e.target.value);
+                          if (fieldErrors.email) {
+                            setFieldErrors((prev) => ({ ...prev, email: undefined }));
+                          }
+                        }}
                         placeholder="you@example.com"
-                        className="pl-10 bg-background/90 dark:bg-muted/30 border border-input focus:border-foreground/50 focus-visible:ring-1 focus-visible:ring-foreground/20 rounded-xl text-foreground placeholder:text-muted-foreground h-11 text-xs sm:text-sm shadow-2xs"
+                        className={cn(
+                          INPUT_CLASS,
+                          fieldErrors.email &&
+                            "border-destructive focus-visible:border-destructive focus-visible:ring-destructive/30",
+                        )}
                       />
                     </div>
+                    {fieldErrors.email && (
+                      <p id="email-error" role="alert" className="text-xs text-destructive">
+                        {fieldErrors.email}
+                      </p>
+                    )}
                   </div>
 
-                  {mode !== 'reset' && (
+                  {/* Password Field */}
+                  {mode !== "reset" && (
                     <div className="space-y-1.5">
-                      <div className="flex items-center justify-between">
+                      <div className="flex items-center justify-between gap-2">
                         <Label htmlFor="password" className="text-xs font-medium text-foreground">
                           Password
                         </Label>
-                        {mode === 'signup' && (
-                          <button
+                        {mode === "signup" && (
+                          <Button
                             type="button"
+                            variant="ghost"
+                            size="sm"
                             onClick={handleGeneratePassword}
-                            className="inline-flex items-center gap-1 text-[11px] font-medium text-primary hover:underline cursor-pointer active:scale-[0.98] motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground rounded transition-colors"
-                            title="Generate a cryptographically secure random password"
+                            title="Generate a strong random password"
+                            className="h-auto min-h-[36px] px-2.5 py-1 -mr-2 rounded-xl text-xs text-cobalt-ink hover:bg-cobalt/10"
                           >
-                            <KeyRound className="w-3 h-3" />
+                            <KeyRound className="size-3.5" aria-hidden="true" />
                             <span>Generate password</span>
-                          </button>
+                          </Button>
                         )}
-                        {mode === 'signin' && (
-                          <button
+                        {mode === "signin" && (
+                          <Button
                             type="button"
+                            variant="ghost"
+                            size="sm"
                             onClick={() => {
                               playClick();
-                              setMode('reset');
+                              switchMode("reset");
                             }}
-                            className="text-xs text-muted-foreground hover:text-foreground transition-colors underline-offset-4 hover:underline cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground rounded"
+                            className="h-auto min-h-[36px] px-2.5 py-1 -mr-2 rounded-xl text-xs text-cobalt-ink hover:bg-cobalt/10"
                           >
                             Forgot password?
-                          </button>
+                          </Button>
                         )}
                       </div>
                       <div className="relative">
-                        <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                        <Lock
+                          className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none"
+                          aria-hidden="true"
+                        />
                         <Input
                           id="password"
                           name="password"
-                          type={showPassword ? 'text' : 'password'}
-                          autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
+                          type={showPassword ? "text" : "password"}
+                          autoComplete={mode === "signup" ? "new-password" : "current-password"}
                           value={password}
-                          onChange={(e) => setPassword(e.target.value)}
+                          aria-invalid={Boolean(fieldErrors.password)}
+                          aria-describedby={fieldErrors.password ? "password-error" : undefined}
+                          onChange={(e) => {
+                            setPassword(e.target.value);
+                            if (fieldErrors.password) {
+                              setFieldErrors((prev) => ({ ...prev, password: undefined }));
+                            }
+                          }}
                           placeholder="••••••••"
-                          className="pl-10 pr-10 bg-background/90 dark:bg-muted/30 border border-input focus:border-foreground/50 focus-visible:ring-1 focus-visible:ring-foreground/20 rounded-xl text-foreground placeholder:text-muted-foreground h-11 text-xs sm:text-sm shadow-2xs"
+                          className={cn(
+                            INPUT_CLASS,
+                            "pr-12",
+                            fieldErrors.password &&
+                              "border-destructive focus-visible:border-destructive focus-visible:ring-destructive/30",
+                          )}
                         />
                         <button
                           type="button"
                           onClick={() => setShowPassword(!showPassword)}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors p-1 cursor-pointer rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                          aria-label={showPassword ? 'Hide password' : 'Show password'}
+                          aria-label={showPassword ? "Hide password" : "Show password"}
+                          className="absolute right-1 top-1/2 -translate-y-1/2 size-10 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors cursor-pointer rounded-xl active:scale-[0.97] disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35"
                         >
-                          {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                          {showPassword ? (
+                            <EyeOff className="size-4" aria-hidden="true" />
+                          ) : (
+                            <Eye className="size-4" aria-hidden="true" />
+                          )}
                         </button>
                       </div>
+                      {fieldErrors.password && (
+                        <p id="password-error" role="alert" className="text-xs text-destructive">
+                          {fieldErrors.password}
+                        </p>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Legal Consent Checkbox (Sign Up) */}
+                  {mode === "signup" && (
+                    <div className="space-y-1 pt-0.5">
+                      <div className="flex items-start gap-2.5">
+                        <Checkbox
+                          id="signup-legal-consent"
+                          checked={acceptedLegal}
+                          onCheckedChange={(checked) => {
+                            const next = checked === true;
+                            setAcceptedLegal(next);
+                            if (next && fieldErrors.legal) {
+                              setFieldErrors((prev) => ({ ...prev, legal: undefined }));
+                            }
+                          }}
+                          className="mt-0.5 size-4.5 shrink-0 rounded-md"
+                        />
+                        <Label
+                          htmlFor="signup-legal-consent"
+                          className="text-xs text-muted-foreground leading-snug font-normal cursor-pointer select-none"
+                        >
+                          I confirm I am at least <strong>18 years old</strong> and agree to the{" "}
+                          <Link
+                            to="/terms"
+                            className="text-foreground underline underline-offset-2 font-medium"
+                          >
+                            Terms
+                          </Link>{" "}
+                          and{" "}
+                          <Link
+                            to="/privacy"
+                            className="text-foreground underline underline-offset-2 font-medium"
+                          >
+                            Privacy Policy
+                          </Link>
+                          .
+                        </Label>
+                      </div>
+                      {fieldErrors.legal && (
+                        <p role="alert" className="text-xs text-destructive pl-7">
+                          {fieldErrors.legal}
+                        </p>
+                      )}
                     </div>
                   )}
 
                   <Button
                     type="submit"
-                    disabled={loading}
-                    className="w-full font-semibold text-xs sm:text-sm h-11 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 shadow-xs active:scale-[0.98] motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer mt-1"
-                    size="default"
+                    size="lg"
+                    loading={loading}
+                    disabled={loading || googleLoading || cooldownSeconds > 0 || (mode === "signup" && !acceptedLegal)}
+                    className="w-full min-h-[50px] rounded-2xl text-sm font-semibold"
                   >
-                    {loading && <Loader2 className="w-4 h-4 motion-safe:animate-spin mr-2" />}
                     {loading
-                      ? mode === 'signin'
-                        ? 'Logging in…'
-                        : mode === 'reset'
-                        ? 'Sending link…'
-                        : 'Creating account…'
-                      : mode === 'signin'
-                      ? 'Log In'
-                      : mode === 'reset'
-                      ? 'Send Reset Link'
-                      : 'Create Account'}
+                      ? mode === "signin"
+                        ? "Logging in…"
+                        : mode === "reset"
+                          ? "Sending link…"
+                          : "Creating account…"
+                      : cooldownSeconds > 0
+                        ? `Try again in ${cooldownSeconds}s`
+                        : mode === "signin"
+                          ? "Log In"
+                          : mode === "reset"
+                            ? "Send Reset Link"
+                            : "Create Account"}
                   </Button>
-
-                  {mode === 'reset' && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        playClick();
-                        setMode('signin');
-                      }}
-                      className="text-xs text-muted-foreground hover:text-foreground w-full text-center transition-colors flex items-center justify-center gap-1.5 pt-1 cursor-pointer active:scale-[0.98] motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground rounded"
-                    >
-                      <ArrowLeft className="w-3.5 h-3.5" />
-                      Back to Log In
-                    </button>
-                  )}
                 </form>
               </>
             )}
           </div>
 
-          <p className="text-center text-xs text-muted-foreground mt-3 tracking-wide">
-            A quiet operating system for deliberate growth.
-          </p>
+          <div className="text-center text-xs text-muted-foreground mt-5 space-y-1.5">
+            <p className="text-pretty">A quiet operating system for deliberate growth.</p>
+            <nav
+              aria-label="Legal links"
+              className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px]"
+            >
+              <Link to="/privacy" className="hover:text-foreground underline underline-offset-2">
+                Privacy
+              </Link>
+              <span aria-hidden="true">·</span>
+              <Link to="/terms" className="hover:text-foreground underline underline-offset-2">
+                Terms
+              </Link>
+              <span aria-hidden="true">·</span>
+              <Link to="/cookies" className="hover:text-foreground underline underline-offset-2">
+                Cookies
+              </Link>
+              <span aria-hidden="true">·</span>
+              <Link
+                to="/account-deletion"
+                className="hover:text-foreground underline underline-offset-2"
+              >
+                Delete Account Info
+              </Link>
+            </nav>
+          </div>
         </motion.div>
       </div>
     </div>

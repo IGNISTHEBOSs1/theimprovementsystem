@@ -1,17 +1,18 @@
+import React from "react";
 import { Atom } from "loading-dev";
 
-export function AtomDemo() {
-  return <Atom size={48} />;
+export function AtomDemo({ size = 48 }: { size?: number; className?: string }) {
+  return <Atom size={size} />;
 }
 
 export function LoadingScreen({ message }: { message?: string }) {
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col items-center justify-center gap-4 select-none relative z-50">
       <div className="flex items-center justify-center text-foreground">
-        <AtomDemo />
+        <AtomDemo size={48} />
       </div>
       {message && (
-        <p className="text-xs font-medium text-muted-foreground animate-pulse">
+        <p className="text-xs font-mono font-medium text-muted-foreground animate-pulse">
           {message}
         </p>
       )}
@@ -32,7 +33,7 @@ export function CockpitRouteSkeleton() {
       </div>
 
       {/* Primary Card Skeleton */}
-      <div className="rounded-2xl border border-border/60 bg-muted/40 p-6 animate-pulse space-y-4">
+      <div className="rounded-2xl border border-border/70 bg-card/60 p-6 animate-pulse space-y-4 milled-slab">
         <div className="flex items-center justify-between">
           <div className="h-4 w-32 rounded bg-muted/60" />
           <div className="h-4 w-20 rounded bg-muted/60" />
@@ -43,7 +44,7 @@ export function CockpitRouteSkeleton() {
 
       {/* 2-Column Bento Skeleton */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="rounded-2xl border border-border/60 bg-muted/40 p-6 animate-pulse space-y-3">
+        <div className="rounded-2xl border border-border/70 bg-card/60 p-6 animate-pulse space-y-3 milled-slab">
           <div className="flex items-center justify-between">
             <div className="h-3.5 w-24 rounded bg-muted/60" />
             <div className="h-3.5 w-16 rounded bg-muted/60" />
@@ -52,7 +53,7 @@ export function CockpitRouteSkeleton() {
           <div className="h-2 w-full rounded-full bg-muted/60" />
           <div className="h-3 w-40 rounded bg-muted/60" />
         </div>
-        <div className="rounded-2xl border border-border/60 bg-muted/40 p-6 animate-pulse space-y-3">
+        <div className="rounded-2xl border border-border/70 bg-card/60 p-6 animate-pulse space-y-3 milled-slab">
           <div className="flex items-center justify-between">
             <div className="h-3.5 w-24 rounded bg-muted/60" />
             <div className="h-3.5 w-16 rounded bg-muted/60" />

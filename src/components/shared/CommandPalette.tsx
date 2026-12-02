@@ -84,8 +84,8 @@ export function CommandPalette({ open: controlledOpen, onOpenChange: controlledO
           </CommandItem>
           <CommandItem onSelect={() => runCommand(() => navigate("/quests"))}>
             <CheckSquare className="mr-2 size-4 text-muted-foreground" />
-            <span>Quests</span>
-            <CommandShortcut>G Q</CommandShortcut>
+            <span>Tasks</span>
+            <CommandShortcut>G T</CommandShortcut>
           </CommandItem>
           <CommandItem onSelect={() => runCommand(() => navigate("/journey"))}>
             <Compass className="mr-2 size-4 text-muted-foreground" />
@@ -104,7 +104,7 @@ export function CommandPalette({ open: controlledOpen, onOpenChange: controlledO
           </CommandItem>
           <CommandItem onSelect={() => runCommand(() => navigate("/profile/history"))}>
             <History className="mr-2 size-4 text-muted-foreground" />
-            <span>Quest History</span>
+            <span>Task History</span>
             <CommandShortcut>G H</CommandShortcut>
           </CommandItem>
           <CommandItem onSelect={() => runCommand(() => navigate("/profile/settings"))}>
@@ -128,7 +128,7 @@ export function CommandPalette({ open: controlledOpen, onOpenChange: controlledO
             }
           >
             <Plus className="mr-2 size-4 text-primary" />
-            <span>Create New Quest</span>
+            <span>Create New Task</span>
             <CommandShortcut>C</CommandShortcut>
           </CommandItem>
         </CommandGroup>

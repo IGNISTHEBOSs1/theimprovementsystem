@@ -10,7 +10,7 @@
  * Security & Reliability Invariants:
  * 1. notifyAppReady(): Native layer rolls back automatically if bundle crashes on startup.
  * 2. minNativeVersion: Web updates are gated against native APK version compatibility.
- * 3. SHA-256 Checksum: Downloads are cryptographically verified before activation.
+ * 3. Optional SHA-256 checksum field in manifest (not enforced via runtime signature verification).
  * 4. Safe Next-Launch Activation: Updates are staged and applied on next clean launch,
  *    never forcibly interrupting an active user focus session.
  * 5. Offline Resiliency: Boots from last verified working bundle or embedded assets.

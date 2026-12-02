@@ -8,6 +8,7 @@ import { PrimaryActionPanel } from "@/components/dashboard/PrimaryActionPanel";
 import { TodaysCommitment } from "@/components/quests/TodaysCommitment";
 import { QuestCard } from "@/components/quests/QuestCard";
 import { CapacityMeter } from "@/components/quests/CapacityMeter";
+import { EditTaskDialog, type EditTaskUpdates } from "@/components/quests/EditTaskDialog";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -46,6 +47,7 @@ export default function Quests() {
     completedFocusToday,
     completeQuest,
     cancelQuest,
+    updateQuest,
     commitToTodaysQuest,
     pauseSeries,
     reload,
@@ -56,6 +58,7 @@ export default function Quests() {
   const [cancelling, setCancelling] = useState(false);
   const [cancelError, setCancelError] = useState(false);
   const [cancelTargetId, setCancelTargetId] = useState<string | null>(null);
+  const [editingQuest, setEditingQuest] = useState<Quest | null>(null);
 
   const location = useLocation();
   const navigate = useNavigate();
@@ -212,23 +215,38 @@ export default function Quests() {
     }
   };
 
+  const handleSaveEdit = async (questId: string, updates: EditTaskUpdates): Promise<boolean> => {
+    soundEngine.playConfirmation();
+    const { error: editErr } = await updateQuest(questId, updates);
+    if (editErr) {
+      soundEngine.playError();
+      toast({
+        title: "Could not update task",
+        description: editErr instanceof Error ? editErr.message : "Please try again.",
+        variant: "destructive",
+      });
+      return false;
+    }
+    return true;
+  };
+
   return (
     <div className="w-full px-3 sm:px-6 lg:px-8 pt-2 pb-2 sm:py-6">
       <PageHeader
-        title="Daily Focus & Routines"
-        description="Select one primary focus for today and your supporting routines to protect steady momentum."
+        title="Tasks & Routines"
+        description="One primary focus and up to five supporting routines to maintain mathematical momentum."
       />
 
       <div className="mt-6 space-y-6">
         {loading ? (
-          <div className="space-y-3" aria-label="Loading quests">
+          <div className="space-y-3" aria-label="Loading tasks">
             <div className="h-24 animate-pulse rounded-2xl bg-muted" />
             <div className="h-24 animate-pulse rounded-2xl bg-muted" />
           </div>
         ) : error ? (
-          <section className="rounded-2xl border border-border bg-card p-7" aria-label="Quests unavailable">
-            <p className="text-label text-muted-foreground">Your quests</p>
-            <h2 className="mt-2 text-lg font-semibold text-foreground">We couldn't load your quests.</h2>
+          <section className="rounded-2xl border border-border bg-card p-7" aria-label="Tasks unavailable">
+            <p className="text-label text-muted-foreground">Your tasks</p>
+            <h2 className="mt-2 text-lg font-semibold text-foreground">We couldn’t load your tasks.</h2>
             <p className="mt-2 text-body-md text-muted-foreground">This is usually temporary. You can try again now.</p>
             <Button size="lg" className="mt-4" onClick={() => void reload()}>
               Try again
@@ -252,7 +270,7 @@ export default function Quests() {
                 />
                 {commitError && (
                   <p className="mt-3 text-body-sm text-destructive" role="alert">
-                    That didn't go through. You can try again.
+                    That didn’t go through. You can try again.
                   </p>
                 )}
               </div>
@@ -295,6 +313,7 @@ export default function Quests() {
                         quest={focusQuest}
                         completing={saving}
                         onComplete={() => void handleComplete(focusQuest.id)}
+                        onEdit={setEditingQuest}
                         onChooseQuest={() => {
                           setFormTargetRole("focus");
                           setShowCommitForm(true);
@@ -302,13 +321,13 @@ export default function Quests() {
                         completedGoalQuests={goalStats.completed}
                       />
                     ) : (
-                      <div className="milled-slab rounded-xl border border-emerald-500/30 bg-emerald-500/[0.04] p-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left transition-colors">
+                      <div className="milled-slab rounded-[24px] border border-emerald-500/30 bg-emerald-500/[0.04] p-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left transition-colors">
                         <div className="flex items-center gap-3 min-w-0">
-                          <div className="size-8 rounded-lg bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20 flex items-center justify-center shrink-0">
+                          <div className="size-8 rounded-full bg-emerald-500/10 text-kinetic-ink border border-emerald-500/20 flex items-center justify-center shrink-0">
                             <CheckSquare className="size-4" aria-hidden="true" />
                           </div>
                           <div className="min-w-0 text-left">
-                            <span className="text-xs font-mono font-medium text-emerald-700 dark:text-emerald-400 block">
+                            <span className="text-xs font-mono font-medium text-kinetic-ink block">
                               Primary Focus Completed
                             </span>
                             <p className="text-sm font-semibold text-foreground mt-0.5 truncate">
@@ -342,7 +361,7 @@ export default function Quests() {
                   </div>
 
                   {routineQuests.length > 0 ? (
-                    <ul className="space-y-2.5">
+                    <ul className="divide-y divide-border/50 border-t border-b border-border/50">
                       <AnimatePresence mode="popLayout" initial={false}>
                         {routineQuests.map((quest) => (
                           <QuestCard
@@ -350,28 +369,27 @@ export default function Quests() {
                             quest={quest}
                             completing={saving}
                             onComplete={handleComplete}
+                            onEdit={setEditingQuest}
                             onCancel={handleCancel}
                             cancelling={cancelling}
                             onPauseSeries={handlePauseSeries}
+                            grouped
                           />
                         ))}
                       </AnimatePresence>
                     </ul>
                   ) : null}
 
-                  {/* Open Routine Slot Prompt if < MAX_ROUTINE_SLOTS routines */}
+                  {/* Open Routine Slot Dashed Row if < MAX_ROUTINE_SLOTS routines */}
                   {routineQuests.length < MAX_ROUTINE_SLOTS && (
-                    <div className="milled-slab rounded-xl p-4 sm:px-5 sm:py-4 flex items-center justify-between gap-3 shadow-xs">
+                    <div className="rounded-2xl border border-dashed border-border/65 px-4 py-3 flex items-center justify-between gap-3">
                       <div className="flex items-center gap-3 min-w-0 flex-1">
-                        <div className="size-7 rounded-lg border border-border bg-muted/40 text-muted-foreground flex items-center justify-center shrink-0">
+                        <div className="size-7 rounded-full border border-border/70 bg-muted/30 text-muted-foreground flex items-center justify-center shrink-0">
                           <Plus className="size-3.5" aria-hidden="true" />
                         </div>
                         <div className="min-w-0">
-                          <p className="text-sm font-semibold text-foreground truncate">
-                            Open Routine Slot ({routineQuests.length + 1} of {MAX_ROUTINE_SLOTS})
-                          </p>
-                          <p className="text-xs text-muted-foreground truncate">
-                            Add a supporting daily habit to reinforce steady momentum.
+                          <p className="text-xs sm:text-sm font-medium text-foreground truncate">
+                            Add routine ({routineQuests.length + 1} of {MAX_ROUTINE_SLOTS})
                           </p>
                         </div>
                       </div>
@@ -383,7 +401,7 @@ export default function Quests() {
                             setFormTargetRole("routine");
                             setShowCommitForm(true);
                           }}
-                          className="rounded-xl px-3 h-9 text-xs shrink-0 font-medium active:scale-[0.98]"
+                          className="rounded-full px-3.5 h-9 text-xs shrink-0 font-medium active:scale-[0.98]"
                         >
                           <Plus className="size-3 mr-1" />
                           Add Routine
@@ -396,76 +414,66 @@ export default function Quests() {
                 {/* Error notifications */}
                 {completeError && (
                   <p className="text-body-sm text-destructive" role="alert">
-                    That didn't go through. You can try again.
+                    That didn’t go through. You can try again.
                   </p>
                 )}
                 {cancelError && (
                   <p className="text-body-sm text-destructive" role="alert">
-                    That didn't go through. You can try again.
+                    That didn’t go through. You can try again.
                   </p>
                 )}
               </div>
 
-              {/* Right Column: Scheduled Recurring Routines */}
+              {/* Right Column: Scheduled Recurring Routines (Borderless Table Rows) */}
               {upcoming.length > 0 && serverLocal && (
-                <div className="lg:col-span-5 pt-2 lg:pt-0">
-                  <div className="flex items-center justify-between px-1 mb-2.5">
+                <div className="lg:col-span-5 pt-2 lg:pt-0 lg:border-l lg:border-border/50 lg:pl-6">
+                  <div className="flex items-center justify-between mb-2">
                     <h3 className="text-xs font-sans font-semibold text-muted-foreground">
                       Upcoming Routines
                     </h3>
-                    <span className="text-xs font-sans font-medium text-muted-foreground">
+                    <span className="text-xs font-mono text-muted-foreground tabular-nums">
                       {upcoming.length} scheduled
                     </span>
                   </div>
 
-                  <div className="milled-slab rounded-xl shadow-xs overflow-hidden">
-                    <ul className="divide-y divide-border/50">
-                      {upcoming.map((quest) => {
-                        const day = nextEligibleDayLabel(quest.recurrenceDays ?? [], serverLocal.weekday);
-                        const dayLabel = day === "tomorrow" ? "Tomorrow" : day === "soon" ? "Soon" : `Next: ${day}`;
+                  <ul className="divide-y divide-border/50 border-t border-b border-border/50">
+                    {upcoming.map((quest) => {
+                      const day = nextEligibleDayLabel(quest.recurrenceDays ?? [], serverLocal.weekday);
+                      const dayLabel = day === "tomorrow" ? "Tomorrow" : day === "soon" ? "Soon" : `Next: ${day}`;
 
-                        return (
-                          <li
-                            key={quest.seriesId}
-                            className="flex items-center justify-between gap-3 px-4 py-3 sm:px-5 sm:py-3.5 hover:bg-muted/25 transition-colors text-xs"
-                          >
-                            <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                              <div className="size-6 rounded-md bg-primary/10 text-primary border border-primary/20 flex items-center justify-center shrink-0">
-                                <Repeat className="size-3.5" aria-hidden="true" />
-                              </div>
-                              <span className="font-medium text-foreground line-clamp-2 break-words text-sm">
-                                {quest.title}
-                              </span>
-                              {quest.linkedToGoal && quest.goalName && (
-                                <span className="hidden sm:inline-flex items-center gap-1 rounded-md bg-muted/50 px-2 py-0.5 text-[11px] text-muted-foreground border border-border/50 truncate max-w-[170px]">
-                                  <Target className="size-2.5 text-primary shrink-0" aria-hidden="true" />
-                                  <span className="truncate">{quest.goalName}</span>
-                                </span>
-                              )}
-                            </div>
+                      return (
+                        <li
+                          key={quest.seriesId}
+                          className="flex items-center justify-between gap-3 py-3 text-xs"
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                            <Repeat className="size-3.5 text-muted-foreground shrink-0" aria-hidden="true" />
+                            <span className="font-medium text-foreground line-clamp-1 break-words text-xs sm:text-sm">
+                              {quest.title}
+                            </span>
+                          </div>
 
-                            <div className="flex items-center gap-2.5 shrink-0 text-muted-foreground">
-                              <span className="font-mono text-[11px] bg-muted/40 px-2 py-0.5 rounded-md border border-border/40 text-foreground/80">
-                                {dayLabel}
-                              </span>
-                              {quest.seriesId && (
-                                <Button
-                                  size="sm"
-                                  variant="ghost"
-                                  onClick={() => void handlePauseSeries(quest.seriesId!)}
-                                  className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground gap-1 active:scale-95"
-                                  title="Pause routine"
-                                >
-                                  <Pause className="size-3" />
-                                  <span className="hidden sm:inline">Pause</span>
-                                </Button>
-                              )}
-                            </div>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  </div>
+                          <div className="flex items-center gap-2 shrink-0 text-muted-foreground">
+                            <span className="font-mono text-[11px] bg-muted/50 px-2.5 py-0.5 rounded-full text-foreground/80">
+                              {dayLabel}
+                            </span>
+                            {quest.seriesId && (
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => void handlePauseSeries(quest.seriesId!)}
+                                className="h-8 px-2 text-xs text-muted-foreground hover:text-foreground gap-1 active:scale-95 rounded-full"
+                                title="Pause routine"
+                              >
+                                <Pause className="size-3" />
+                                <span className="hidden sm:inline">Pause</span>
+                              </Button>
+                            )}
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
                 </div>
               )}
             </div>
@@ -473,22 +481,37 @@ export default function Quests() {
         )}
       </div>
 
+      {/* Edit Task Dialog */}
+      <EditTaskDialog
+        quest={editingQuest}
+        open={Boolean(editingQuest)}
+        saving={saving}
+        goalLabel={profile?.primary_goal ?? undefined}
+        focusAvailable={focusAvailable}
+        routineAvailable={routineAvailable}
+        todayWeekday={serverLocal?.weekday}
+        onOpenChange={(open) => {
+          if (!open) setEditingQuest(null);
+        }}
+        onSave={handleSaveEdit}
+      />
+
       {/* Confirmation Dialog */}
       <AlertDialog open={Boolean(cancelTargetId)} onOpenChange={(open) => { if (!open) setCancelTargetId(null); }}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Cancel commitment?</AlertDialogTitle>
+            <AlertDialogTitle>Delete task?</AlertDialogTitle>
             <AlertDialogDescription>
-              Are you sure you want to withdraw this commitment? This action cannot be undone.
+              Are you sure you want to remove this task? This action cannot be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Keep commitment</AlertDialogCancel>
+            <AlertDialogCancel>Keep task</AlertDialogCancel>
             <AlertDialogAction
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               onClick={() => void handleConfirmCancel()}
             >
-              Cancel commitment
+              Delete task
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

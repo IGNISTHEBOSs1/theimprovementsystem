@@ -136,8 +136,8 @@ export default function QuestHistory() {
     <div className="w-full px-3 sm:px-6 lg:px-8 pt-2 pb-2 sm:py-6">
       <PageHeader
         eyebrow="Personal Record"
-        title="Commitment history."
-        description="Chronological record of completed daily focus commitments, routines, and North Star progress."
+        title="Task history"
+        description="Chronological record of completed primary focus tasks, routines, and goal progress."
       >
         <Button variant="outline" size="sm" asChild className="shrink-0 gap-1.5 rounded-xl border-border/80 text-xs font-semibold">
           <Link to="/profile">
@@ -149,7 +149,7 @@ export default function QuestHistory() {
 
       <div className="mt-8">
         {loading ? (
-          <div className="space-y-3" aria-label="Loading quest history">
+          <div className="space-y-3" aria-label="Loading task history">
             <div className="h-16 animate-pulse rounded-2xl bg-muted" />
             <div className="h-16 animate-pulse rounded-2xl bg-muted" />
             <div className="h-16 animate-pulse rounded-2xl bg-muted" />
@@ -157,11 +157,11 @@ export default function QuestHistory() {
         ) : error ? (
           <section
             className="rounded-2xl border border-border bg-card p-7"
-            aria-label="Quest history unavailable"
+            aria-label="Task history unavailable"
           >
             <p className="text-xs font-semibold text-muted-foreground">Your history</p>
             <h2 className="mt-2 text-lg font-semibold text-foreground">
-              We couldn't load your quest history.
+              We couldn't load your task history.
             </h2>
             <p className="mt-2 text-body-md text-muted-foreground">
               This is usually temporary. You can try again now.
@@ -171,9 +171,9 @@ export default function QuestHistory() {
             </Button>
           </section>
         ) : resolved.length === 0 ? (
-          <section className="rounded-2xl border border-border bg-card p-7 text-center" aria-label="No quest history yet">
+          <section className="rounded-2xl border border-border bg-card p-7 text-center" aria-label="No task history yet">
             <p className="text-body-md text-muted-foreground">
-              Nothing here yet. Completed and missed commitments will appear here as you resolve them.
+              Nothing here yet. Completed and missed tasks will appear here as you resolve them.
             </p>
           </section>
         ) : (
@@ -194,7 +194,7 @@ export default function QuestHistory() {
                       {completionRate}% All-Time Follow-Through Rate
                     </h3>
                     <p className="text-xs text-muted-foreground mt-0.5 font-mono">
-                      {completedCount} honored / {failedCount} missed / {resolved.length} total commitments
+                      {completedCount} completed / {failedCount} missed / {resolved.length} total tasks
                     </p>
                   </div>
                 </div>
@@ -271,7 +271,7 @@ export default function QuestHistory() {
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Filter by title or goal…"
                   className="pl-8 text-xs h-9 bg-background/80 rounded-xl border-border/80 shadow-2xs"
-                  aria-label="Filter quests"
+                  aria-label="Filter tasks"
                 />
               </div>
             </div>
@@ -279,7 +279,7 @@ export default function QuestHistory() {
             {/* UNIFIED RECEIPT LEDGER CONTAINER */}
             {filteredQuests.length > 0 ? (
               <div className="milled-slab rounded-xl shadow-xs overflow-hidden">
-                <ul className="divide-y divide-border/50" aria-label="Filtered quest history list">
+                <ul className="divide-y divide-border/50" aria-label="Filtered task history list">
                   {filteredQuests.map((quest) => (
                     <HistoryItem key={quest.id} quest={quest} />
                   ))}
@@ -288,7 +288,7 @@ export default function QuestHistory() {
             ) : (
               <div className="milled-slab rounded-xl p-8 text-center">
                 <p className="text-body-sm text-muted-foreground">
-                  No commitments match {search ? `"${search}"` : "this filter"}.
+                  No tasks match {search ? `"${search}"` : "this filter"}.
                 </p>
                 {search && (
                   <Button

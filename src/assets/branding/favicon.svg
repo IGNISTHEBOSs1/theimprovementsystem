@@ -3,8 +3,8 @@
     .bg { fill: #FFFFFF; }
     .mark { fill: #1F2937; }
     @media (prefers-color-scheme: dark) {
-      .bg { fill: #090D16; }
-      .mark { fill: #FAFAFA; }
+      .bg { fill: #0E0F10; }
+      .mark { fill: #ECEDEF; }
     }
   </style>
   <rect width="1024" height="1024" rx="224" class="bg" />

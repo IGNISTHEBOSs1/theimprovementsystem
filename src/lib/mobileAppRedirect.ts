@@ -40,29 +40,10 @@ export function redirectToNativeApp(): void {
 }
 
 /**
- * Automatically prompts or attempts deep link redirect once per mobile browsing session.
+ * Auto-redirect on page load is intentionally disabled so mobile web visitors
+ * are never forced into a deep-link prompt unexpectedly. Use the user-initiated
+ * MobileAppRedirectBanner (redirectToNativeApp) instead.
  */
 export function checkAndAutoRedirectMobile(): void {
-  if (typeof window === "undefined") return;
-  const path = window.location.pathname;
-  const search = window.location.search;
-  if (
-    path.startsWith("/onboarding") ||
-    path.startsWith("/auth") ||
-    search.includes("dev_preview") ||
-    search.includes("screenshot=true") ||
-    localStorage.getItem("tis_dev_mock") === "true"
-  ) {
-    return;
-  }
-  if (!isMobileDevice()) return;
-
-  const sessionKey = "kinetic_mobile_redirect_attempted";
-  if (sessionStorage.getItem(sessionKey)) return;
-
-  sessionStorage.setItem(sessionKey, "true");
-  // Gentle delay to avoid blocking initial DOM render
-  setTimeout(() => {
-    redirectToNativeApp();
-  }, 300);
+  // Intentionally disabled automatic redirect on initial page load.
 }

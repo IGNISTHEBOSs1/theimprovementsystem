@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { MessageSquare, RotateCcw, ArrowRight, Pause } from "lucide-react";
-import { motion, useReducedMotion } from "framer-motion";
+import { MessageSquare, RotateCcw, ArrowRight, Pause, ChevronDown } from "lucide-react";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/dashboard/PageHeader";
 import { cn } from "@/lib/utils";
@@ -11,20 +11,28 @@ import { useAuth } from "@/hooks/useAuth";
 import { useDashboardDataContext } from "@/providers/DashboardDataProvider";
 import { deriveGuidance } from "@/lib/guidance";
 import { deriveInsights } from "@/lib/insights";
-import { deriveGoalPace, deriveTrajectory } from "@/lib/trajectory";
+import { deriveFollowThroughStats, deriveGoalPace, resolveGoalHorizonDays } from "@/lib/trajectory";
+import { getEffectiveEntitlements, getSubscriptionState } from "@/services/monetizationService";
 import { computeRebalanceProposal } from "@/lib/rebalance";
 import { TIS_SPRINGS } from "@/lib/motion-tokens";
+import { loadSystemPreferences } from "@/lib/onboardingPreferences";
 import { toast } from "@/hooks/use-toast";
 import { soundEngine } from "@/hooks/useSoundEffects";
 
 const GUIDANCE_CATEGORY_LABELS: Record<string, string> = {
-  "repeated-commitment": "Repeating habit",
-  "weekday-miss-pattern": "Day pattern",
-  "series-reliability": "Repeating quest",
-  "goal-linkage-gap": "Goal link",
-  "recovery-after-miss": "Bouncing back",
-  "trajectory-position": "Direction",
-  "priority-completion-pattern": "Priority",
+  "early-baseline": "Getting Started",
+  "reentry-cadence": "Back on Track",
+  "focus-routine-gap": "Focus vs. Routines",
+  "routine-load-balance": "Routine Load",
+  "buffer-margin": "Safety Margin",
+  "peak-execution-day": "Best Day",
+  "repeated-commitment": "Repeating Task",
+  "weekday-miss-pattern": "Day Pattern",
+  "series-reliability": "Tough Routine",
+  "goal-linkage-gap": "Goal Steps",
+  "recovery-after-miss": "Recovery",
+  "trajectory-position": "Pace Check",
+  "priority-completion-pattern": "Priority Balance",
 };
 
 const containerVariants = {
@@ -32,18 +40,17 @@ const containerVariants = {
   visible: {
     opacity: 1,
     transition: {
-      staggerChildren: 0.04,
-      delayChildren: 0.04,
+      staggerChildren: 0.05,
+      delayChildren: 0.03,
     },
   },
 };
 
 const itemVariants = {
-  hidden: { opacity: 0, y: 12, filter: "blur(4px)" },
+  hidden: { opacity: 0, y: 10 },
   visible: {
     opacity: 1,
     y: 0,
-    filter: "blur(0px)",
     transition: TIS_SPRINGS.settle,
   },
 };
@@ -53,15 +60,21 @@ interface RankedItem {
   categoryLabel: string;
   observation: string;
   evidence?: string;
-  interpretation?: string;
   adjustment: string;
   actionLabel: string;
   actionDestination?: string;
   onAction?: () => void;
   strength: number;
+  badgeText?: string;
+  accent?: "emerald" | "neutral";
+  comparison?: {
+    recentRate: number;
+    previousRate: number;
+    delta: number;
+  };
 }
 
-const MAX_SURFACED_INSIGHTS = 4;
+const MAX_SURFACED_INSIGHTS = 5;
 
 export default function Mentor() {
   const navigate = useNavigate();
@@ -76,26 +89,31 @@ export default function Mentor() {
   } = useDashboardDataContext();
 
   const [rebalanceOpen, setRebalanceOpen] = useState(false);
-  const [showAllDynamics, setShowAllDynamics] = useState(false);
+  const [showAllPatterns, setShowAllPatterns] = useState(false);
   const [pausingSeriesId, setPausingSeriesId] = useState<string | null>(null);
   const shouldReduceMotion = useReducedMotion();
 
   if (loading) {
     return (
-      <div className="w-full px-3 sm:px-6 lg:px-8 pt-2 pb-2 sm:py-6">
-        <div className="h-40 animate-pulse rounded-2xl bg-muted" aria-label="Loading your mentor" />
+      <div className="w-full max-w-full min-w-0 px-3.5 sm:px-6 lg:px-8 pt-2 pb-6 sm:py-6 space-y-4">
+        <div className="h-20 animate-pulse rounded-2xl bg-muted" aria-label="Loading your mentor" />
+        <div className="h-44 animate-pulse rounded-2xl bg-muted" />
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="w-full px-3 sm:px-6 lg:px-8 pt-2 pb-2 sm:py-6">
-        <section className="milled-slab rounded-2xl border border-border/70 bg-card p-7 shadow-xs" aria-label="Mentor unavailable">
-          <p className="text-xs font-sans font-medium text-muted-foreground">Mentor</p>
-          <h2 className="mt-2 text-lg font-semibold text-foreground">We couldn't load your history.</h2>
-          <p className="mt-2 text-body-md text-muted-foreground">This is usually temporary. You can try again now.</p>
-          <Button size="lg" onClick={() => void reload()} className="mt-4 min-h-11 rounded-xl active:scale-[0.98]">
+      <div className="w-full max-w-full min-w-0 px-3.5 sm:px-6 lg:px-8 pt-2 pb-6 sm:py-6">
+        <section className="milled-slab rounded-[24px] border border-border/70 bg-card p-6 shadow-xs" aria-label="Mentor unavailable">
+          <p className="text-xs font-medium text-muted-foreground">Mentor</p>
+          <h2 className="mt-2 text-lg font-semibold text-foreground">We couldn&apos;t load your history.</h2>
+          <p className="mt-2 text-sm text-muted-foreground">This is usually temporary. You can try again now.</p>
+          <Button
+            size="lg"
+            onClick={() => void reload()}
+            className="mt-4 min-h-[44px] px-5 rounded-full bg-cobalt hover:bg-cobalt-hover text-white font-medium tracking-tight shadow-xs transition-all duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35"
+          >
             Try again
           </Button>
         </section>
@@ -104,10 +122,32 @@ export default function Mentor() {
   }
 
   const safeQuests = Array.isArray(state?.quests) ? state.quests.filter(Boolean) : [];
-  const guidance = deriveGuidance(safeQuests, profile?.timezone || "UTC");
+  const systemPrefs = loadSystemPreferences();
+  const entitlements = getEffectiveEntitlements(getSubscriptionState());
+  const activeHorizonDays = resolveGoalHorizonDays({
+    preferredHorizonDays: systemPrefs?.horizonDays,
+    entitlementHorizonDays: entitlements.horizonDays,
+    hasProAccess: entitlements.hasProAccess,
+  });
+
+  const guidance = deriveGuidance(safeQuests, profile?.timezone || "UTC", {
+    primaryGoal: profile?.primary_goal,
+    targetDate: profile?.primary_goal_target_date,
+    timeWindow: systemPrefs?.timeWindow,
+    horizonDays: activeHorizonDays,
+  });
   const insights = deriveInsights(safeQuests);
-  const trajectory = deriveTrajectory(safeQuests, profile?.primary_goal);
-  const pace = deriveGoalPace(safeQuests, profile?.primary_goal_target_date, undefined, profile?.primary_goal);
+  const followThrough = deriveFollowThroughStats(safeQuests);
+  const pace = deriveGoalPace(
+    safeQuests,
+    profile?.primary_goal_target_date,
+    undefined,
+    profile?.primary_goal,
+    {
+      horizonDays: activeHorizonDays,
+      timezone: profile?.timezone || "UTC",
+    }
+  );
 
   const recurring = insights.find((i) => i.id === "recurring-friction");
   const momentum = insights.find((i) => i.id === "momentum");
@@ -116,155 +156,183 @@ export default function Mentor() {
 
   const currentHour = new Date().getHours();
   const isEvening = currentHour >= 18 || currentHour < 4;
-  const leadWithRecovery = Boolean(recovery) && isEvening;
 
-  const isRecurringHero = Boolean(recurring);
-  const isRecoveryHero = !isRecurringHero && leadWithRecovery && Boolean(recovery);
-  const isMomentumHero = !isRecurringHero && !isRecoveryHero && Boolean(momentum);
-  const hasHero = isRecurringHero || isRecoveryHero || isMomentumHero;
-
-  const usedInGrid = new Set(
-    [
-      isRecurringHero ? "insight-recurring-friction" : null,
-      isRecurringHero ? "guidance-series-reliability" : null,
-      isRecurringHero ? "guidance-repeated-commitment" : null,
-      isRecoveryHero ? "guidance-recovery-after-miss" : null,
-      isMomentumHero ? "insight-momentum" : null,
-      insights.some((i) => i.id === "goal-alignment") ? "guidance-goal-linkage-gap" : null,
-    ].filter(Boolean),
-  );
-
-  const getGuidanceDetails = (gId: string): { evidence: string; adjustment: string; actionLabel: string; actionDestination?: string; onAction?: () => void } => {
+  const getGuidanceAction = (
+    gId: string
+  ): {
+    actionLabel: string;
+    actionDestination?: string;
+    onAction?: () => void;
+    accent?: "emerald" | "neutral";
+  } => {
     switch (gId) {
+      case "early-baseline":
+        return { actionLabel: "Open Today's Tasks", actionDestination: "/quests", accent: "emerald" };
+      case "reentry-cadence":
+        return { actionLabel: "Pick One Task", actionDestination: "/quests", accent: "neutral" };
+      case "focus-routine-gap":
+        return { actionLabel: "Open Primary Focus", actionDestination: "/quests", accent: "neutral" };
+      case "routine-load-balance":
+        return { actionLabel: "Manage Routines", actionDestination: "/quests", accent: "neutral" };
+      case "buffer-margin":
+        return { actionLabel: "View Journey", actionDestination: "/journey", accent: "emerald" };
+      case "peak-execution-day":
+        return { actionLabel: "Adjust Schedule", actionDestination: "/quests", accent: "emerald" };
       case "repeated-commitment":
-        return {
-          evidence: "Multiple separate one-shot commitments logged with the exact same title.",
-          adjustment: "Convert this repeating commitment into a scheduled daily or weekly routine.",
-          actionLabel: "Add Routine",
-          actionDestination: "/quests",
-        };
+        return { actionLabel: "Make Routine", actionDestination: "/quests", accent: "neutral" };
       case "weekday-miss-pattern":
         return {
-          evidence: "Completion history shows failures concentrated on a specific weekday.",
-          adjustment: "Adjust your weekly routine schedule to avoid overload on friction-heavy days.",
-          actionLabel: rebalanceProposal ? `Move to ${rebalanceProposal.toDayLabel}` : "Adjust Schedule",
+          actionLabel: rebalanceProposal
+            ? rebalanceProposal.actionMode === "trim"
+              ? `Drop ${rebalanceProposal.fromDayLabel}`
+              : `Move ${rebalanceProposal.fromDayLabel} → ${rebalanceProposal.toDayLabel}`
+            : "Adjust Schedule",
           onAction: rebalanceProposal ? () => setRebalanceOpen(true) : undefined,
           actionDestination: rebalanceProposal ? undefined : "/quests",
+          accent: "neutral",
         };
       case "series-reliability":
         return {
-          evidence: "This routine completes at a rate significantly below your baseline.",
-          adjustment: "Reduce frequency or pause this routine to protect your buffer days.",
           actionLabel: rebalanceProposal ? "Adjust Schedule" : "Manage Routines",
           onAction: rebalanceProposal ? () => setRebalanceOpen(true) : undefined,
           actionDestination: rebalanceProposal ? undefined : "/quests",
+          accent: "neutral",
         };
       case "goal-linkage-gap":
-        return {
-          evidence: "Completion rates between goal-linked commitments and unlinked tasks diverge noticeably.",
-          adjustment: "Review your North Star goal and link all daily commitments to your primary objective.",
-          actionLabel: "Review North Star",
-          actionDestination: "/profile",
-        };
+        return { actionLabel: "Review Goal", actionDestination: "/profile", accent: "neutral" };
       case "recovery-after-miss":
-        return {
-          evidence: "A missed commitment was followed by another miss, indicating avoidance friction.",
-          adjustment: "Commit to one manageable primary focus today to rebuild steady momentum.",
-          actionLabel: "Commit to Focus",
-          actionDestination: "/quests",
-        };
+        return { actionLabel: "Commit to Focus", actionDestination: "/quests", accent: "neutral" };
       case "trajectory-position":
-        return {
-          evidence: "Completions have fallen below the lower boundary of the ±10% buffer corridor.",
-          adjustment: "Complete your primary goal commitments this week to get back on track.",
-          actionLabel: "View Journey",
-          actionDestination: "/journey",
-        };
+        return { actionLabel: "View Journey", actionDestination: "/journey", accent: "neutral" };
       case "priority-completion-pattern":
-        return {
-          evidence: "Significant variance in follow-through across different commitment priorities.",
-          adjustment: "Focus execution strictly on your single primary focus before routine commitments.",
-          actionLabel: "Focus Commitments",
-          actionDestination: "/quests",
-        };
       default:
-        return {
-          evidence: "Derived from your logged commitment timestamps.",
-          adjustment: "Attach this habit to a consistent daily trigger.",
-          actionLabel: "Adjust in Quests",
-          actionDestination: "/quests",
-        };
+        return { actionLabel: "Open Tasks", actionDestination: "/quests", accent: "neutral" };
     }
   };
 
-  const getInsightAction = (i: typeof insights[0]): { actionLabel: string; actionDestination?: string; onAction?: () => void } => {
+  const getInsightMeta = (
+    i: typeof insights[0]
+  ): {
+    actionLabel: string;
+    actionDestination?: string;
+    onAction?: () => void;
+    accent?: "emerald" | "neutral";
+    badgeText?: string;
+  } => {
     switch (i.category) {
       case "recurring-friction":
         return {
-          actionLabel: rebalanceProposal ? `Move to ${rebalanceProposal.toDayLabel}` : "Manage Routines",
+          actionLabel: rebalanceProposal
+            ? rebalanceProposal.actionMode === "trim"
+              ? `Drop ${rebalanceProposal.fromDayLabel}`
+              : `Move ${rebalanceProposal.fromDayLabel} → ${rebalanceProposal.toDayLabel}`
+            : "Manage Routines",
           onAction: rebalanceProposal ? () => setRebalanceOpen(true) : undefined,
           actionDestination: rebalanceProposal ? undefined : "/quests",
+          accent: "neutral",
+          badgeText: i.ratio ? `${i.ratio.value} of ${i.ratio.total} misses` : undefined,
         };
-      case "goal-alignment":
+      case "focus-balance":
+        return { actionLabel: "Open Primary Focus", actionDestination: "/quests", accent: "neutral" };
+      case "cadence-stability":
         return {
-          actionLabel: "Review North Star",
-          actionDestination: "/profile",
+          actionLabel: "View Journey",
+          actionDestination: "/journey",
+          accent: "emerald",
+          badgeText: i.ratio ? `${Math.round((i.ratio.value / i.ratio.total) * 100)}% steady` : undefined,
         };
       case "momentum":
         return {
           actionLabel: "View Trajectory",
           actionDestination: "/journey",
+          accent: i.comparison && i.comparison.delta >= 0 ? "emerald" : "neutral",
+          badgeText: i.comparison
+            ? `${i.comparison.delta >= 0 ? "+" : ""}${Math.round(i.comparison.delta * 100)}% shift`
+            : undefined,
         };
+      case "goal-alignment":
+        return { actionLabel: "Review Goal", actionDestination: "/profile", accent: "neutral" };
       case "follow-through":
       default:
-        return {
-          actionLabel: "Commit to Focus",
-          actionDestination: "/quests",
-        };
+        return { actionLabel: "Open Tasks", actionDestination: "/quests", accent: "emerald" };
     }
   };
 
-  const pool: RankedItem[] = [
+  const allItems: RankedItem[] = [
     ...guidance.map((g): RankedItem => {
-      const details = getGuidanceDetails(g.id);
+      const action = getGuidanceAction(g.id);
       return {
         key: `guidance-${g.id}`,
         categoryLabel: GUIDANCE_CATEGORY_LABELS[g.id] ?? "Pattern",
         observation: g.text,
-        evidence: details.evidence,
-        adjustment: details.adjustment,
-        actionLabel: details.actionLabel,
-        actionDestination: details.actionDestination,
-        onAction: details.onAction,
+        adjustment: g.nextStep || "Review today's tasks to stay consistent.",
+        actionLabel: action.actionLabel,
+        actionDestination: action.actionDestination,
+        onAction: action.onAction,
         strength: g.strength,
+        accent: action.accent,
       };
     }),
     ...insights.map((i): RankedItem => {
-      const action = getInsightAction(i);
+      const meta = getInsightMeta(i);
       return {
         key: `insight-${i.id}`,
         categoryLabel: i.categoryLabel,
         observation: i.observation,
-        evidence: i.evidence,
-        interpretation: i.interpretation,
-        adjustment: i.adjustment || "Maintain consistent execution within your buffer.",
-        actionLabel: action.actionLabel,
-        actionDestination: action.actionDestination,
-        onAction: action.onAction,
+        // Omit prose evidence on momentum since the visual bars already show it cleanly without repeating percentages
+        evidence: i.category === "momentum" ? undefined : i.evidence,
+        adjustment: i.adjustment || "Keep up your steady daily rhythm.",
+        actionLabel: meta.actionLabel,
+        actionDestination: meta.actionDestination,
+        onAction: meta.onAction,
         strength: i.strength,
+        badgeText: meta.badgeText,
+        accent: meta.accent,
+        comparison: i.comparison,
       };
     }),
-  ].filter((item) => !usedInGrid.has(item.key));
+  ].sort((a, b) => b.strength - a.strength);
 
-  const surfaced = [...pool].sort((a, b) => b.strength - a.strength).slice(0, MAX_SURFACED_INSIGHTS);
+  // Select ONE high-signal Hero item
+  const heroKey = recurring
+    ? "insight-recurring-friction"
+    : isEvening && recovery
+      ? "guidance-recovery-after-miss"
+      : momentum
+        ? "insight-momentum"
+        : allItems[0]?.key ?? null;
 
-  if (!hasHero && surfaced.length === 0) {
+  const heroItem = heroKey ? allItems.find((x) => x.key === heroKey) ?? allItems[0] : null;
+
+  // Deduplicate rules whose meaning overlaps with Hero OR with the Top 3-Metric Strip
+  const suppressedKeys = new Set<string>(
+    [
+      heroItem?.key ?? null,
+      heroItem?.key === "insight-recurring-friction" ? "guidance-series-reliability" : null,
+      heroItem?.key === "insight-recurring-friction" ? "guidance-repeated-commitment" : null,
+      heroItem?.key === "guidance-focus-routine-gap" ? "insight-focus-balance" : null,
+      heroItem?.key === "insight-focus-balance" ? "guidance-focus-routine-gap" : null,
+      insights.some((i) => i.id === "goal-alignment") ? "guidance-goal-linkage-gap" : null,
+      // Top telemetry strip already shows overall Done % and Flex Days count;
+      // only keep follow-through / buffer-margin if promoted as Hero (e.g. when nothing else applies)
+      heroItem?.key !== "insight-follow-through" ? "insight-follow-through" : null,
+      heroItem?.key !== "guidance-buffer-margin" && pace && pace.bufferDaysRemaining > 4
+        ? "guidance-buffer-margin"
+        : null,
+    ].filter((x): x is string => Boolean(x))
+  );
+
+  const secondaryItems = allItems
+    .filter((item) => !suppressedKeys.has(item.key))
+    .slice(0, MAX_SURFACED_INSIGHTS);
+
+  if (!heroItem && secondaryItems.length === 0) {
     return (
-      <div className="w-full px-3 sm:px-6 lg:px-8 pt-2 pb-2 sm:py-6">
+      <div className="w-full max-w-full min-w-0 px-3.5 sm:px-6 lg:px-8 pt-2 pb-6 sm:py-6">
         <PlaceholderExperience
           icon={MessageSquare}
-          title="No clear behavioral pattern yet."
-          message="As you complete and miss more commitments, your mentor will diagnose friction and propose actionable adjustments."
+          title="No clear pattern yet"
+          message="Add a focus task or complete a few steps—your mentor will show simple next steps based on your habits."
         />
       </div>
     );
@@ -280,12 +348,11 @@ export default function Mentor() {
         variant: "destructive",
       });
       throw err;
-    } else {
-      toast({
-        title: "Routine schedule updated",
-        description: "Successfully updated your routine schedule.",
-      });
     }
+    toast({
+      title: "Schedule updated",
+      description: "Your routine days have been updated.",
+    });
   };
 
   const handlePauseRoutine = async (seriesId: string) => {
@@ -300,301 +367,269 @@ export default function Mentor() {
         variant: "destructive",
       });
       throw err;
-    } else {
-      toast({
-        title: "Routine paused",
-        description: "Paused this recurring routine for the current cycle.",
-      });
     }
+    toast({
+      title: "Routine paused",
+      description: "Paused this repeating routine for now.",
+    });
   };
 
-  const visibleDynamics = showAllDynamics ? surfaced : surfaced.slice(0, 3);
+  const followThroughRate =
+    followThrough.total > 0
+      ? Math.round((followThrough.completed / followThrough.total) * 100)
+      : null;
+
+  const visibleSecondary = showAllPatterns
+    ? secondaryItems
+    : secondaryItems.slice(0, 2);
 
   return (
     <motion.div
       variants={shouldReduceMotion ? undefined : containerVariants}
       initial={shouldReduceMotion ? false : "hidden"}
       animate="visible"
-      className="w-full px-3 sm:px-6 lg:px-8 pt-2 pb-2 sm:py-6"
+      className="w-full max-w-full min-w-0 overflow-x-hidden px-3.5 sm:px-6 lg:px-8 pt-2 pb-8 sm:py-6 space-y-5"
     >
       <PageHeader
-        title="Guidance & Patterns"
-        description="Helpful patterns from your habit history paired with practical steps to keep your momentum."
+        title="Mentor"
+        description="Simple signals from your recent habits and what to do next."
       />
 
-      {/* ── 1. PRIMARY ADVISORY INSIGHT ── */}
-      {hasHero && (
-        <motion.div variants={shouldReduceMotion ? undefined : itemVariants} className="mt-6">
-          {recurring && (
-            <section
-              aria-labelledby="primary-insight-heading"
-              className="milled-slab rounded-2xl p-6 sm:p-8 shadow-[var(--shadow-card)] space-y-5"
-            >
-              <div className="flex items-center justify-between gap-4">
-                <span className="text-xs font-mono font-medium text-primary block">
-                  Pattern / Repeating Obstacle
-                </span>
-                <span className="text-xs font-mono font-medium text-muted-foreground">
-                  Diagnostic Advisory
-                </span>
-              </div>
+      {/* ── 1. GLANCEABLE TELEMETRY STRIP (UNBOXED HAIRLINE TRIO) ── */}
+      <motion.div
+        variants={shouldReduceMotion ? undefined : itemVariants}
+        className="grid grid-cols-3 divide-x divide-border/50 border-y border-border/50 py-3.5 min-w-0"
+      >
+        <div className="pr-3 sm:pr-5 min-w-0">
+          <span className="text-[11px] font-medium text-muted-foreground block leading-tight">
+            Done
+          </span>
+          <span className="text-lg sm:text-2xl font-bold font-mono tabular-nums text-foreground mt-1 block">
+            {followThroughRate !== null ? `${followThroughRate}%` : "Day 1"}
+          </span>
+          <span className="text-[11px] text-muted-foreground mt-0.5 block leading-tight truncate">
+            {followThrough.total > 0
+              ? `${followThrough.completed}/${followThrough.total} tasks`
+              : "Starting"}
+          </span>
+        </div>
 
-              {/* 1. Observed Evidence */}
-              <div className="recessed-track rounded-xl p-4 border border-border/60 space-y-1">
-                <span className="text-xs font-mono font-medium text-muted-foreground block">
-                  1. Observed Evidence
-                </span>
-                <p className="text-xs sm:text-sm text-foreground/90 font-medium leading-relaxed">
-                  {recurring.evidence}
-                </p>
-              </div>
+        <div className="px-3 sm:px-5 min-w-0">
+          <span className="text-[11px] font-medium text-muted-foreground block leading-tight">
+            Flex Days
+          </span>
+          <span className="text-lg sm:text-2xl font-bold font-mono tabular-nums text-kinetic-ink mt-1 block">
+            {pace ? `${pace.bufferDaysRemaining} of 9` : "9 of 9"}
+          </span>
+          <span className="text-[11px] text-muted-foreground mt-0.5 block leading-tight truncate">
+            ±10% margin
+          </span>
+        </div>
 
-              {/* 2. Mentor Interpretation */}
-              <div className="space-y-1">
-                <span className="text-xs font-mono font-medium text-primary block">
-                  2. Mentor&apos;s Interpretation
-                </span>
-                <h2
-                  id="primary-insight-heading"
-                  className="text-base sm:text-lg font-bold tracking-tight text-foreground leading-snug"
-                >
-                  {recurring.observation}
-                </h2>
-              </div>
+        <div className="pl-3 sm:pl-5 min-w-0">
+          <span className="text-[11px] font-medium text-muted-foreground block leading-tight">
+            Goal Pace
+          </span>
+          <span className="text-lg sm:text-2xl font-bold font-mono tabular-nums text-foreground mt-1 block">
+            {pace ? `${Math.round(pace.paceRatio * 100)}%` : "Active"}
+          </span>
+          <span className="text-[11px] text-muted-foreground mt-0.5 block leading-tight truncate">
+            {pace ? (pace.paceRatio >= 0.9 ? "On track" : "In buffer") : "90-day goal"}
+          </span>
+        </div>
+      </motion.div>
 
-              {/* 3. Recommended Action with integrated CTA in natural final position */}
-              {recurring.adjustment && (
-                <div className="milled-slab rounded-xl p-4 sm:p-5 border border-primary/25 bg-primary/[0.04] text-xs sm:text-sm space-y-3.5">
-                  <div>
-                    <span className="text-xs font-mono font-medium text-primary block mb-1">
-                      3. Recommended Action
-                    </span>
-                    <p className="text-foreground font-medium leading-relaxed">
-                      {recurring.adjustment}
-                    </p>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-2.5 pt-1">
-                    {rebalanceProposal ? (
-                      <>
-                        <Button
-                          size="sm"
-                          className="min-h-10 px-4 text-xs font-semibold gap-1.5 active:scale-[0.98]"
-                          onClick={() => setRebalanceOpen(true)}
-                        >
-                          <RotateCcw className="size-3.5" aria-hidden="true" />
-                          <span>Move from {rebalanceProposal.fromDayLabel} to {rebalanceProposal.toDayLabel}</span>
-                        </Button>
-
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          disabled={pausingSeriesId === rebalanceProposal.seriesId}
-                          onClick={() => void handlePauseRoutine(rebalanceProposal.seriesId)}
-                          className="min-h-10 px-4 text-xs font-medium gap-1.5 active:scale-[0.98]"
-                        >
-                          <Pause className="size-3.5" aria-hidden="true" />
-                          <span>{pausingSeriesId === rebalanceProposal.seriesId ? "Pausing…" : "Pause Routine"}</span>
-                        </Button>
-                      </>
-                    ) : (
-                      <Button asChild size="sm" className="min-h-10 px-4 text-xs font-semibold active:scale-[0.98]">
-                        <Link to="/quests">Manage repeating routines →</Link>
-                      </Button>
-                    )}
-                  </div>
-                </div>
+      {/* ── 2. SINGLE PRIORITY HERO RECOMMENDATION (SCULPTURAL SPOTLIGHT) ── */}
+      {heroItem && (
+        <motion.section
+          variants={shouldReduceMotion ? undefined : itemVariants}
+          aria-labelledby="primary-insight-heading"
+          className="milled-slab rounded-[24px] border border-border/85 bg-card p-5 sm:p-6 shadow-[var(--shadow-card)] space-y-4 min-w-0 overflow-hidden"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
+            <span
+              className={cn(
+                "text-xs font-semibold px-2.5 py-0.5 rounded-full",
+                heroItem.accent === "emerald"
+                  ? "bg-emerald-500/10 text-kinetic-ink"
+                  : "bg-muted text-foreground/85"
               )}
-            </section>
+            >
+              {heroItem.categoryLabel}
+            </span>
+
+            {heroItem.badgeText && (
+              <span className="text-xs font-mono font-semibold text-muted-foreground tabular-nums">
+                {heroItem.badgeText}
+              </span>
+            )}
+          </div>
+
+          <div className="space-y-1.5 min-w-0">
+            <h2
+              id="primary-insight-heading"
+              className="text-base sm:text-lg font-bold tracking-tight text-foreground leading-snug break-words"
+            >
+              {heroItem.observation}
+            </h2>
+            {heroItem.evidence && (
+              <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed break-words">
+                {heroItem.evidence}
+              </p>
+            )}
+          </div>
+
+          {/* Unboxed Earlier vs. Recent Progress Tracks */}
+          {heroItem.comparison && (
+            <div className="grid grid-cols-2 gap-4 pt-2 border-t border-border/40 min-w-0">
+              <div className="space-y-1.5 min-w-0">
+                <div className="flex justify-between gap-1 text-[11px] text-muted-foreground font-medium">
+                  <span>Earlier</span>
+                  <span className="font-mono tabular-nums">
+                    {Math.round(heroItem.comparison.previousRate * 100)}%
+                  </span>
+                </div>
+                <div className="h-1.5 w-full rounded-full bg-muted overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-muted-foreground/45"
+                    style={{ width: `${Math.round(heroItem.comparison.previousRate * 100)}%` }}
+                  />
+                </div>
+              </div>
+              <div className="space-y-1.5 min-w-0">
+                <div className="flex justify-between gap-1 text-[11px] text-kinetic-ink font-semibold">
+                  <span>Recent</span>
+                  <span className="font-mono tabular-nums">
+                    {Math.round(heroItem.comparison.recentRate * 100)}%
+                  </span>
+                </div>
+                <div className="h-1.5 w-full rounded-full bg-emerald-500/15 overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-kinetic"
+                    style={{ width: `${Math.round(heroItem.comparison.recentRate * 100)}%` }}
+                  />
+                </div>
+              </div>
+            </div>
           )}
 
-          {isRecoveryHero && recovery && (
-            <section
-              aria-labelledby="primary-insight-heading"
-              className="milled-slab rounded-2xl p-6 sm:p-8 shadow-[var(--shadow-card)] space-y-5"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-mono font-medium text-primary">
-                  Pattern / Bouncing Back
-                </span>
-                <span className="text-xs font-mono font-medium text-muted-foreground">
-                  Diagnostic Advisory
-                </span>
-              </div>
+          {/* Working Next Step + Direct Pill Action CTA */}
+          <div className="pt-3.5 border-t border-border/60 space-y-3 min-w-0">
+            <p className="text-xs sm:text-sm font-medium text-foreground/90 leading-relaxed break-words">
+              <span className="font-semibold text-foreground">Next step: </span>
+              {heroItem.adjustment}
+            </p>
 
-              {/* 1. Observed Evidence */}
-              <div className="recessed-track rounded-xl p-4 border border-border/60 space-y-1">
-                <span className="text-xs font-mono font-medium text-muted-foreground block">
-                  1. Observed Evidence
-                </span>
-                <p className="text-xs sm:text-sm text-foreground/90 font-medium leading-relaxed">
-                  Consecutive uncompleted commitments detected in your recent daily logs.
-                </p>
-              </div>
-
-              {/* 2. Mentor Interpretation */}
-              <div className="space-y-1">
-                <span className="text-xs font-mono font-medium text-primary block">
-                  2. Mentor&apos;s Interpretation
-                </span>
-                <h2 id="primary-insight-heading" className="text-base sm:text-lg font-bold tracking-tight text-foreground leading-snug">
-                  {recovery.text}
-                </h2>
-                <p className="text-xs text-muted-foreground leading-relaxed pt-0.5">
-                  A missed commitment creates friction only when followed by avoidance. Immediate resumption restores mathematical velocity within your buffer.
-                </p>
-              </div>
-
-              {/* 3. Recommended Action with CTA in natural position */}
-              <div className="milled-slab rounded-xl p-4 sm:p-5 border border-primary/25 bg-primary/[0.04] text-xs sm:text-sm space-y-3.5">
-                <div>
-                  <span className="text-xs font-mono font-medium text-primary block mb-1">
-                    3. Recommended Action
-                  </span>
-                  <p className="text-foreground font-medium leading-relaxed">
-                    Commit to one clear, manageable primary focus for today to lock momentum.
-                  </p>
-                </div>
-
-                <div className="pt-1">
+            <div className="flex flex-wrap items-center gap-2.5">
+              {rebalanceProposal &&
+              (heroItem.key === "insight-recurring-friction" ||
+                heroItem.key === "guidance-weekday-miss-pattern" ||
+                heroItem.key === "guidance-series-reliability") ? (
+                <>
                   <Button
                     size="sm"
-                    className="min-h-10 px-4 text-xs font-semibold active:scale-[0.98]"
-                    onClick={() => {
-                      soundEngine.playTap();
-                      navigate("/quests");
-                    }}
+                    onClick={() => setRebalanceOpen(true)}
+                    className="min-h-[44px] px-5 text-xs font-medium tracking-tight gap-1.5 rounded-full bg-cobalt hover:bg-cobalt-hover text-white shadow-xs transition-all duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35"
                   >
-                    Commit to Today’s Focus →
+                    <RotateCcw className="size-3.5 shrink-0" aria-hidden="true" />
+                    <span>
+                      {rebalanceProposal.actionMode === "trim"
+                        ? `Drop ${rebalanceProposal.fromDayLabel}`
+                        : `Move ${rebalanceProposal.fromDayLabel} → ${rebalanceProposal.toDayLabel}`}
+                    </span>
                   </Button>
-                </div>
-              </div>
-            </section>
-          )}
 
-          {isMomentumHero && momentum && (
-            <section
-              aria-labelledby="primary-insight-heading"
-              className="milled-slab rounded-2xl p-6 sm:p-8 shadow-[var(--shadow-card)] space-y-5"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-mono font-medium text-emerald-700 dark:text-emerald-400">
-                  Pattern / Steady Progress
-                </span>
-                {momentum.comparison && (
-                  <span className="inline-flex items-center rounded-md px-2.5 py-0.5 text-xs font-mono font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30">
-                    +{Math.round(momentum.comparison.delta * 100)}% shift
-                  </span>
-                )}
-              </div>
-
-              {/* 1. Observed Evidence */}
-              <div className="recessed-track rounded-xl p-4 border border-border/60 space-y-1">
-                <span className="text-xs font-mono font-medium text-muted-foreground block">
-                  1. Observed Evidence
-                </span>
-                <p className="text-xs sm:text-sm text-foreground/90 font-medium leading-relaxed">
-                  {momentum.evidence}
-                </p>
-              </div>
-
-              {/* 2. Mentor Interpretation */}
-              <div className="space-y-1">
-                <span className="text-xs font-mono font-medium text-emerald-700 dark:text-emerald-400 block">
-                  2. Mentor&apos;s Interpretation
-                </span>
-                <h2 id="primary-insight-heading" className="text-base sm:text-lg font-bold tracking-tight text-foreground leading-snug">
-                  {momentum.observation}
-                </h2>
-              </div>
-
-              {/* 3. Recommended Action with CTA in natural position */}
-              <div className="milled-slab rounded-xl p-4 sm:p-5 border border-emerald-500/25 bg-emerald-500/[0.04] text-xs sm:text-sm space-y-3.5">
-                <div>
-                  <span className="text-xs font-mono font-medium text-emerald-700 dark:text-emerald-400 block mb-1">
-                    3. Recommended Action
-                  </span>
-                  <p className="text-foreground font-medium leading-relaxed">
-                    {momentum.adjustment || "Maintain your current cadence within the ±10% buffer zone without overextending."}
-                  </p>
-                </div>
-
-                <div className="pt-1">
                   <Button
                     size="sm"
                     variant="outline"
-                    className="min-h-10 px-4 text-xs font-medium active:scale-[0.98]"
-                    onClick={() => {
-                      soundEngine.playTap();
-                      navigate("/journey");
-                    }}
+                    disabled={pausingSeriesId === rebalanceProposal.seriesId}
+                    onClick={() => void handlePauseRoutine(rebalanceProposal.seriesId)}
+                    className="min-h-[44px] px-4 text-xs font-medium tracking-tight gap-1.5 rounded-full border-border/80 transition-all duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35"
                   >
-                    Verify on Journey →
+                    <Pause className="size-3.5 shrink-0" aria-hidden="true" />
+                    <span>{pausingSeriesId === rebalanceProposal.seriesId ? "Pausing…" : "Pause Routine"}</span>
                   </Button>
-                </div>
-              </div>
-            </section>
-          )}
-        </motion.div>
+                </>
+              ) : heroItem.onAction ? (
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    soundEngine.playTap();
+                    heroItem.onAction?.();
+                  }}
+                  className="min-h-[44px] px-5 text-xs font-medium tracking-tight gap-1.5 rounded-full bg-cobalt hover:bg-cobalt-hover text-white shadow-xs transition-all duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35"
+                >
+                  <span>{heroItem.actionLabel}</span>
+                  <ArrowRight className="size-3.5 shrink-0" aria-hidden="true" />
+                </Button>
+              ) : (
+                <Button
+                  asChild
+                  size="sm"
+                  className="min-h-[44px] px-5 text-xs font-medium tracking-tight gap-1.5 rounded-full bg-cobalt hover:bg-cobalt-hover text-white shadow-xs transition-all duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35"
+                >
+                  <Link to={heroItem.actionDestination || "/quests"}>
+                    <span>{heroItem.actionLabel}</span>
+                    <ArrowRight className="size-3.5 shrink-0" aria-hidden="true" />
+                  </Link>
+                </Button>
+              )}
+            </div>
+          </div>
+        </motion.section>
       )}
 
-      {/* ── 2. BEHAVIORAL PATTERN LEDGER (STRUCTURED OBSERVATION -> ACTION) ── */}
-      {surfaced.length > 0 && (
-        <motion.div
+      {/* ── 3. OTHER SIGNALS (UNBOXED EDITORIAL HAIRLINE FEED) ── */}
+      {secondaryItems.length > 0 && (
+        <motion.section
           variants={shouldReduceMotion ? undefined : itemVariants}
-          className="mt-6 milled-slab rounded-xl overflow-hidden shadow-[var(--shadow-card)]"
+          aria-label="Other observed patterns"
+          className="space-y-2.5 min-w-0"
         >
-          <div className="px-5 sm:px-6 py-4 bg-muted/20 border-b border-border/50 flex items-center justify-between">
-            <span className="text-xs font-mono font-medium text-muted-foreground">
-              Observed Patterns & Suggested Actions
+          <div className="px-1 flex items-center justify-between gap-2">
+            <span className="text-[11px] font-mono uppercase tracking-[0.06em] text-muted-foreground">
+              Other Signals
             </span>
-            <span className="text-xs font-mono font-medium text-muted-foreground">
-              {surfaced.length} patterns
+            <span className="text-[11px] font-mono text-muted-foreground tabular-nums rounded-full bg-muted/60 px-2 py-0.5">
+              {secondaryItems.length}
             </span>
           </div>
 
-          <div className="divide-y divide-border/40">
-            {visibleDynamics.map((item) => (
-              <div key={item.key} className="p-5 sm:p-6 space-y-4 hover:bg-card/40 transition-colors">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-mono font-medium text-primary">
-                    {item.categoryLabel}
-                  </span>
-                  <span className="text-[11px] font-mono text-muted-foreground">
-                    Based on logged commitment history
-                  </span>
-                </div>
+          <div className="divide-y divide-border/50 border-t border-b border-border/50">
+            <AnimatePresence initial={false}>
+              {visibleSecondary.map((item) => (
+                <motion.div
+                  key={item.key}
+                  initial={shouldReduceMotion ? false : { opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  className="py-4 px-1 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 hover:bg-muted/15 transition-colors min-w-0"
+                >
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                      <span
+                        className={cn(
+                          "text-[11px] font-semibold",
+                          item.accent === "emerald"
+                            ? "text-kinetic-ink"
+                            : "text-muted-foreground"
+                        )}
+                      >
+                        {item.categoryLabel}
+                      </span>
+                      {item.badgeText && (
+                        <span className="text-[11px] font-mono text-muted-foreground tabular-nums">
+                          · {item.badgeText}
+                        </span>
+                      )}
+                    </div>
 
-                {/* 1. Observed Evidence */}
-                {item.evidence && (
-                  <div className="recessed-track rounded-lg p-3 border border-border/50 text-xs space-y-0.5">
-                    <span className="text-xs font-mono font-medium text-muted-foreground block">
-                      1. Observed Evidence
-                    </span>
-                    <p className="text-foreground/90 font-medium leading-relaxed">
-                      {item.evidence}
-                    </p>
-                  </div>
-                )}
+                    <h3 className="text-sm font-semibold text-foreground leading-snug break-words">
+                      {item.observation}
+                    </h3>
 
-                {/* 2. Mentor's Interpretation */}
-                <div className="space-y-0.5">
-                  <span className="text-xs font-mono font-medium text-primary block">
-                    2. Mentor&apos;s Interpretation
-                  </span>
-                  <h3 className="text-sm sm:text-base font-semibold text-foreground leading-snug">
-                    {item.observation}
-                  </h3>
-                </div>
-
-                {/* 3. Recommended Action with CTA in natural position */}
-                <div className="milled-slab rounded-xl p-3.5 sm:p-4 border border-primary/20 bg-primary/[0.03] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-                  <div className="min-w-0 flex-1">
-                    <span className="text-xs font-mono font-medium text-primary block mb-0.5">
-                      3. Recommended Action
-                    </span>
-                    <p className="text-foreground font-medium leading-relaxed">
-                      {item.adjustment || "Maintain consistent execution on scheduled days."}
+                    <p className="text-xs text-muted-foreground leading-relaxed break-words">
+                      {item.adjustment}
                     </p>
                   </div>
 
@@ -609,29 +644,39 @@ export default function Mentor() {
                         navigate(item.actionDestination);
                       }
                     }}
-                    className="h-8 px-3 text-xs shrink-0 self-start sm:self-auto gap-1 font-semibold active:scale-95"
+                    className="w-full sm:w-auto min-h-[44px] px-4 text-xs shrink-0 gap-1.5 rounded-full border-border/80 font-medium transition-all duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35"
                   >
                     <span>{item.actionLabel}</span>
-                    <ArrowRight className="size-3" />
+                    <ArrowRight className="size-3 shrink-0" aria-hidden="true" />
                   </Button>
-                </div>
-              </div>
-            ))}
+                </motion.div>
+              ))}
+            </AnimatePresence>
           </div>
 
-          {surfaced.length > 3 && (
-            <div className="p-3 border-t border-border/40 text-center bg-muted/10">
-              <button
-                type="button"
-                onClick={() => setShowAllDynamics((prev) => !prev)}
-                className="text-xs font-semibold text-primary hover:underline cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md px-2 py-1 active:scale-95"
-                aria-expanded={showAllDynamics}
-              >
-                {showAllDynamics ? "Show fewer patterns" : "Show all patterns"}
-              </button>
-            </div>
+          {secondaryItems.length > 2 && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => setShowAllPatterns((prev) => !prev)}
+              className="w-full min-h-[44px] rounded-full text-xs font-medium text-cobalt-ink hover:bg-muted/25 flex items-center justify-center gap-1.5 transition-colors active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35"
+              aria-expanded={showAllPatterns}
+            >
+              <span>
+                {showAllPatterns
+                  ? "Show fewer"
+                  : `Show ${secondaryItems.length - 2} more`}
+              </span>
+              <ChevronDown
+                className={cn(
+                  "size-3.5 transition-transform duration-200",
+                  showAllPatterns && "rotate-180"
+                )}
+              />
+            </Button>
           )}
-        </motion.div>
+        </motion.section>
       )}
 
       {rebalanceProposal && (

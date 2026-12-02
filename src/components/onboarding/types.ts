@@ -1,5 +1,7 @@
 // src/components/onboarding/types.ts
 
+import type { GoalDomain } from "@/lib/goalDomain";
+
 export interface OnboardingState {
   // Stage 1: Diagnostic
   failureReason: string | null;
@@ -13,14 +15,17 @@ export interface OnboardingState {
 
   // Stage 3: North Star
   primaryGoal: string;
-  goalCategory: "athletic" | "engineering" | "intellectual" | "financial" | "custom";
+  goalCategory: GoalDomain | "athletic" | "custom";
 
-  // Stage 4: Scaffolding (Strictly 2)
+  // Stage 4: Scaffolding (Up to 5 routines)
   supportingRoutines: string[];
 
   // Stage 5: Execution Anchor
   timeWindow: "dawn" | "midday" | "evening";
-  contextualTrigger: string;
+  contextualTrigger?: string;
+
+  // Stage 7: Personal Signature
+  signatureName?: string;
 
   // Calibration telemetry
   horizonDays: number; // default 90

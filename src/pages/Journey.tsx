@@ -14,7 +14,10 @@ import {
   derivePriorityBreakdown,
   isLinkedToActiveGoal,
   deriveJourneyPaceDetails,
+  resolveGoalHorizonDays,
 } from "@/lib/trajectory";
+import { loadSystemPreferences } from "@/lib/onboardingPreferences";
+import { getEffectiveEntitlements, getSubscriptionState } from "@/services/monetizationService";
 import { triggerHaptic } from "@/lib/haptics";
 import { cn } from "@/lib/utils";
 
@@ -45,17 +48,17 @@ export default function Journey() {
     return (
       <div className="w-full px-3 sm:px-6 lg:px-8 pt-2 pb-2 sm:py-6">
         <section
-          className="rounded-xl border border-border bg-card p-8 shadow-xs text-center milled-slab"
+          className="rounded-[24px] border border-border bg-card p-8 shadow-xs text-center milled-slab"
           aria-label="Trajectory unavailable"
         >
           <Compass className="size-8 mx-auto text-muted-foreground/60 mb-2" />
           <h2 className="text-lg font-bold font-sans text-foreground">
-            We couldn't load your trajectory.
+            We couldn’t load your trajectory.
           </h2>
           <p className="mt-2 text-sm font-sans text-muted-foreground max-w-md mx-auto">
             Unable to compute trajectory from stored commitment history.
           </p>
-          <Button variant="outline" size="sm" className="mt-5 rounded-lg px-5 font-sans active:scale-[0.98]" onClick={() => void reload()}>
+          <Button variant="outline" size="sm" className="mt-5 rounded-full min-h-[44px] px-5 font-medium tracking-tight active:scale-[0.97] transition-all duration-150 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35" onClick={() => void reload()}>
             Try again
           </Button>
         </section>
@@ -76,16 +79,25 @@ export default function Journey() {
     );
   }
 
+  const systemPrefs = loadSystemPreferences();
+  const entitlements = getEffectiveEntitlements(getSubscriptionState());
+  const activeHorizonDays = resolveGoalHorizonDays({
+    preferredHorizonDays: systemPrefs?.horizonDays,
+    entitlementHorizonDays: entitlements.horizonDays,
+    hasProAccess: entitlements.hasProAccess,
+  });
+
   const goalStats = deriveGoalStats(state.quests, profile?.primary_goal);
-  const trajectory = deriveTrajectory(state.quests, profile?.primary_goal);
-  // Fix 6: deriveGoalPace now synthesises a virtual 90-day horizon when
-  // targetDate is absent — no longer returns null for missing dates.
-  // pace.isVirtualHorizon flags whether to show the soft banner below.
+  const trajectory = deriveTrajectory(state.quests, profile?.primary_goal, profile?.timezone ?? undefined);
   const pace = deriveGoalPace(
     state.quests,
     profile?.primary_goal_target_date ?? null,
     undefined,
     profile?.primary_goal,
+    {
+      horizonDays: activeHorizonDays,
+      timezone: profile?.timezone ?? undefined,
+    },
   );
 
   const priorityBreakdown = derivePriorityBreakdown(state.quests, profile?.primary_goal);
@@ -107,28 +119,55 @@ export default function Journey() {
 
   // Authoritative pace details derived from trajectory.ts engine
   const paceDetails = deriveJourneyPaceDetails(pace);
-  const buffer = pace?.bufferDaysRemaining ?? 9;
-  const daysLeft = pace?.daysRemaining ?? 90;
+  const targetTotal = pace?.targetCycleQuests ?? activeHorizonDays;
+  const completedDays = pace?.completedGoalQuests ?? 0;
+  const bufferTotal = pace?.bufferDaysTotal ?? Math.max(1, Math.round(targetTotal * 0.1));
+  const buffer = pace?.bufferDaysRemaining ?? bufferTotal;
+  const daysLeft = pace?.daysRemaining ?? targetTotal;
 
   return (
-    <div className="w-full px-3 sm:px-6 lg:px-8 pt-2 pb-2 sm:py-6 space-y-6">
-      {/* ── 1. HEADER (IDENTITY & PURPOSE) ── */}
-      <header className="space-y-2 pb-2 border-b border-border/60">
-        <div className="flex items-center gap-2">
-          <span
-            className={cn(
-              "size-2 rounded-full shrink-0",
-              paceDetails.badgeVariant === "success"
-                ? "bg-emerald-500"
-                : paceDetails.badgeVariant === "warning"
-                ? "bg-amber-500"
-                : paceDetails.badgeVariant === "destructive"
-                ? "bg-rose-500"
-                : "bg-muted-foreground",
-            )}
-          />
-          <span className="text-xs font-sans font-medium text-muted-foreground break-words">
-            Current Goal — {profile?.primary_goal}
+    <div className="w-full px-3 sm:px-6 lg:px-8 pt-2 pb-4 sm:py-6 space-y-6">
+      {/* ── 1. HEADER & INLINE PACE STATUS (UNBOXED CANVAS SUMMARY) ── */}
+      <header className="space-y-2.5 pb-4 border-b border-border/50">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Badge
+              variant={
+                paceDetails.badgeVariant === "success"
+                  ? "success"
+                  : paceDetails.badgeVariant === "warning"
+                  ? "warning"
+                  : paceDetails.badgeVariant === "destructive"
+                  ? "destructive"
+                  : "neutral"
+              }
+              className="gap-1.5 py-1 px-2.5 text-xs font-mono font-medium rounded-full"
+            >
+              {paceDetails.badgeVariant === "success" ? (
+                <ShieldCheck className="size-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true" />
+              ) : (
+                <AlertCircle
+                  className={cn(
+                    "size-3.5 shrink-0",
+                    paceDetails.badgeVariant === "warning"
+                      ? "text-amber-600 dark:text-amber-400"
+                      : paceDetails.badgeVariant === "destructive"
+                      ? "text-destructive"
+                      : "text-muted-foreground",
+                  )}
+                  aria-hidden="true"
+                />
+              )}
+              <span>{paceDetails.label}</span>
+            </Badge>
+            <span className="text-xs font-mono text-muted-foreground tabular-nums">
+              Day {pace?.elapsedDays ?? 1} of {pace?.cycleTotalDays ?? targetTotal}
+            </span>
+          </div>
+
+          <span className="text-xs font-mono text-muted-foreground tabular-nums">
+            {pace?.targetDateFormatted ?? `${targetTotal}-Day Cycle`} ·{" "}
+            {daysLeft === 0 ? "Target date reached" : `${daysLeft}d left`}
           </span>
         </div>
 
@@ -136,247 +175,203 @@ export default function Journey() {
           {profile?.primary_goal}
         </h1>
 
-        <p className="text-xs sm:text-sm text-muted-foreground">
-          Day <span className="font-mono font-medium text-foreground tabular-nums">{pace?.elapsedDays ?? 1}</span> of{" "}
-          <span className="font-mono tabular-nums">{pace?.cycleTotalDays ?? 90}</span> / Target{" "}
-          {pace?.targetDateFormatted ?? "90-Day Cycle"} (<span className="tabular-nums">{daysLeft}</span>d left)
-        </p>
-      </header>
-
-      {/* ── 2. PLAIN-LANGUAGE STATUS & EXPLANATION (RESTRAINED STATUS CARD) ── */}
-      <section
-        aria-label="Pace status"
-        className="rounded-xl border border-border/80 bg-card p-5 sm:p-6 shadow-xs transition-colors milled-slab"
-      >
-        <div className="flex items-center gap-2">
-          <Badge
-            variant={
-              paceDetails.badgeVariant === "success"
-                ? "success"
-                : paceDetails.badgeVariant === "warning"
-                ? "warning"
-                : paceDetails.badgeVariant === "destructive"
-                ? "destructive"
-                : "neutral"
-            }
-            className="gap-1.5 py-1 text-xs font-mono font-medium rounded-md"
-          >
-            {paceDetails.badgeVariant === "success" ? (
-              <ShieldCheck className="size-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true" />
-            ) : (
-              <AlertCircle
-                className={cn(
-                  "size-3.5 shrink-0",
-                  paceDetails.badgeVariant === "warning"
-                    ? "text-amber-600 dark:text-amber-400"
-                    : paceDetails.badgeVariant === "destructive"
-                    ? "text-destructive"
-                    : "text-muted-foreground",
-                )}
-                aria-hidden="true"
-              />
-            )}
-            <span>{paceDetails.label}</span>
-          </Badge>
-        </div>
-
-        <p className="text-base sm:text-lg font-bold tracking-tight text-foreground mt-2 leading-snug">
-          {paceDetails.explanation}
-        </p>
-
-        <div className="mt-3 flex flex-wrap items-center gap-3 text-xs font-mono text-muted-foreground">
-          <span>{goalStats.completed} of 90 goal steps completed</span>
-          <span className="text-muted-foreground/40">/</span>
-          <span>{buffer} of 9 flex days intact</span>
-          <span className="text-muted-foreground/40">/</span>
-          <span>{daysLeft === 0 ? "Target date reached (0d left)" : `${daysLeft} days remaining`}</span>
-        </div>
-      </section>
-
-      {/* Fix 6: Virtual horizon banner — non-blocking, shown only when no target
-          date is set. Chart still renders with estimated 90-day coordinates. */}
-      {pace?.isVirtualHorizon && (
-        <div
-          className="flex items-start gap-2.5 rounded-xl border border-border/60 bg-muted/40 px-3.5 py-2.5 text-xs font-sans text-muted-foreground"
-          role="status"
-        >
-          <MapPin className="size-3.5 shrink-0 mt-0.5 text-muted-foreground" aria-hidden="true" />
-          <span>
-            No target date set — showing a{" "}
-            <span className="font-medium text-foreground">90-day estimate</span> from today.{" "}
-            <Link to="/profile" className="underline underline-offset-2 hover:text-foreground transition-colors">
-              Set a date in Profile
-            </Link>{" "}
-            for accurate tracking.
+        <div className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1.5" aria-label="Pace status">
+          <p className="text-sm text-muted-foreground leading-snug">
+            {paceDetails.explanation}
+          </p>
+          <span className="text-xs font-mono text-muted-foreground tabular-nums shrink-0">
+            {completedDays}/{targetTotal} done · {buffer}/{bufferTotal} flex days intact
           </span>
         </div>
-      )}
+      </header>
 
-      {/* ── 3. THE VISUAL TRAJECTORY (THE VISUAL PROOF) ── */}
-      <section aria-label="Visual Trajectory Chart">
+      {/* ── 2. PRIMARY FOCUS: VISUAL TRAJECTORY CHART (CHART-FIRST HIERARCHY) ── */}
+      <section aria-label="Visual Trajectory Chart" className="space-y-3">
         <TrajectoryVisualizer
-          completedQuests={goalStats.completed}
-          targetQuests={90}
+          completedQuests={completedDays}
+          targetQuests={targetTotal}
           elapsedDays={pace?.elapsedDays ?? 1}
-          daysRemaining={pace?.daysRemaining ?? 89}
+          daysRemaining={pace?.daysRemaining ?? Math.max(0, targetTotal - 1)}
           isHorizonExpired={pace?.isHorizonExpired ?? false}
           actualPoints={trajectory.actual}
-          bufferDaysRemaining={pace?.bufferDaysRemaining ?? 9}
+          bufferDaysRemaining={pace?.bufferDaysRemaining ?? bufferTotal}
           paceRatio={pace?.paceRatio ?? 1.0}
-          isOnTrack={pace ? pace.isOnTrack : goalStats.failed === 0}
+          isOnTrack={pace ? pace.isOnTrack : buffer > 0}
           paceStatus={paceDetails.status}
           goalLabel={profile?.primary_goal || undefined}
-          cycleTotalDays={pace?.cycleTotalDays ?? 90}
+          cycleTotalDays={pace?.cycleTotalDays ?? targetTotal}
           horizonExtensionDays={pace?.horizonExtensionDays ?? 0}
           isEarlyArrival={pace?.isEarlyArrival ?? false}
         />
+
+        {pace?.isVirtualHorizon && (
+          <div
+            className="flex items-start gap-2 border-l-2 border-border/70 pl-3 py-0.5 text-xs font-sans text-muted-foreground"
+            role="status"
+          >
+            <MapPin className="size-3.5 shrink-0 mt-0.5 text-muted-foreground" aria-hidden="true" />
+            <span>
+              No target date set — showing a{" "}
+              <span className="font-medium text-foreground">{targetTotal}-day estimate</span> from today.{" "}
+              <Link to="/profile" className="underline underline-offset-2 hover:text-foreground transition-colors">
+                Set a date in Profile
+              </Link>{" "}
+              for accurate tracking.
+            </span>
+          </div>
+        )}
       </section>
 
-      {/* ── 4. ONE NEXT ACTION (WHAT TO DO NEXT) ── */}
+      {/* ── 3. IMMEDIATE ACTION STRIP (BORDERLESS HORIZONTAL ACTION BAND) ── */}
       <section
         aria-label="Next action for today"
-        className="rounded-xl border border-border/80 bg-card p-5 sm:p-6 shadow-sm milled-slab"
+        className="py-4 border-y border-border/50"
       >
-        <span className="text-xs font-mono font-medium text-muted-foreground block mb-2">
+        <span className="text-[11px] font-mono uppercase tracking-[0.06em] text-muted-foreground block mb-2">
           Today&apos;s Next Step
         </span>
 
         {activeGoalQuest ? (
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="min-w-0 flex-1">
-              <span className="text-xs text-emerald-600 dark:text-emerald-400 font-mono font-medium">Today's Goal Step Queued:</span>
-              <p className="text-base font-semibold text-foreground mt-0.5 truncate">
-                {activeGoalQuest.title}
-              </p>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                Completing this advances your progress safely within your buffer.
-              </p>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
+            <div className="min-w-0 flex-1 flex items-start gap-2.5">
+              <span className="size-2 rounded-full bg-kinetic mt-2 shrink-0" aria-hidden="true" />
+              <div className="min-w-0">
+                <p className="text-base font-semibold text-foreground truncate">
+                  {activeGoalQuest.title}
+                </p>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Completing this keeps your pace inside your safety buffer.
+                </p>
+              </div>
             </div>
 
             <Button
               size="sm"
               disabled={completingId === activeGoalQuest.id}
               onClick={() => void handleCompleteAnchor(activeGoalQuest.id)}
-              className="rounded-lg px-5 h-10 font-semibold text-xs shrink-0 active:scale-[0.98] transition-colors"
+              className="rounded-full min-h-[44px] px-5 font-medium tracking-tight text-xs shrink-0 active:scale-[0.97] bg-cobalt hover:bg-cobalt-hover text-white shadow-xs transition-all duration-150 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35"
             >
               <Check className="size-4 mr-1.5" />
-              {completingId === activeGoalQuest.id ? "Recording completion..." : "Complete Today's Focus"}
+              {completingId === activeGoalQuest.id ? "Recording..." : "Complete Today's Focus"}
             </Button>
           </div>
         ) : (
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
             <div className="min-w-0 flex-1">
               <p className="text-sm sm:text-base font-semibold text-foreground">
                 No commitment linked to your goal today.
               </p>
               <p className="text-xs text-muted-foreground mt-0.5">
-                Commit to today's primary focus to make progress toward your 90-day goal.
+                Choose today&apos;s primary focus to advance toward your milestone.
               </p>
             </div>
             <Button
               asChild
               size="sm"
-              className="rounded-lg px-5 h-10 font-medium text-xs shrink-0 active:scale-[0.98] transition-colors"
+              className="rounded-full min-h-[44px] px-5 font-medium tracking-tight text-xs shrink-0 active:scale-[0.97] bg-cobalt hover:bg-cobalt-hover text-white shadow-xs transition-all duration-150 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35"
             >
               <Link to="/quests">
                 <Plus className="size-4 mr-1.5" />
-                Commit to Today's Focus →
+                Commit to Today&apos;s Focus
               </Link>
             </Button>
           </div>
         )}
       </section>
 
-      {/* ── 5. PACE & PRIORITY TELEMETRY (SUBORDINATED METRICS) ── */}
-      <section className="pt-2 space-y-3" aria-label="Pace and Priority Breakdown">
-        <h2 className="text-xs font-mono font-medium text-muted-foreground px-1">
-          Pace & Priority Telemetry
-        </h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {/* Flex Buffer breakdown */}
-          <div className="rounded-xl border border-border/80 bg-card p-4 sm:p-5 text-xs space-y-2 shadow-xs milled-slab">
-            <span className="text-xs font-medium text-muted-foreground block">
-              Flex Buffer Days
-            </span>
-            <div className="p-1 rounded-lg recessed-track">
-              <div className="grid grid-cols-9 gap-1.5">
-                {Array.from({ length: 9 }).map((_, i) => {
-                  const isIntact = i < buffer;
-                  return (
-                    <div
-                      key={i}
-                      className={cn(
-                        "h-3 rounded-xs transition-colors",
-                        isIntact
-                          ? "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.35)]"
-                          : "bg-muted-foreground/15 border border-border/40",
-                      )}
-                      title={`Flex Day ${i + 1}: ${isIntact ? "Intact" : "Used"}`}
-                    />
-                  );
-                })}
-              </div>
+      {/* ── 4. PACE & EVIDENCE TELEMETRY (UNBOXED HAIRLINE METRICS) ── */}
+      <section className="space-y-6" aria-label="Pace and Priority Breakdown">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 sm:gap-0 sm:divide-x divide-border/50">
+          {/* Flex Buffer capsules */}
+          <div className="sm:pr-6 space-y-2.5 text-xs">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-medium text-muted-foreground">
+                Flex Buffer Reserve
+              </span>
+              <span className="font-mono font-semibold text-foreground tabular-nums">
+                {buffer} / {bufferTotal} intact
+              </span>
             </div>
-            <p className="text-xs text-muted-foreground pt-1">
-              <span className="font-mono font-bold text-foreground">{buffer}</span> of 9 safety margin days intact (±10% mathematical resilience cone).
+            <div
+              className="grid gap-1.5 py-1"
+              style={{ gridTemplateColumns: `repeat(${bufferTotal}, minmax(0, 1fr))` }}
+            >
+              {Array.from({ length: bufferTotal }).map((_, i) => {
+                const isIntact = i < buffer;
+                return (
+                  <div
+                    key={i}
+                    className={cn(
+                      "h-2 rounded-full transition-colors",
+                      isIntact
+                        ? "bg-kinetic shadow-[0_0_6px_rgba(16,185,129,0.28)]"
+                        : "bg-muted-foreground/20",
+                    )}
+                    title={`Flex Day ${i + 1}: ${isIntact ? "Intact" : "Used"}`}
+                  />
+                );
+              })}
+            </div>
+            <p className="text-xs text-muted-foreground">
+              ±10% buffer keeps missed days from derailing your goal.
             </p>
           </div>
 
-          {/* Daily Pace */}
-          <div className="rounded-xl border border-border/80 bg-card p-4 sm:p-5 text-xs space-y-2 shadow-xs milled-slab">
-            <span className="text-xs font-medium text-muted-foreground block">
+          {/* Daily Completion Velocity */}
+          <div className="sm:pl-6 space-y-1.5 text-xs pt-4 sm:pt-0 border-t sm:border-t-0 border-border/50">
+            <span className="font-medium text-muted-foreground block">
               Daily Completion Velocity
             </span>
-            <div className="flex items-baseline gap-1.5 pt-1">
-              <span className="text-2xl font-mono font-bold text-foreground">
+            <div className="flex items-baseline gap-1.5 pt-0.5">
+              <span className="text-2xl sm:text-3xl font-mono font-bold text-foreground tabular-nums">
                 {pace?.actualDailyPace ?? 0}
               </span>
               <span className="text-muted-foreground">completions / day</span>
             </div>
-            <p className="text-xs text-muted-foreground">
-              Target velocity: 1.0/day. Catch-up required: {pace?.requiredDailyPace ?? 1.0}/day.
+            <p className="text-xs text-muted-foreground tabular-nums">
+              Target 1.0/day · Required catch-up {pace?.requiredDailyPace ?? 1.0}/day
             </p>
           </div>
+        </div>
 
-          {/* Evidence Breakdown */}
-          <div className="sm:col-span-2 rounded-xl border border-border/80 bg-card p-4 sm:p-5 text-xs space-y-3 shadow-xs milled-slab">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-semibold text-foreground">
-                Progress by Evidence
-              </span>
-              <span className="font-mono text-muted-foreground text-[11px]">
-                {goalStats.completed} completed / {goalStats.failed} missed ({accuracyPct}% follow-through)
-              </span>
-            </div>
-
-            {priorityBreakdown.length > 0 ? (
-              <div className="space-y-2.5">
-                {priorityBreakdown.map(({ priority, completed, total }) => {
-                  const rate = total > 0 ? Math.round((completed / total) * 100) : 0;
-                  return (
-                    <div key={priority} className="space-y-1">
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="font-medium text-foreground">{priority}</span>
-                        <span className="font-mono text-muted-foreground">
-                          {completed} / {total} — {rate}%
-                        </span>
-                      </div>
-                      <div className="h-2 w-full rounded-full bg-muted/60 overflow-hidden border border-border/40">
-                        <div
-                          className="h-full rounded-full bg-primary transition-[width] duration-500 ease-smooth"
-                          style={{ width: `${rate}%` }}
-                        />
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            ) : (
-              <p className="text-xs text-muted-foreground">
-                Complete goal-linked commitments to populate priority evidence distribution.
-              </p>
-            )}
+        {/* Evidence Breakdown directly on canvas */}
+        <div className="pt-5 border-t border-border/50 text-xs space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-foreground">
+              Progress by Evidence
+            </span>
+            <span className="font-mono text-muted-foreground text-[11px] tabular-nums">
+              {goalStats.completed} completed / {goalStats.failed} missed ({accuracyPct}% follow-through)
+            </span>
           </div>
+
+          {priorityBreakdown.length > 0 ? (
+            <div className="space-y-3">
+              {priorityBreakdown.map(({ priority, completed, total }) => {
+                const rate = total > 0 ? Math.round((completed / total) * 100) : 0;
+                return (
+                  <div key={priority} className="space-y-1.5">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-medium text-foreground">{priority}</span>
+                      <span className="font-mono text-muted-foreground tabular-nums">
+                        {completed} / {total} — {rate}%
+                      </span>
+                    </div>
+                    <div className="h-1.5 w-full rounded-full bg-muted/60 overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-kinetic transition-[width] duration-500 ease-smooth"
+                        style={{ width: `${rate}%` }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <p className="text-xs text-muted-foreground">
+              Complete goal-linked commitments to populate priority evidence distribution.
+            </p>
+          )}
         </div>
       </section>
     </div>

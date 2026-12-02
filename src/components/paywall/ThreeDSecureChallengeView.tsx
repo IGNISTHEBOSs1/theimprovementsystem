@@ -94,8 +94,8 @@ export function ThreeDSecureChallengeView({
 
           {/* Emerald Pulse */}
           <div className="flex items-center gap-2 py-1">
-            <span className="relative flex h-2.5 w-2.5">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+            <span className="relative flex h-2.5 w-2.5" aria-hidden="true">
+              <span className="animate-ping motion-reduce:animate-none absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
               <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500" />
             </span>
             <span className="text-[11px] font-mono text-foreground/80">
@@ -106,9 +106,13 @@ export function ThreeDSecureChallengeView({
           {/* Code Input */}
           <form onSubmit={handleManualCodeSubmit} className="space-y-2 pt-1">
             {errorMsg && (
-              <span className="text-[11px] text-destructive block font-mono">{errorMsg}</span>
+              <span className="text-[11px] text-destructive block font-mono" role="alert">{errorMsg}</span>
             )}
+            <label htmlFor="threeds-sms-code" className="sr-only">
+              6-digit verification code
+            </label>
             <input
+              id="threeds-sms-code"
               type="text"
               inputMode="numeric"
               maxLength={6}

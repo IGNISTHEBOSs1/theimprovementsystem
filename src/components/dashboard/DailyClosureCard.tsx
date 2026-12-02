@@ -36,12 +36,12 @@ export function DailyClosureCard({
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <span className="inline-flex items-center gap-1.5 rounded-md bg-muted/60 border border-border/70 px-3 py-1 text-xs font-mono text-foreground font-medium">
           <CheckCircle2 className="size-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
-          <span className="tabular-nums font-semibold">{completedToday}</span> {completedToday === 1 ? "commitment" : "commitments"} honored today
+          <span className="tabular-nums font-semibold">{completedToday}</span> {completedToday === 1 ? "task" : "tasks"} completed today
         </span>
       </div>
 
       <p className="mt-2.5 max-w-xl text-body-sm text-muted-foreground">
-        Rest and recharge. Your velocity for today is locked into the trajectory model.
+        Rest and recharge. Your velocity for today is recorded in your trajectory.
       </p>
     </motion.section>
   );

@@ -14,91 +14,25 @@ export type Database = {
   }
   public: {
     Tables: {
-      daily_login_bonus: {
-        Row: {
-          created_at: string
-          current_streak: number
-          id: string
-          last_login_date: string
-          longest_streak: number
-          total_logins: number
-          updated_at: string
-          user_id: string
-        }
-        Insert: {
-          created_at?: string
-          current_streak?: number
-          id?: string
-          last_login_date?: string
-          longest_streak?: number
-          total_logins?: number
-          updated_at?: string
-          user_id: string
-        }
-        Update: {
-          created_at?: string
-          current_streak?: number
-          id?: string
-          last_login_date?: string
-          longest_streak?: number
-          total_logins?: number
-          updated_at?: string
-          user_id?: string
-        }
-        Relationships: []
-      }
       game_state: {
         Row: {
-          achievements: Json
           created_at: string
-          credits: number
-          current_xp: number
-          habits: Json
           id: string
-          level: number
-          max_xp: number
           quests: Json
-          rank: string
-          stats: Json
-          system_messages: Json
-          total_quests_completed: number
-          trajectory: number
           updated_at: string
           user_id: string
         }
         Insert: {
-          achievements?: Json
           created_at?: string
-          credits?: number
-          current_xp?: number
-          habits?: Json
           id?: string
-          level?: number
-          max_xp?: number
           quests?: Json
-          rank?: string
-          stats?: Json
-          system_messages?: Json
-          total_quests_completed?: number
-          trajectory?: number
           updated_at?: string
           user_id: string
         }
         Update: {
-          achievements?: Json
           created_at?: string
-          credits?: number
-          current_xp?: number
-          habits?: Json
           id?: string
-          level?: number
-          max_xp?: number
           quests?: Json
-          rank?: string
-          stats?: Json
-          system_messages?: Json
-          total_quests_completed?: number
-          trajectory?: number
           updated_at?: string
           user_id?: string
         }
@@ -106,9 +40,7 @@ export type Database = {
       }
       profiles: {
         Row: {
-          avatar_id: string
           created_at: string
-          date_of_birth: string | null
           has_completed_first_launch: boolean
           id: string
           primary_goal: string | null
@@ -119,9 +51,7 @@ export type Database = {
           username: string
         }
         Insert: {
-          avatar_id?: string
           created_at?: string
-          date_of_birth?: string | null
           has_completed_first_launch?: boolean
           id?: string
           primary_goal?: string | null
@@ -132,9 +62,7 @@ export type Database = {
           username?: string
         }
         Update: {
-          avatar_id?: string
           created_at?: string
-          date_of_birth?: string | null
           has_completed_first_launch?: boolean
           id?: string
           primary_goal?: string | null
@@ -148,22 +76,7 @@ export type Database = {
       }
     }
     Views: {
-      leaderboard_view: {
-        Row: {
-          achievements: Json | null
-          avatar_id: string | null
-          credits: number | null
-          current_streak: number | null
-          current_xp: number | null
-          level: number | null
-          longest_streak: number | null
-          stats: Json | null
-          total_quests_completed: number | null
-          user_id: string | null
-          username: string | null
-        }
-        Relationships: []
-      }
+      [_ in never]: never
     }
     Functions: {
       get_server_time: {

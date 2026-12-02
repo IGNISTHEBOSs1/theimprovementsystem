@@ -1,0 +1,124 @@
+// src/pages/Paywall.tsx
+import React, { useMemo } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { ArrowLeft } from "lucide-react";
+import { triggerHaptic } from "@/lib/haptics";
+import { OnboardingState } from "@/components/onboarding/types";
+import { optIntoFreeTier } from "@/services/monetizationService";
+import { PaywallView } from "@/components/paywall";
+import { useAuth } from "@/hooks/useAuth";
+import { useAndroidBackNavigation } from "@/hooks/useAndroidBackNavigation";
+
+function loadFallbackOnboardingState(): OnboardingState {
+  try {
+    const raw = localStorage.getItem("kinetic_pending_onboarding");
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === "object") {
+        return {
+          failureReason: parsed.failureReason ?? null,
+          country: parsed.country ?? "United States",
+          countryCode: parsed.countryCode ?? "US",
+          timezone: parsed.timezone ?? "UTC",
+          utcOffset: parsed.utcOffset ?? "UTC",
+          coordinates: parsed.coordinates ?? [38.89, -77.03],
+          primaryGoal: parsed.primaryGoal ?? "",
+          goalCategory: parsed.goalCategory ?? "custom",
+          supportingRoutines: Array.isArray(parsed.supportingRoutines) ? parsed.supportingRoutines : [],
+          timeWindow: parsed.timeWindow ?? "dawn",
+          contextualTrigger: parsed.contextualTrigger ?? "",
+          horizonDays: parsed.horizonDays ?? 90,
+          bufferDays: parsed.bufferDays ?? 9,
+        };
+      }
+    }
+  } catch {
+    // fallback below
+  }
+
+  return {
+    failureReason: null,
+    country: "United States",
+    countryCode: "US",
+    timezone: "UTC",
+    utcOffset: "UTC",
+    coordinates: [38.89, -77.03],
+    primaryGoal: "",
+    goalCategory: "custom",
+    supportingRoutines: [],
+    timeWindow: "dawn",
+    contextualTrigger: "",
+    horizonDays: 90,
+    bufferDays: 9,
+  };
+}
+
+export default function Paywall() {
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const fromOnboarding = searchParams.get("from") === "onboarding";
+  useAndroidBackNavigation();
+  const { user, profile } = useAuth();
+
+  const onboardingState = useMemo<OnboardingState>(() => {
+    const saved = loadFallbackOnboardingState();
+    return {
+      ...saved,
+      primaryGoal: saved.primaryGoal || profile?.primary_goal || "Complete my 90-day focus",
+      timezone: saved.timezone || profile?.timezone || "UTC",
+    };
+  }, [profile?.primary_goal, profile?.timezone]);
+
+  const completeEarlyAccessExit = () => {
+    try {
+      localStorage.setItem("kinetic_paywall_completed", "true");
+    } catch {
+      // ignore storage errors
+    }
+    optIntoFreeTier();
+    if (user) {
+      navigate("/", { replace: true });
+    } else {
+      navigate("/auth?mode=signup", { replace: true });
+    }
+  };
+
+  const handleBack = () => {
+    triggerHaptic.light();
+    if (fromOnboarding && !user) {
+      navigate("/onboarding?step=6", { replace: true });
+    } else if (user) {
+      navigate("/", { replace: true });
+    } else {
+      navigate(-1);
+    }
+  };
+
+  return (
+    <div className="min-h-[100dvh] w-full bg-background text-foreground flex flex-col overflow-y-auto overflow-x-hidden pt-[calc(env(safe-area-inset-top,0px)+12px)] pb-[calc(env(safe-area-inset-bottom,0px)+28px)] px-4 sm:px-6 lg:px-8">
+      <div className="w-full max-w-4xl mx-auto flex-1 flex flex-col">
+        <div className="min-h-11 flex items-center justify-between mb-3 sm:mb-5">
+          <button
+            type="button"
+            onClick={handleBack}
+            className="inline-flex items-center justify-center -ml-2 min-h-[44px] min-w-[44px] p-2 text-muted-foreground hover:text-foreground transition-all duration-150 active:scale-[0.97] cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#005EC4]/35 rounded-xl"
+            aria-label="Back"
+          >
+            <ArrowLeft className="h-5 w-5 stroke-[2]" />
+          </button>
+
+          <span className="text-xs font-medium text-emerald-700 dark:text-emerald-400">
+            {fromOnboarding ? "Setup Ready · Early Access" : "Early Access"}
+          </span>
+        </div>
+
+        <div className="flex-1 flex flex-col justify-center py-2">
+          <PaywallView
+            onboardingState={onboardingState}
+            onContinueUnmonitored={completeEarlyAccessExit}
+          />
+        </div>
+      </div>
+    </div>
+  );
+}

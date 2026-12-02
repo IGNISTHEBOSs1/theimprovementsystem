@@ -7,6 +7,7 @@ import androidx.core.view.WindowCompat;
 import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginHandle;
+import com.kinetic.app.widgets.KineticWidgetPlugin;
 import ee.forgr.capacitor.social.login.GoogleProvider;
 import ee.forgr.capacitor.social.login.ModifiedMainActivityForSocialLoginPlugin;
 import ee.forgr.capacitor.social.login.SocialLoginPlugin;
@@ -16,6 +17,7 @@ public class MainActivity extends BridgeActivity implements ModifiedMainActivity
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        registerPlugin(KineticWidgetPlugin.class);
         super.onCreate(savedInstanceState);
         // Enable true native edge-to-edge window insets
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);

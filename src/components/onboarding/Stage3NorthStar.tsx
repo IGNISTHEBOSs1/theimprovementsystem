@@ -1,10 +1,21 @@
 // src/components/onboarding/Stage3NorthStar.tsx
 import React from "react";
-import { Target, Compass, AlertTriangle, ArrowRight } from "lucide-react";
+import { Target, Compass, AlertTriangle, Check } from "lucide-react";
 import { motion } from "framer-motion";
 import { Keyboard } from "@capacitor/keyboard";
 import { isCapacitorNative } from "@/services/otaUpdateService";
 import { triggerHaptic } from "@/lib/haptics";
+import { soundEngine } from "@/hooks/useSoundEffects";
+import { useSafeReducedMotion } from "@/lib/useSafeReducedMotion";
+import { TIS_SPRINGS } from "@/lib/motion-tokens";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import {
+  PROVEN_BASELINES,
+  classifyGoalDomain,
+  detectMultipleObjectives,
+  DOMAIN_LABELS,
+} from "@/lib/goalDomain";
 
 interface Stage3Props {
   goal: string;
@@ -14,52 +25,61 @@ interface Stage3Props {
   onBack: () => void;
 }
 
-const INSPIRATION_CHIPS = [
-  { text: "Build consistent 5-mile aerobic endurance at sub-8:00 pace", cat: "athletic", label: "Athletic" },
-  { text: "Ship production software MVP and secure first 100 active users", cat: "engineering", label: "Engineering" },
-  { text: "Read, annotate, and synthesize 12 foundational books", cat: "intellectual", label: "Intellectual" },
-  { text: "Eliminate high-interest debt and build a 6-month cash reserve", cat: "financial", label: "Financial" },
-];
-
 export function Stage3NorthStar({ goal, category, onChange, onNext, onBack }: Stage3Props) {
+  const prefersReduced = useSafeReducedMotion();
   const charLimit = 80;
   const charsRemaining = charLimit - goal.length;
   const isOverLimit = charsRemaining < 0;
-  const isMultiGoal = /\band\b|\balso\b|\bplus\b|\b,\s*\w+/i.test(goal);
+  const isMultiGoal = detectMultipleObjectives(goal);
+  const detectedDomain = goal.trim() ? classifyGoalDomain(goal, category) : null;
 
-  const handleChipClick = (text: string, cat: string) => {
-    triggerHaptic.light();
-    onChange(text, cat);
+  const handleTextChange = (nextText: string) => {
+    const inferred = classifyGoalDomain(nextText);
+    onChange(nextText, inferred);
+  };
+
+  const handleChipClick = (text: string, domain: string) => {
+    triggerHaptic.medium();
+    soundEngine.playConfirmation();
+    onChange(text, domain);
   };
 
   return (
-    <div className="space-y-4">
-      <div className="space-y-1">
-        <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground leading-snug">
+    <div className="flex-1 flex flex-col gap-4 min-w-0">
+      <div className="space-y-1.5">
+        <h2 className="text-xl sm:text-2xl font-bold text-foreground leading-snug text-balance">
           Define your 90-day focus.
         </h2>
         <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed text-pretty">
-          One high-leverage objective. Maximum 80 characters.
+          One clear direction for the next 90 days.
         </p>
       </div>
 
-      {/* Goal Input Card */}
-      <div className="relative rounded-2xl border border-border/80 bg-card p-3.5 sm:p-4 shadow-[var(--shadow-card)] space-y-2.5">
-        <div className="flex items-center justify-between">
+      {/* Soft Elevated Goal Input Card */}
+      <div className="relative rounded-[24px] bg-card p-4 shadow-tactile-md space-y-3">
+        <div className="flex items-center justify-between gap-2">
           <span className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
-            <Target className="h-3.5 w-3.5 text-emerald-500" /> Primary Objective
+            <Target className="size-3.5 text-kinetic" aria-hidden="true" /> Primary Focus
           </span>
-          <span
-            className={`font-mono text-[11px] tabular-nums font-semibold ${
-              charsRemaining < 0
-                ? "text-destructive"
-                : charsRemaining < 12
-                ? "text-amber-500"
-                : "text-muted-foreground"
-            }`}
-          >
-            {goal.length} / {charLimit}
-          </span>
+          <div className="flex items-center gap-2">
+            {detectedDomain && detectedDomain !== "general" && (
+              <span className="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-kinetic/10 text-kinetic-ink">
+                {DOMAIN_LABELS[detectedDomain]}
+              </span>
+            )}
+            <span
+              className={cn(
+                "font-mono text-[11px] tabular-nums font-semibold",
+                charsRemaining < 0
+                  ? "text-destructive"
+                  : charsRemaining < 12
+                    ? "text-warning"
+                    : "text-muted-foreground",
+              )}
+            >
+              {goal.length} / {charLimit}
+            </span>
+          </div>
         </div>
 
         <label htmlFor="north-star-goal-input" className="sr-only">
@@ -68,11 +88,13 @@ export function Stage3NorthStar({ goal, category, onChange, onNext, onBack }: St
         <textarea
           id="north-star-goal-input"
           aria-label="Primary 90-day focus objective"
+          aria-invalid={isOverLimit}
+          aria-describedby={isOverLimit ? "goal-limit-error" : undefined}
           enterKeyHint="done"
-          rows={3}
+          rows={2}
           value={goal}
           maxLength={charLimit + 10}
-          onChange={(e) => onChange(e.target.value, category || "custom")}
+          onChange={(e) => handleTextChange(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "Enter" && !e.shiftKey) {
               e.preventDefault();
@@ -82,76 +104,110 @@ export function Stage3NorthStar({ goal, category, onChange, onNext, onBack }: St
               (e.target as HTMLTextAreaElement).blur();
             }
           }}
-          placeholder="e.g. Ship production MVP and secure first 100 paying customers..."
-          className="w-full resize-none rounded-xl border border-border/80 bg-background p-3 text-xs sm:text-sm text-foreground placeholder:text-muted-foreground shadow-xs focus:border-foreground/40 focus:outline-none focus:ring-1 focus:ring-foreground/40 transition-colors leading-relaxed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground"
+          placeholder="e.g. Study consistently for finals or Run a 5K..."
+          className={cn(
+            "w-full resize-none rounded-2xl border border-transparent bg-muted/45 p-3.5 text-xs sm:text-sm text-foreground placeholder:text-muted-foreground focus:bg-background focus:border-border/60 focus:outline-none focus:ring-2 focus:ring-cobalt/35 transition-[background-color,border-color,box-shadow] leading-relaxed",
+            isOverLimit && "border-destructive focus:ring-destructive/30",
+          )}
         />
+
+        {isOverLimit && (
+          <p id="goal-limit-error" role="alert" className="text-xs text-destructive">
+            Keep your focus under {charLimit} characters ({Math.abs(charsRemaining)} over).
+          </p>
+        )}
 
         {/* Multi-goal warning */}
         {isMultiGoal && (
           <motion.div
-            initial={{ opacity: 0, y: 4 }}
+            initial={prefersReduced ? false : { opacity: 0, y: 4 }}
             animate={{ opacity: 1, y: 0 }}
-            className="flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 p-2.5 text-xs text-amber-900 dark:text-amber-200"
+            className="flex items-start gap-2 rounded-2xl bg-warning/10 p-3 text-xs text-warning"
           >
-            <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-500 mt-0.5" />
-            <span className="leading-snug text-[11px]">
-              Keep it to one objective. Multiple goals split focus and slow progress.
+            <AlertTriangle className="size-3.5 shrink-0 mt-0.5" aria-hidden="true" />
+            <span className="leading-snug text-[11px] text-pretty">
+              Keep it to one objective. Multiple competing goals split focus and slow progress.
             </span>
           </motion.div>
         )}
       </div>
 
-      {/* Quick Inspiration Chips */}
-      <div className="space-y-1.5">
+      {/* Tactile Quick Inspiration Baselines */}
+      <div className="space-y-2">
         <span className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
-          <Compass className="h-3.5 w-3.5 text-emerald-500" /> Or pick a proven baseline:
+          <Compass className="size-3.5 text-kinetic" aria-hidden="true" /> Or start from a broad baseline:
         </span>
-        <div className="grid gap-1.5">
-          {INSPIRATION_CHIPS.map((chip) => {
+        <div className="grid gap-2">
+          {PROVEN_BASELINES.map((chip) => {
             const isSelected = goal === chip.text;
             return (
-              <button
+              <motion.button
                 key={chip.text}
                 type="button"
-                onClick={() => handleChipClick(chip.text, chip.cat)}
-                className={`text-left rounded-xl border p-2.5 sm:p-3 min-h-[44px] text-xs transition-colors active:scale-[0.98] motion-reduce:transform-none shadow-xs flex items-center justify-between gap-2.5 group cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground ${
+                aria-pressed={isSelected}
+                whileTap={prefersReduced ? undefined : { scale: 0.98 }}
+                transition={TIS_SPRINGS.snap}
+                onClick={() => handleChipClick(chip.text, chip.domain)}
+                className={cn(
+                  "text-left rounded-[20px] p-3 sm:p-3.5 min-h-[48px] text-xs transition-[background-color,box-shadow,transform] flex items-center justify-between gap-2.5 group cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cobalt/40",
                   isSelected
-                    ? "border-emerald-500/50 bg-accent/60 text-foreground ring-1 ring-emerald-500/30 font-semibold"
-                    : "border-border/80 bg-card hover:bg-muted/40 hover:border-foreground/20 text-foreground"
-                }`}
+                    ? "bg-kinetic/[0.08] ring-1 ring-kinetic/40 text-foreground font-semibold shadow-tactile-selected"
+                    : "bg-card text-foreground shadow-tactile-sm hover:bg-card/90",
+                )}
               >
-                <span className="text-foreground/90 group-hover:text-foreground transition-colors leading-snug flex-1 min-w-0 text-pretty text-[11px] sm:text-xs">
-                  "{chip.text}"
+                <span className="text-foreground/90 group-hover:text-foreground transition-colors leading-snug flex-1 min-w-0 text-pretty text-xs">
+                  {chip.text}
                 </span>
-                <span className={`text-[10px] font-medium shrink-0 px-2 py-0.5 rounded-md border ${
-                  isSelected
-                    ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30 font-semibold"
-                    : "text-muted-foreground bg-muted/60 border-border/60"
-                }`}>
-                  {chip.label}
-                </span>
-              </button>
+                <div className="flex items-center gap-2 shrink-0">
+                  <span
+                    className={cn(
+                      "text-[10px] font-medium px-2.5 py-0.5 rounded-full",
+                      isSelected
+                        ? "bg-kinetic/15 text-kinetic-ink font-semibold"
+                        : "text-muted-foreground bg-muted/60",
+                    )}
+                  >
+                    {chip.label}
+                  </span>
+                  {isSelected && (
+                    <span className="size-4 rounded-full bg-kinetic text-white flex items-center justify-center">
+                      <Check className="size-2.5 stroke-[3]" />
+                    </span>
+                  )}
+                </div>
+              </motion.button>
             );
           })}
         </div>
       </div>
 
-      <div className="flex gap-3 pt-1">
-        <button
+      <div className="flex gap-3 mt-auto pt-2">
+        <Button
           type="button"
-          onClick={onBack}
-          className="min-h-11 px-4 sm:px-5 rounded-xl border border-border bg-card hover:bg-muted/60 text-foreground text-xs sm:text-sm font-semibold transition-colors active:scale-[0.98] motion-reduce:transform-none shadow-xs cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground"
+          variant="secondary"
+          size="lg"
+          onClick={() => {
+            triggerHaptic.light();
+            soundEngine.playNavigation();
+            onBack();
+          }}
+          className="min-h-[48px] px-5 rounded-2xl bg-muted/60 hover:bg-muted/85 text-foreground shadow-none"
         >
           Back
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
+          size="lg"
           disabled={!goal.trim() || isOverLimit}
-          onClick={onNext}
-          className="flex-1 min-h-11 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-40 disabled:cursor-not-allowed font-semibold text-xs sm:text-sm tracking-wide transition-colors active:scale-[0.98] motion-reduce:transform-none shadow-xs flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground"
+          onClick={() => {
+            triggerHaptic.heavy();
+            soundEngine.playNavigation();
+            onNext();
+          }}
+          className="flex-1 min-h-[48px] rounded-2xl text-sm font-semibold"
         >
-          <span>Lock Focus</span>
-        </button>
+          Lock Focus
+        </Button>
       </div>
     </div>
   );

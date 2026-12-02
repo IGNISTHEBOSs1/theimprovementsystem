@@ -10,6 +10,10 @@ import {
   deriveJourneyPaceDetails,
   type GoalPaceResult,
 } from "../trajectory.ts";
+import {
+  nextOccurrencesToCreate,
+  inferCadenceFromDays,
+} from "../../hooks/useDashboardData.ts";
 import type { Quest } from "../../types/quest.ts";
 
 describe("P0 Fixes Verification Suite", () => {
@@ -31,7 +35,10 @@ describe("P0 Fixes Verification Suite", () => {
         {
           id: "q1",
           title: "Anchor 1",
-          priority: "focus",
+          priority: "Essential",
+          role: "focus",
+          timeFrame: "Today",
+          createdAt: new Date(now - 2 * dayMs).toISOString(),
           completed: true,
           failed: false,
           linkedToGoal: true,
@@ -41,7 +48,10 @@ describe("P0 Fixes Verification Suite", () => {
         {
           id: "q2",
           title: "Anchor 2",
-          priority: "routine",
+          priority: "Important",
+          role: "routine",
+          timeFrame: "Daily",
+          createdAt: new Date(now).toISOString(),
           completed: true,
           failed: false,
           linkedToGoal: true,
@@ -51,7 +61,10 @@ describe("P0 Fixes Verification Suite", () => {
         {
           id: "q3",
           title: "Anchor 3",
-          priority: "routine",
+          priority: "Important",
+          role: "routine",
+          timeFrame: "Daily",
+          createdAt: new Date(now).toISOString(),
           completed: true,
           failed: false,
           linkedToGoal: true,
@@ -61,7 +74,10 @@ describe("P0 Fixes Verification Suite", () => {
         {
           id: "q4",
           title: "Anchor 4",
-          priority: "routine",
+          priority: "Important",
+          role: "routine",
+          timeFrame: "Daily",
+          createdAt: new Date(now).toISOString(),
           completed: false,
           failed: false,
           linkedToGoal: true,
@@ -70,23 +86,20 @@ describe("P0 Fixes Verification Suite", () => {
       ];
 
       const trajectory = deriveTrajectory(mockQuests, "Launch Kinetic");
-      // Only resolved quests count as evidence
-      assert.equal(trajectory.actual.length, 3);
-      assert.equal(trajectory.currentPosition, 3);
+      // Multiple goal-linked resolutions on the same calendar day collapse to 1 day step
+      assert.equal(trajectory.actual.length, 2);
+      assert.equal(trajectory.currentPosition, 2);
 
-      // Point 1 was position 1
+      // Day 3 -> Day 5 progression
       assert.equal(trajectory.actual[0].position, 1);
-      // Point 2 was position 2
       assert.equal(trajectory.actual[1].position, 2);
-      // Point 3 was position 3
-      assert.equal(trajectory.actual[2].position, 3);
     });
 
-    it("pace calculation accurately reflects 3 of 90 completed anchors without projecting 90 at Day 5", () => {
+    it("pace calculation accurately reflects 3 distinct active days of 90 completed without projecting 90 at Day 5", () => {
       const mockQuests: Quest[] = [
-        { id: "1", title: "A1", priority: "focus", completed: true, failed: false, linkedToGoal: true, goalName: "Goal" },
-        { id: "2", title: "A2", priority: "routine", completed: true, failed: false, linkedToGoal: true, goalName: "Goal" },
-        { id: "3", title: "A3", priority: "routine", completed: true, failed: false, linkedToGoal: true, goalName: "Goal" },
+        { id: "1", title: "A1", priority: "Essential", role: "focus", timeFrame: "Today", createdAt: "2026-11-01T00:00:00.000Z", completed: true, failed: false, linkedToGoal: true, goalName: "Goal" },
+        { id: "2", title: "A2", priority: "Important", role: "routine", timeFrame: "Daily", createdAt: "2026-11-02T00:00:00.000Z", completed: true, failed: false, linkedToGoal: true, goalName: "Goal" },
+        { id: "3", title: "A3", priority: "Important", role: "routine", timeFrame: "Daily", createdAt: "2026-11-03T00:00:00.000Z", completed: true, failed: false, linkedToGoal: true, goalName: "Goal" },
       ];
 
       const pace = deriveGoalPace(mockQuests, "2026-12-31", undefined, "Goal");
@@ -94,6 +107,72 @@ describe("P0 Fixes Verification Suite", () => {
       assert.equal(pace.completedGoalQuests, 3);
       assert.equal(pace.remainingGoalQuests, 87);
       assert.equal(pace.targetCycleQuests, 90);
+    });
+
+    it("Fix #1: 1+5 tasks completed on 1 day count as +1 day step and 1 missed day burns only 1 flex day", () => {
+      const now = new Date("2026-11-20T12:00:00.000Z").getTime();
+      const dayMs = 24 * 60 * 60 * 1000;
+      const day1Iso = new Date(now - 5 * dayMs).toISOString();
+      const day2Iso = new Date(now - 2 * dayMs).toISOString();
+
+      // Day 1: 1 Focus + 5 Routines all completed -> +1 day (not +6)
+      const day1Quests: Quest[] = Array.from({ length: 6 }, (_, i) => ({
+        id: `d1-${i}`,
+        title: i === 0 ? "Primary Focus" : `Routine ${i}`,
+        priority: "Essential",
+        role: i === 0 ? "focus" : "routine",
+        timeFrame: "Today",
+        createdAt: day1Iso,
+        resolvedAt: day1Iso,
+        completed: true,
+        failed: false,
+        linkedToGoal: true,
+        goalName: "Launch Kinetic",
+      }));
+
+      // Day 2: All 6 expired/missed -> burns 1 flex day (not 6)
+      const day2Quests: Quest[] = Array.from({ length: 6 }, (_, i) => ({
+        id: `d2-${i}`,
+        title: i === 0 ? "Primary Focus" : `Routine ${i}`,
+        priority: "Essential",
+        role: i === 0 ? "focus" : "routine",
+        timeFrame: "Today",
+        createdAt: day2Iso,
+        resolvedAt: day2Iso,
+        completed: false,
+        failed: true,
+        linkedToGoal: true,
+        goalName: "Launch Kinetic",
+      }));
+
+      const targetDate = new Date(now + 80 * dayMs).toISOString().split("T")[0];
+      const pace = deriveGoalPace([...day1Quests, ...day2Quests], targetDate, now, "Launch Kinetic");
+      assert.ok(pace !== null);
+      assert.equal(pace.completedGoalQuests, 1);
+      assert.equal(pace.failedGoalQuests, 1);
+      assert.equal(pace.bufferDaysRemaining, 8);
+      assert.ok(pace.actualDailyPace <= 1.0);
+    });
+
+    it("Fix #2: 30-day and 60-day horizons compute Day 1 cleanly and scale ±10% flex days (3 and 6)", () => {
+      const now = new Date("2026-11-20T12:00:00.000Z").getTime();
+      const dayMs = 24 * 60 * 60 * 1000;
+
+      const target30 = new Date(now + 30 * dayMs).toISOString().split("T")[0];
+      const pace30 = deriveGoalPace([], target30, now, "Launch Kinetic", { horizonDays: 30 });
+      assert.ok(pace30 !== null);
+      assert.equal(pace30.targetCycleQuests, 30);
+      assert.equal(pace30.bufferDaysTotal, 3);
+      assert.equal(pace30.bufferDaysRemaining, 3);
+      assert.equal(pace30.elapsedDays, 1);
+
+      const target60 = new Date(now + 60 * dayMs).toISOString().split("T")[0];
+      const pace60 = deriveGoalPace([], target60, now, "Launch Kinetic", { horizonDays: 60 });
+      assert.ok(pace60 !== null);
+      assert.equal(pace60.targetCycleQuests, 60);
+      assert.equal(pace60.bufferDaysTotal, 6);
+      assert.equal(pace60.bufferDaysRemaining, 6);
+      assert.equal(pace60.elapsedDays, 1);
     });
   });
 
@@ -106,19 +185,19 @@ describe("P0 Fixes Verification Suite", () => {
     // 1 unresolved (goal-linked)
     const dataset: Quest[] = [
       // Goal-linked resolved (4 total: 3 completed, 1 failed)
-      { id: "1", title: "Goal Q1", priority: "focus", completed: true, failed: false, linkedToGoal: true, goalName: "Master Rust" },
-      { id: "2", title: "Goal Q2", priority: "routine", completed: true, failed: false, linkedToGoal: true, goalName: "Master Rust" },
-      { id: "3", title: "Goal Q3", priority: "routine", completed: true, failed: false, linkedToGoal: true, goalName: "Master Rust" },
-      { id: "4", title: "Goal Q4", priority: "routine", completed: false, failed: true, linkedToGoal: true, goalName: "Master Rust" },
+      { id: "1", title: "Goal Q1", priority: "Essential", role: "focus", timeFrame: "Today", createdAt: "2026-11-01T00:00:00.000Z", completed: true, failed: false, linkedToGoal: true, goalName: "Master Rust" },
+      { id: "2", title: "Goal Q2", priority: "Important", role: "routine", timeFrame: "Daily", createdAt: "2026-11-01T00:00:00.000Z", completed: true, failed: false, linkedToGoal: true, goalName: "Master Rust" },
+      { id: "3", title: "Goal Q3", priority: "Important", role: "routine", timeFrame: "Daily", createdAt: "2026-11-01T00:00:00.000Z", completed: true, failed: false, linkedToGoal: true, goalName: "Master Rust" },
+      { id: "4", title: "Goal Q4", priority: "Important", role: "routine", timeFrame: "Daily", createdAt: "2026-11-01T00:00:00.000Z", completed: false, failed: true, linkedToGoal: true, goalName: "Master Rust" },
       // Goal-linked unresolved
-      { id: "5", title: "Goal Q5", priority: "routine", completed: false, failed: false, linkedToGoal: true, goalName: "Master Rust" },
+      { id: "5", title: "Goal Q5", priority: "Important", role: "routine", timeFrame: "Daily", createdAt: "2026-11-01T00:00:00.000Z", completed: false, failed: false, linkedToGoal: true, goalName: "Master Rust" },
       // Non-goal resolved (6 total: 3 completed, 3 failed)
-      { id: "6", title: "General Q1", priority: "routine", completed: true, failed: false, linkedToGoal: false },
-      { id: "7", title: "General Q2", priority: "routine", completed: true, failed: false, linkedToGoal: false },
-      { id: "8", title: "General Q3", priority: "routine", completed: true, failed: false, linkedToGoal: false },
-      { id: "9", title: "General Q4", priority: "routine", completed: false, failed: true, linkedToGoal: false },
-      { id: "10", title: "General Q5", priority: "routine", completed: false, failed: true, linkedToGoal: false },
-      { id: "11", title: "General Q6", priority: "routine", completed: false, failed: true, linkedToGoal: false },
+      { id: "6", title: "General Q1", priority: "Important", role: "routine", timeFrame: "Daily", createdAt: "2026-11-01T00:00:00.000Z", completed: true, failed: false, linkedToGoal: false },
+      { id: "7", title: "General Q2", priority: "Important", role: "routine", timeFrame: "Daily", createdAt: "2026-11-01T00:00:00.000Z", completed: true, failed: false, linkedToGoal: false },
+      { id: "8", title: "General Q3", priority: "Important", role: "routine", timeFrame: "Daily", createdAt: "2026-11-01T00:00:00.000Z", completed: true, failed: false, linkedToGoal: false },
+      { id: "9", title: "General Q4", priority: "Important", role: "routine", timeFrame: "Daily", createdAt: "2026-11-01T00:00:00.000Z", completed: false, failed: true, linkedToGoal: false },
+      { id: "10", title: "General Q5", priority: "Important", role: "routine", timeFrame: "Daily", createdAt: "2026-11-01T00:00:00.000Z", completed: false, failed: true, linkedToGoal: false },
+      { id: "11", title: "General Q6", priority: "Important", role: "routine", timeFrame: "Daily", createdAt: "2026-11-01T00:00:00.000Z", completed: false, failed: true, linkedToGoal: false },
     ];
 
     it("authoritative overall follow-through is strictly 60% across all resolved commitments", () => {
@@ -409,26 +488,32 @@ describe("P0 Fixes Verification Suite", () => {
     });
 
     it("verifies depleted buffer threshold boundary (bufferDaysRemaining = 0) with real deriveGoalPace calculation", () => {
-      // Create real quests where exactly 9 failed goal quests exhaust the 9-day buffer
+      // Create real quests where 9 distinct missed calendar days exhaust the 9-day buffer
       const now = Date.now();
       const dayMs = 24 * 60 * 60 * 1000;
       const quests: Quest[] = Array.from({ length: 9 }, (_, i) => ({
         id: `fail-${i}`,
         title: `Missed Anchor ${i + 1}`,
-        priority: "routine" as const,
+        priority: "Important" as const,
+        role: "routine" as const,
+        timeFrame: "Daily",
+        createdAt: new Date(now - (13 - i) * dayMs).toISOString(),
         completed: false,
         failed: true,
         linkedToGoal: true,
         goalName: "Launch Kinetic",
-        resolvedAt: new Date(now - (8 - i) * dayMs).toISOString(),
+        resolvedAt: new Date(now - (13 - i) * dayMs).toISOString(),
       }));
 
-      // Add 10 completed goal quests across recent window
+      // Add completed goal quests on the most recent 5 distinct days (non-overlapping with misses)
       for (let i = 0; i < 10; i++) {
         quests.push({
           id: `done-${i}`,
           title: `Done Anchor ${i + 1}`,
-          priority: "routine" as const,
+          priority: "Important" as const,
+          role: "routine" as const,
+          timeFrame: "Daily",
+          createdAt: new Date(now - (i % 5) * dayMs).toISOString(),
           completed: true,
           failed: false,
           linkedToGoal: true,
@@ -475,6 +560,81 @@ describe("P0 Fixes Verification Suite", () => {
       assert.equal(scrubY, 166);
       // It must NOT be yGoal (82):
       assert.notEqual(scrubY, yGoal);
+    });
+
+    it("Fix #4: nextOccurrencesToCreate preserves role='focus', self-heals downgraded focus series, and enforces 1+5 slot limits", () => {
+      const todayStr = "2026-11-30";
+      const nowInstant = new Date("2026-11-30T08:00:00.000Z");
+      const yesterdayIso = "2026-11-29T08:00:00.000Z";
+      const dayBeforeIso = "2026-11-28T08:00:00.000Z";
+      const allDays = [0, 1, 2, 3, 4, 5, 6];
+
+      // Focus series whose Day 1 was role:'focus', then Day 2 was downgraded to role:'routine'
+      const quests: Quest[] = [
+        {
+          id: "f-day1",
+          title: "Primary Focus",
+          priority: "Essential",
+          role: "focus",
+          timeFrame: "Today",
+          seriesId: "s-focus",
+          recurrenceDays: allDays,
+          createdAt: dayBeforeIso,
+          resolvedAt: dayBeforeIso,
+          completed: true,
+          failed: false,
+          linkedToGoal: true,
+          goalName: "Launch Kinetic",
+        },
+        {
+          id: "f-day2",
+          title: "Primary Focus",
+          priority: "Essential",
+          role: "routine", // simulates historical downgrade bug
+          timeFrame: "Today",
+          seriesId: "s-focus",
+          recurrenceDays: allDays,
+          createdAt: yesterdayIso,
+          resolvedAt: yesterdayIso,
+          completed: true,
+          failed: false,
+          linkedToGoal: true,
+          goalName: "Launch Kinetic",
+        },
+        // Plus 6 recurring routines (only 5 may hydrate into routine slots)
+        ...Array.from({ length: 6 }, (_, i) => ({
+          id: `r-prev-${i}`,
+          title: `Routine ${i + 1}`,
+          priority: "Important" as const,
+          role: "routine" as const,
+          timeFrame: "Today",
+          seriesId: `s-routine-${i}`,
+          recurrenceDays: allDays,
+          createdAt: yesterdayIso,
+          resolvedAt: yesterdayIso,
+          completed: true,
+          failed: false,
+        })),
+      ];
+
+      const created = nextOccurrencesToCreate(quests, todayStr, nowInstant.getUTCDay(), nowInstant, "UTC");
+      const createdFocus = created.filter((q) => q.role === "focus");
+      const createdRoutines = created.filter((q) => q.role === "routine");
+
+      assert.equal(createdFocus.length, 1);
+      assert.equal(createdFocus[0].seriesId, "s-focus");
+      assert.equal(createdRoutines.length, 5);
+    });
+
+    it("inferCadenceFromDays round-trips Once, Daily, Weekdays, Weekends, Weekly, and Custom schedules", () => {
+      assert.deepEqual(inferCadenceFromDays(undefined), { cadence: "Once", customDays: [] });
+      assert.deepEqual(inferCadenceFromDays([]), { cadence: "Once", customDays: [] });
+      assert.deepEqual(inferCadenceFromDays([0, 1, 2, 3, 4, 5, 6]), { cadence: "Daily", customDays: [] });
+      assert.deepEqual(inferCadenceFromDays([1, 2, 3, 4, 5]), { cadence: "Weekdays", customDays: [] });
+      assert.deepEqual(inferCadenceFromDays([0, 6]), { cadence: "Weekends", customDays: [] });
+      assert.deepEqual(inferCadenceFromDays([3], 3), { cadence: "Weekly", customDays: [3] });
+      assert.deepEqual(inferCadenceFromDays([3], 1), { cadence: "Custom", customDays: [3] });
+      assert.deepEqual(inferCadenceFromDays([5, 1]), { cadence: "Custom", customDays: [1, 5] });
     });
   });
 });

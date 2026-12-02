@@ -1,5 +1,5 @@
 // src/components/dashboard/FirstLaunchState.tsx
-import React, { useState } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { OnboardingFlow } from "@/components/onboarding/OnboardingFlow";
 import { OnboardingState } from "@/components/onboarding/types";
@@ -7,6 +7,12 @@ import { useAuth } from "@/hooks/useAuth";
 import { useDashboardDataContext } from "@/providers/DashboardDataProvider";
 import { toast } from "@/hooks/use-toast";
 import { Loader2 } from "lucide-react";
+import {
+  saveSystemPreferences,
+  verifyIsNewAccount,
+  clearPendingOnboardingStorage,
+} from "@/lib/onboardingPreferences";
+import { startReverseTrial } from "@/services/monetizationService";
 
 interface FirstLaunchStateProps {
   name: string;
@@ -15,33 +21,62 @@ interface FirstLaunchStateProps {
 export function FirstLaunchState({ name }: FirstLaunchStateProps) {
   const navigate = useNavigate();
   const location = useLocation();
-  const { user, updateProfile, completeFirstLaunch } = useAuth();
-  const { seedOnboardingRoutines, reload } = useDashboardDataContext();
+  const { user, profile, updateProfile, completeFirstLaunch } = useAuth();
+  const {
+    state: dashboardState,
+    loading: dashboardLoading,
+    seedOnboardingRoutines,
+    reload,
+  } = useDashboardDataContext();
   const [isFinishing, setIsFinishing] = useState(false);
+  const hydratedRef = useRef(false);
 
-  const handleComplete = async (state: OnboardingState) => {
+  const handleComplete = useCallback(async (state: OnboardingState, isAutoHydration = false) => {
     setIsFinishing(true);
     try {
       const targetDate = new Date();
       targetDate.setDate(targetDate.getDate() + (state.horizonDays || 90));
       const targetDateStr = targetDate.toISOString().split("T")[0];
 
-      // If user is authenticated, persist to Supabase
+      // If user is authenticated, verify whether this account is genuinely new
+      // before auto-applying pre-signup onboarding data.
       if (user) {
+        if (isAutoHydration) {
+          const verification = verifyIsNewAccount(profile, dashboardState?.quests);
+          if (!verification.isNewAccount) {
+            clearPendingOnboardingStorage();
+            return;
+          }
+        }
+
+        // Persist execution window, region metadata, and signature name locally
+        saveSystemPreferences({
+          timeWindow: state.timeWindow,
+          horizonDays: state.horizonDays || 90,
+          bufferDays: state.bufferDays || 9,
+          failureReason: state.failureReason,
+          country: state.country,
+          utcOffset: state.utcOffset,
+          signatureName: state.signatureName?.trim() || "",
+        });
+
+        // Seed Primary Focus + supporting routines FIRST (before updating profile.timezone,
+        // which triggers DashboardDataProvider's timezone-dependent reload effect).
+        if (seedOnboardingRoutines && (state.primaryGoal || state.supportingRoutines?.length > 0)) {
+          try {
+            await seedOnboardingRoutines(state.supportingRoutines || [], state.primaryGoal);
+          } catch (rErr) {
+            console.warn("Could not seed onboarding commitments:", rErr);
+          }
+        }
+
+        const trimmedName = state.signatureName?.trim();
         await updateProfile({
+          ...(trimmedName ? { username: trimmedName } : {}),
           primary_goal: state.primaryGoal,
           primary_goal_target_date: targetDateStr,
           timezone: state.timezone,
         });
-
-        // Seed both supporting routines cleanly in a single batch
-        if (seedOnboardingRoutines && state.supportingRoutines?.length > 0) {
-          try {
-            await seedOnboardingRoutines(state.supportingRoutines, state.primaryGoal);
-          } catch (rErr) {
-            console.warn("Could not seed routine quests:", rErr);
-          }
-        }
 
         const { error: launchErr } = await completeFirstLaunch();
         if (launchErr) {
@@ -52,58 +87,102 @@ export function FirstLaunchState({ name }: FirstLaunchStateProps) {
           await reload();
         }
 
+        clearPendingOnboardingStorage();
+
+        // Model 1: Zero-card 14-day Pro reverse trial starts directly into Dashboard
+        startReverseTrial();
+
         toast({
-          title: "Trajectory Initialized",
-          description: "Your 90-day focus and routines are active in your cockpit.",
+          title: "14-Day Pro Preview Active",
+          description: "Your focus, routines, and ±10% buffer cone are ready. No card required.",
+        });
+        navigate("/", { replace: true });
+      } else {
+        // Persist local preview calibration and start Model 1 preview timer, then head to signup
+        saveSystemPreferences({
+          timeWindow: state.timeWindow,
+          horizonDays: state.horizonDays || 90,
+          bufferDays: state.bufferDays || 9,
+          failureReason: state.failureReason,
+          country: state.country,
+          utcOffset: state.utcOffset,
+          signatureName: state.signatureName?.trim() || "",
         });
 
-        // Navigate to cockpit if on standalone /onboarding route
-        if (location.pathname === "/onboarding") {
-          navigate("/", { replace: true });
-        }
-      } else {
-        // Unauthenticated visitor (e.g. preview, or completing onboarding prior to account creation)
-        localStorage.setItem("kinetic_pending_onboarding", JSON.stringify({
-          ...state,
-          primary_goal_target_date: targetDateStr,
-        }));
+        startReverseTrial();
+
+        localStorage.setItem(
+          "kinetic_pending_onboarding",
+          JSON.stringify({
+            ...state,
+            primary_goal_target_date: targetDateStr,
+          })
+        );
+        localStorage.setItem("kinetic_onboarding_done", "true");
         localStorage.setItem("kinetic_preview_completed", "true");
 
-        toast({
-          title: "Covenant Calibrated",
-          description: "Create your account or log in to seal your covenant in your personal cockpit.",
-        });
-
-        // Route to auth with signup mode to complete account initialization
         navigate("/auth?mode=signup", { replace: true });
       }
     } catch (err) {
       console.error("Failed to complete onboarding:", err);
-      // Fallback navigation so user is never trapped
       if (user) {
         await completeFirstLaunch();
         if (location.pathname === "/onboarding") navigate("/", { replace: true });
       } else {
-        navigate("/auth", { replace: true });
+        navigate("/auth?mode=signup", { replace: true });
       }
     } finally {
       setIsFinishing(false);
     }
-  };
+  }, [
+    user,
+    profile,
+    dashboardState?.quests,
+    updateProfile,
+    seedOnboardingRoutines,
+    completeFirstLaunch,
+    reload,
+    navigate,
+    location.pathname,
+  ]);
+
+  // If the user completed unauthenticated onboarding + paywall and just signed up,
+  // verify their account is genuinely new and apply their saved focus + routines automatically.
+  useEffect(() => {
+    if (!user || dashboardLoading || hydratedRef.current) return;
+    try {
+      const done = localStorage.getItem("kinetic_onboarding_done") === "true";
+      const raw = localStorage.getItem("kinetic_pending_onboarding");
+      if (done && raw) {
+        const verification = verifyIsNewAccount(profile, dashboardState?.quests);
+        if (!verification.isNewAccount) {
+          clearPendingOnboardingStorage();
+          return;
+        }
+        const parsed = JSON.parse(raw) as OnboardingState;
+        if (parsed && parsed.primaryGoal) {
+          hydratedRef.current = true;
+          void handleComplete(parsed, true);
+        }
+      }
+    } catch {
+      // Ignore malformed storage
+    }
+  }, [user, profile, dashboardState?.quests, dashboardLoading, handleComplete]);
 
   return (
-    <div className="relative min-h-[100dvh] w-full bg-background text-foreground flex flex-col items-center justify-start overflow-y-auto overflow-x-hidden pt-[calc(env(safe-area-inset-top,0px)+12px)] pb-[calc(env(safe-area-inset-bottom,0px)+24px)] px-3.5 sm:px-6 md:px-8">
+    <div className="relative min-h-[100dvh] w-full bg-background text-foreground flex flex-col items-center justify-start overflow-y-auto overflow-x-hidden pt-[calc(env(safe-area-inset-top,0px)+8px)] pb-[calc(env(safe-area-inset-bottom,0px)+16px)] px-3 sm:px-6">
       {/* Environmental light layer matching app shell */}
       <div className="env-light-layer pointer-events-none" aria-hidden="true" />
 
-      <div className="relative z-10 w-full max-w-2xl mx-auto min-w-0 flex-1 flex flex-col items-stretch justify-start py-1">
+      <div className="relative z-10 w-full max-w-xl mx-auto min-w-0 flex-1 flex flex-col items-stretch justify-start">
         {isFinishing ? (
-          <div className="rounded-2xl border border-border/80 bg-card p-8 flex flex-col items-center justify-center gap-4 text-center shadow-[var(--shadow-card)] my-auto">
+          <div className="flex flex-col items-center justify-center gap-4 text-center my-auto py-12">
             <Loader2 className="h-8 w-8 motion-safe:animate-spin text-foreground" />
             <div className="space-y-1">
-              <h3 className="text-base font-bold text-foreground">Initializing Cockpit Trajectory</h3>
+              <h3 className="text-base font-semibold text-foreground">Setting up your focus…</h3>
               <p className="text-xs text-muted-foreground">
-                Seeding 90-day horizon and supporting daily routines…
+                Preparing your dashboard and daily routines
               </p>
             </div>
           </div>

@@ -8,14 +8,6 @@ import { toServerLocalDate } from "@/lib/serverTime";
 // existing behavior, made explicit rather than silently assumed. This is
 // a read-time fallback only; no retroactive DB write is made to old
 // records.
-// Founder Decision (Visual override chunk): current-streak derivation.
-// Consecutive CALENDAR days (server-local, via the same
-// toServerLocalDate conversion used everywhere else in the app — no
-// second time model) with at least one completed Quest, counting
-// backward from today. Stops at the first day with zero completions.
-// This is a real, honestly-computed count from existing resolvedAt
-// data — not a fabricated or persisted number, and not gameable by
-// creating empty Quests (only `completed: true` counts).
 export function deriveResolvedAt(quest?: Quest | null): string {
   if (!quest) return new Date().toISOString();
   return quest.resolvedAt ?? quest.createdAt ?? new Date().toISOString();
@@ -125,9 +117,26 @@ export function deriveGoalStats(quests: Quest[], activeGoalName?: string | null)
   };
 }
 
-// Deterministic, evidence-based, 90-Anchor Quota / 9-Day Buffer Trajectory Engine.
+function toCalendarDateKey(isoTimestamp: string, timezone?: string): string {
+  const parsed = new Date(isoTimestamp);
+  if (!isNaN(parsed.getTime())) {
+    if (timezone) {
+      return toServerLocalDate(parsed, timezone).dateStr;
+    }
+    return parsed.toISOString().split("T")[0];
+  }
+  return isoTimestamp.slice(0, 10);
+}
+
+// Deterministic, evidence-based, calendar-day Trajectory Engine.
 // Pure function: same quests array in, same result out, every time. No AI, no external state, no randomness.
-export function deriveTrajectory(quests: Quest[], activeGoalName?: string | null): TrajectoryResult {
+// Multiple goal-linked completions on the same calendar day aggregate to +1 day-step so 1+5 routine setups
+// cannot inflate a 90-day trajectory to finish in 15 days or burn 6 flex days in a single missed night.
+export function deriveTrajectory(
+  quests: Quest[],
+  activeGoalName?: string | null,
+  timezone?: string,
+): TrajectoryResult {
   // Evidence rule: linkedToGoal === true AND (completed === true OR failed === true).
   // A Quest that is merely active or was never goal-linked contributes nothing —
   // creating a Quest never moves trajectory, only its resolution does.
@@ -136,23 +145,36 @@ export function deriveTrajectory(quests: Quest[], activeGoalName?: string | null
     .filter((q) => isLinkedToActiveGoal(q, activeGoalName) && (q.completed || q.failed))
     .sort((a, b) => (deriveResolvedAt(a) || "").localeCompare(deriveResolvedAt(b) || ""));
 
+  const byDay = new Map<string, Quest[]>();
+  for (const quest of evidence) {
+    const dayKey = toCalendarDateKey(deriveResolvedAt(quest), timezone);
+    const list = byDay.get(dayKey) ?? [];
+    list.push(quest);
+    byDay.set(dayKey, list);
+  }
+
   let actualPosition = 0;
   let intendedPosition = 0;
   const actual: TrajectoryPoint[] = [];
   const intended: TrajectoryPoint[] = [];
 
-  for (const quest of evidence) {
-    const outcome: "completed" | "failed" = quest.completed ? "completed" : "failed";
-    // Non-punitive: +1 for completed, +0 for missed (evidence never vanishes; plateaus).
-    // Intended advances at 1.0 anchor per step (nominal 90 anchors / 90 active days).
+  for (const dayQuests of byDay.values()) {
+    const completedList = dayQuests.filter((q) => q.completed);
+    const outcome: "completed" | "failed" = completedList.length > 0 ? "completed" : "failed";
+    const representative =
+      completedList.find((q) => q.role === "focus") ??
+      completedList[completedList.length - 1] ??
+      dayQuests[dayQuests.length - 1];
+
+    // Non-punitive: +1 per completed calendar day, +0 for missed day (evidence never vanishes; plateaus).
     if (outcome === "completed") {
       actualPosition += 1;
     }
     intendedPosition = Number((intendedPosition + 1.0).toFixed(2));
-    const timestamp = deriveResolvedAt(quest);
+    const timestamp = deriveResolvedAt(representative);
 
-    actual.push({ position: actualPosition, quest, timestamp, outcome });
-    intended.push({ position: intendedPosition, quest, timestamp, outcome: "completed" });
+    actual.push({ position: actualPosition, quest: representative, timestamp, outcome });
+    intended.push({ position: intendedPosition, quest: representative, timestamp, outcome: "completed" });
   }
 
   return {
@@ -328,7 +350,7 @@ export function deriveJourneyPaceDetails(pace: GoalPaceResult | null): JourneyPa
       status: "ahead",
       label: "Goal Achieved",
       badgeLabel: "Goal Completed",
-      explanation: "You have completed all 90 goal anchors! Your trajectory is fully accomplished.",
+      explanation: `You have completed all ${pace.targetCycleQuests} goal days! Your trajectory is fully accomplished.`,
       badgeVariant: "success",
     };
   }
@@ -344,10 +366,10 @@ export function deriveJourneyPaceDetails(pace: GoalPaceResult | null): JourneyPa
       if (pace.bufferDaysRemaining > 0) {
         criticalExplanation = "Target milestone date has arrived with steps remaining. Your flex buffer remains intact, but adjusting your target date in Profile is recommended to continue forward.";
       } else {
-        criticalExplanation = "Target milestone date has arrived and your 9-day flex buffer is depleted. Adjust your milestone date in Profile to re-establish your trajectory.";
+        criticalExplanation = `Target milestone date has arrived and your ${pace.bufferDaysTotal}-day flex buffer is depleted. Adjust your milestone date in Profile to re-establish your trajectory.`;
       }
     } else if (pace.bufferDaysRemaining <= 0) {
-      criticalExplanation = "Your 9-day flex buffer is depleted. Commit to your primary focus this week to rebuild your buffer corridor.";
+      criticalExplanation = `Your ${pace.bufferDaysTotal}-day flex buffer is depleted. Commit to your primary focus this week to rebuild your buffer corridor.`;
     }
 
     return {
@@ -418,29 +440,51 @@ export interface GoalPaceResult {
   isVirtualHorizon: boolean;
 }
 
-// Dynamic Anchor-Locked 90-Anchor Quota & 9-Day Buffer Bank Derivation.
-// Target volume: 90 Goal Anchors.
-// Buffer Bank: 9 Flex/Rest Days (strict 10% allowance for life variance).
-// B_rem = max(0, 9 - failedGoalQuests)
-// S = max(0, failedGoalQuests - 9)
-// If M <= 9 -> S = 0 (horizon does not slip, buffer absorbs misses).
-// If M > 9 -> S = M - 9 (every miss past day 9 adds +1 calendar day).
-// Pure function: deterministic, mathematically grounded, no artificial volatility.
+export interface GoalPaceOptions {
+  horizonDays?: number;
+  timezone?: string;
+}
+
+/**
+ * Resolves the active goal horizon duration (e.g. 30, 60, or 90 days),
+ * clamping to the user's tier allowance when Free limits are active.
+ */
+export function resolveGoalHorizonDays(params?: {
+  preferredHorizonDays?: number | null;
+  entitlementHorizonDays?: number | null;
+  hasProAccess?: boolean;
+}): number {
+  const raw = params?.preferredHorizonDays;
+  const preferred =
+    typeof raw === "number" && Number.isFinite(raw) && raw >= 1
+      ? Math.min(365, Math.round(raw))
+      : 90;
+  if (params?.hasProAccess === false && typeof params?.entitlementHorizonDays === "number") {
+    return Math.min(preferred, Math.max(1, Math.round(params.entitlementHorizonDays)));
+  }
+  return preferred;
+}
+
+// Dynamic Anchor-Locked Horizon Quota & ±10% Buffer Bank Derivation.
+// Target volume: baseHorizonDays (default 90; supports 30, 60, or custom horizons).
+// Buffer Bank: max(1, round(baseHorizonDays * 0.1)) flex/rest days.
+// Progress & misses are deduplicated by calendar day so 1+5 routines do not count as 6x.
 export function deriveGoalPace(
   quests: Quest[],
   targetDateStr: string | null | undefined,
   nowMs?: number,
   activeGoalName?: string | null,
+  options?: GoalPaceOptions,
 ): GoalPaceResult | null {
-  // Fix 6: No longer returns null when targetDateStr is absent.
-  // Previously a missing date caused Journey to fall back to arbitrary values
-  // (pace?.elapsedDays ?? 1) — chart looked authoritative but used fabricated
-  // coordinates. Now we synthesise a virtual 90-day horizon and set
-  // isVirtualHorizon = true so the UI can show a soft non-blocking banner.
   const now = typeof nowMs === "number" ? new Date(nowMs) : new Date();
   const safeQuests = Array.isArray(quests) ? quests.filter(Boolean) : [];
   const trimmedTargetDate = typeof targetDateStr === "string" ? targetDateStr.trim() : targetDateStr;
   const isVirtualHorizon = !trimmedTargetDate;
+
+  const baseHorizonDays =
+    typeof options?.horizonDays === "number" && Number.isFinite(options.horizonDays) && options.horizonDays >= 1
+      ? Math.min(365, Math.round(options.horizonDays))
+      : 90;
 
   let targetDate: Date;
   if (trimmedTargetDate) {
@@ -449,19 +493,40 @@ export function deriveGoalPace(
     );
     if (isNaN(targetDate.getTime())) return null;
   } else {
-    // Virtual horizon: 90 calendar days from today
-    targetDate = new Date(now.getTime() + 90 * 24 * 60 * 60 * 1000);
+    targetDate = new Date(now.getTime() + baseHorizonDays * 24 * 60 * 60 * 1000);
   }
 
-  const completedGoalQuests = safeQuests.filter((q) => isLinkedToActiveGoal(q, activeGoalName) && q.completed).length;
-  const failedGoalQuests = safeQuests.filter((q) => isLinkedToActiveGoal(q, activeGoalName) && q.failed).length;
+  // Deduplicate goal-linked evidence by calendar day so 1 Focus + 5 Routines = max 1 day-step
+  // and missing 1 calendar day consumes max 1 flex day.
+  const tz = options?.timezone;
+  const completedDaySet = new Set<string>();
+  const failedDaySet = new Set<string>();
+  for (const q of safeQuests) {
+    if (!isLinkedToActiveGoal(q, activeGoalName)) continue;
+    if (!q.completed && !q.failed) continue;
+    const dayKey = toCalendarDateKey(deriveResolvedAt(q), tz);
+    if (q.completed) {
+      completedDaySet.add(dayKey);
+    } else if (q.failed) {
+      failedDaySet.add(dayKey);
+    }
+  }
+  let missedDaysCount = 0;
+  for (const dayKey of failedDaySet) {
+    if (!completedDaySet.has(dayKey)) {
+      missedDaysCount += 1;
+    }
+  }
 
-  const targetCycleQuests = 90;
-  const bufferDaysTotal = 9;
+  const completedGoalQuests = completedDaySet.size;
+  const failedGoalQuests = missedDaysCount;
+
+  const targetCycleQuests = baseHorizonDays;
+  const bufferDaysTotal = Math.max(1, Math.round(baseHorizonDays * TRAJECTORY_BUFFER_RATIO));
   const bufferDaysRemaining = Math.max(0, bufferDaysTotal - failedGoalQuests);
   const horizonExtensionDays = Math.max(0, failedGoalQuests - bufferDaysTotal);
-  const projectedTotalDays = 90 + failedGoalQuests;
-  const cycleTotalDays = 90 + horizonExtensionDays;
+  const projectedTotalDays = baseHorizonDays + failedGoalQuests;
+  const cycleTotalDays = baseHorizonDays + horizonExtensionDays;
 
   // Dynamic target date accounts for excess horizon slips S
   const effectiveTargetDate = new Date(targetDate.getTime() + horizonExtensionDays * 24 * 60 * 60 * 1000);
@@ -471,11 +536,6 @@ export function deriveGoalPace(
   // Allow daysRemaining to reach 0 when diffMs <= 0
   const daysRemaining = Math.max(0, Math.ceil(diffMs / (1000 * 60 * 60 * 24)));
 
-  // Fix 1: Cycle start derived deterministically from user intent (targetDate),
-  // not from resolved quest timestamps. The old approach meant a new user with
-  // zero resolved quests got cycleStartMs = targetDate - 90 days, so
-  // elapsedDays = 90 on Day 1 of their cycle. New: always stable, independent
-  // of quest activity. If now < cycleStart (far-future target), clamps to Day 1.
   const cycleStartMs = targetDate.getTime() - cycleTotalDays * 24 * 60 * 60 * 1000;
   const rawElapsed = Math.floor((now.getTime() - cycleStartMs) / (1000 * 60 * 60 * 24)) + 1;
   const elapsedDays = Math.max(1, Math.min(cycleTotalDays, rawElapsed));
@@ -487,21 +547,22 @@ export function deriveGoalPace(
     ? Number(Math.min(3.0, Math.max(0.1, remainingGoalQuests / daysRemaining)).toFixed(2))
     : (remainingGoalQuests > 0 ? remainingGoalQuests : 0);
 
-  // Fix 2: Honest 7-day trailing average — no burst flattery.
-  // Old: max(overallPace, windowPace) meant 3 quests in one day = 3.0/day forever.
-  // New: strict 7-day window only. Before 3 days elapsed, report 0.0 (not enough
-  // signal) so the UI shows "Establishing baseline" rather than inflated confidence.
+  // Honest 7-day trailing day-completion rate — deduplicated by calendar day
   const TRAILING_WINDOW_DAYS = 7;
   const MIN_OBSERVATION_DAYS = 3;
   const observedDays = TRAILING_WINDOW_DAYS;
   const windowStart = now.getTime() - TRAILING_WINDOW_DAYS * 24 * 60 * 60 * 1000;
 
-  const recentGoalCompletedQuests = safeQuests.filter((q) => {
-    if (!isLinkedToActiveGoal(q, activeGoalName) || !q.completed) return false;
-    const resolved = new Date(deriveResolvedAt(q)).getTime();
-    return !isNaN(resolved) && resolved >= windowStart;
-  });
-  const recentGoalCompleted = recentGoalCompletedQuests.length;
+  const recentCompletedDaySet = new Set<string>();
+  for (const q of safeQuests) {
+    if (!isLinkedToActiveGoal(q, activeGoalName) || !q.completed) continue;
+    const resolvedIso = deriveResolvedAt(q);
+    const resolvedMs = new Date(resolvedIso).getTime();
+    if (!isNaN(resolvedMs) && resolvedMs >= windowStart) {
+      recentCompletedDaySet.add(toCalendarDateKey(resolvedIso, tz));
+    }
+  }
+  const recentGoalCompleted = recentCompletedDaySet.size;
 
   const hasEnoughData = elapsedDays >= MIN_OBSERVATION_DAYS;
   const actualDailyPace = Number(
@@ -511,13 +572,12 @@ export function deriveGoalPace(
   const nominalDailyPace = 1.0;
   const paceRatio = Number((actualDailyPace / nominalDailyPace).toFixed(2));
 
-  // Fix 3a: isOnTrack is now purely buffer-based — decoupled from velocity.
-  // "On track" = the horizon hasn't slipped yet and buffer is not exhausted.
+  // isOnTrack is purely buffer-based — decoupled from velocity.
   const isOnTrack =
     remainingGoalQuests === 0 ||
     (horizonExtensionDays === 0 && bufferDaysRemaining > 0 && !isHorizonExpired && daysRemaining > 0);
 
-  // Fix 3b: Five-state paceStatus — authoritative velocity & buffer signal aligned with decision table.
+  // Five-state paceStatus
   const paceStatus: PaceStatus = (() => {
     if (!hasEnoughData)              return "establishing";
     if (remainingGoalQuests === 0)   return "ahead";
@@ -529,7 +589,7 @@ export function deriveGoalPace(
     ) {
       return "critical";
     }
-    if (paceRatio > 1.1)             return "ahead";
+    if (paceRatio > 1.1 || completedGoalQuests > elapsedDays) return "ahead";
     if (paceRatio >= 0.9)            return "nominal";
     return "behind";
   })();

@@ -1,13 +1,16 @@
 // src/components/onboarding/OnboardingProgress.tsx
 import React from "react";
 import { motion } from "framer-motion";
+import { useSafeReducedMotion } from "@/lib/useSafeReducedMotion";
 
 interface OnboardingProgressProps {
-  currentStep: number; // 1 to 7
-  totalSteps?: number; // 7
+  currentStep: number; // 1 to 6
+  totalSteps?: number; // 6
 }
 
-export function OnboardingProgress({ currentStep, totalSteps = 7 }: OnboardingProgressProps) {
+export function OnboardingProgress({ currentStep, totalSteps = 6 }: OnboardingProgressProps) {
+  const prefersReduced = useSafeReducedMotion();
+
   return (
     <div
       className="w-full select-none py-1.5"
@@ -26,17 +29,15 @@ export function OnboardingProgress({ currentStep, totalSteps = 7 }: OnboardingPr
           return (
             <div
               key={stepNumber}
-              className="relative flex-1 h-full rounded-full bg-muted/70 border border-border/70 overflow-hidden"
+              className="relative flex-1 h-full rounded-full bg-muted/85 overflow-hidden shadow-tactile-track"
             >
-              {isCompleted && (
-                <div className="h-full w-full bg-emerald-500 rounded-full shadow-xs" />
-              )}
+              {isCompleted && <div className="h-full w-full bg-kinetic rounded-full" />}
               {isCurrent && (
                 <motion.div
-                  className="h-full bg-emerald-500 rounded-full shadow-xs"
-                  initial={{ width: "0%" }}
+                  className="h-full bg-kinetic rounded-full"
+                  initial={prefersReduced ? { width: "100%" } : { width: "0%" }}
                   animate={{ width: "100%" }}
-                  transition={{ duration: 0.35, ease: "easeOut" }}
+                  transition={prefersReduced ? { duration: 0.01 } : { duration: 0.35, ease: "easeOut" }}
                 />
               )}
             </div>

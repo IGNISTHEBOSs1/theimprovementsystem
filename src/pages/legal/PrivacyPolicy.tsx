@@ -1,0 +1,105 @@
+import React from "react";
+import { Link } from "react-router-dom";
+import { LegalPageLayout } from "@/components/shared/LegalPageLayout";
+
+export default function PrivacyPolicy() {
+  return (
+    <LegalPageLayout
+      title="Privacy Policy"
+      subtitle="How Kinetic collects, stores locally, syncs, and lets you delete your personal data."
+    >
+      <section className="space-y-2">
+        <h2 className="text-base font-semibold text-foreground">1. Operator &amp; Scope</h2>
+        <p>
+          Kinetic is an independent personal goal-tracking application operated from{" "}
+          <strong>Rajasthan, India</strong> (with zero affiliation to any third-party company or institution).{" "}
+          <span className="text-muted-foreground">
+            [Commercial correspondence address added prior to paid launch]
+          </span>
+        </p>
+      </section>
+
+      <section className="space-y-2">
+        <h2 className="text-base font-semibold text-foreground">2. What Data We Collect &amp; Upload</h2>
+        <p>When you create an account, Kinetic stores only the minimum operational fields needed to run your focus and routine workspace in our Supabase database:</p>
+        <ul className="list-disc pl-5 space-y-1.5 text-muted-foreground">
+          <li>
+            <strong className="text-foreground">Authentication Account (Supabase Auth):</strong> Your email address, salted/hashed password (if using email signup), or OAuth identity token if you choose Google Sign-In.
+          </li>
+          <li>
+            <strong className="text-foreground">Profile Table (<code>public.profiles</code>):</strong> User ID, display name (<code>username</code>), your 90-day focus text (<code>primary_goal</code>), optional target date (<code>primary_goal_target_date</code>), local IANA timezone (<code>timezone</code>), onboarding flag (<code>has_completed_first_launch</code>), and timestamps.
+          </li>
+          <li>
+            <strong className="text-foreground">Commitments Ledger (<code>public.game_state</code>):</strong> The titles, priority labels, role (focus vs. routine), completion status, schedule days, and completion timestamps of your tasks and routines inside the <code>quests</code> array.
+          </li>
+        </ul>
+      </section>
+
+      <section className="space-y-2">
+        <h2 className="text-base font-semibold text-foreground">3. Local Storage vs. Remote Cloud Encryption</h2>
+        <p>
+          We want to be completely transparent about how your data is stored:
+        </p>
+        <ul className="list-disc pl-5 space-y-1.5 text-muted-foreground">
+          <li>
+            <strong className="text-foreground">On Your Device (Unencrypted Standard Web Storage):</strong> Interface preferences, pre-signup onboarding drafts, theme mode, and audio settings are stored in standard browser/WebView <code>localStorage</code> and <code>sessionStorage</code>. They are <strong>not encrypted</strong> at the application layer—treat physical device security accordingly.
+          </li>
+          <li>
+            <strong className="text-foreground">Remote Cloud Database (Supabase, Seoul <code>ap-northeast-2</code>):</strong> Your synced account profile and task history are transmitted over HTTPS/TLS and stored in Supabase infrastructure hosted in the <code>ap-northeast-2</code> (Seoul) region with Row-Level Security (RLS) limiting reads/writes to your own authenticated User ID.
+          </li>
+        </ul>
+      </section>
+
+      <section className="space-y-2">
+        <h2 className="text-base font-semibold text-foreground">4. Third-Party Services &amp; Data Transfers</h2>
+        <ul className="list-disc pl-5 space-y-1.5 text-muted-foreground">
+          <li>
+            <strong className="text-foreground">Supabase Inc.:</strong> Provides authentication and Postgres database hosting in <code>ap-northeast-2</code> (Seoul).
+          </li>
+          <li>
+            <strong className="text-foreground">Google Sign-In / Identity Services:</strong> Activated only when you choose to sign in with Google or trigger One-Tap sign-in; governed by Google&apos;s Privacy Policy.
+          </li>
+          <li>
+            <strong className="text-foreground">GitHub Releases (Android App Updates):</strong> When using the native Android app and checking for updates, the app requests release metadata from GitHub Releases, which transmits your standard network IP address to GitHub.
+          </li>
+          <li>
+            We do <strong>not</strong> sell your personal data, serve third-party ads, or run third-party advertising analytics pixels.
+          </li>
+        </ul>
+      </section>
+
+      <section className="space-y-2">
+        <h2 className="text-base font-semibold text-foreground">5. Retention, Export &amp; Account Deletion</h2>
+        <p>
+          You can download your entire synced JSON profile and full commitment history at any time in <strong>Settings &rarr; Export Personal Vault</strong>. You can permanently delete your account—removing your database rows (<code>profiles</code>, <code>game_state</code>), your Supabase authentication user record, and local device storage—at any time via{" "}
+          <Link to="/account-deletion" className="text-foreground underline underline-offset-2 font-medium">
+            Account Deletion
+          </Link>{" "}
+          or in Settings.
+        </p>
+      </section>
+
+      <section className="space-y-2">
+        <h2 className="text-base font-semibold text-foreground">6. Your Rights (India DPDP Act, GDPR &amp; US Privacy)</h2>
+        <p>
+          Depending on where you live, you have the right to access, correct, export, or erase your personal data and withdraw consent at any time. To exercise these rights or contact our grievance officer, email{" "}
+          <a href="mailto:kineticusersupport@gmail.com" className="text-foreground underline underline-offset-2 font-medium">
+            kineticusersupport@gmail.com
+          </a>{" "}
+          or{" "}
+          <a href="mailto:kineticappofficial@gmail.com" className="text-foreground underline underline-offset-2 font-medium">
+            kineticappofficial@gmail.com
+          </a>{" "}
+          (Kinetic Grievance Officer, Pending Formal Appointment).
+        </p>
+      </section>
+
+      <section className="space-y-2">
+        <h2 className="text-base font-semibold text-foreground">7. Open-Source Attribution</h2>
+        <p className="text-muted-foreground">
+          Kinetic uses open-source libraries and typography distributed under permissive licenses, including <strong>SIL OFL 1.1</strong> (Inter, Instrument Serif, JetBrains Mono, Orbitron), <strong>Remix Icon License 1.0</strong> / <strong>ISC</strong> (lucide-react), <strong>MPL-2.0</strong>, and <strong>MIT</strong> packages. World map outline coordinates (<code>globeData.json</code>) are generated from <strong>Natural Earth 110m</strong> (Public Domain) and bundled locally for decorative onboarding visualization.
+        </p>
+      </section>
+    </LegalPageLayout>
+  );
+}

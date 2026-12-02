@@ -1,6 +1,6 @@
 import { FormEvent, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowRight, Check, Repeat, Settings2, Target } from "lucide-react";
+import { ArrowRight, Repeat, Settings2, Target } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -46,8 +46,13 @@ export function TodaysCommitment({
   routineAvailable = true,
 }: TodaysCommitmentProps) {
   const [commitment, setCommitment] = useState(initialValues?.title ?? "");
+  const requestedRole = initialRole ?? initialValues?.role;
   const defaultRole: QuestRole =
-    initialRole ?? initialValues?.role ?? (focusAvailable ? "focus" : "routine");
+    requestedRole === "focus" && !focusAvailable && routineAvailable
+      ? "routine"
+      : requestedRole === "routine" && !routineAvailable && focusAvailable
+        ? "focus"
+        : requestedRole ?? (focusAvailable ? "focus" : "routine");
   const [role, setRole] = useState<QuestRole>(defaultRole);
   const [linkedToGoal, setLinkedToGoal] = useState(initialValues?.linkedToGoal ?? Boolean(goalLabel));
   const [showOptions, setShowOptions] = useState(Boolean(initialValues && initialValues.priority !== "Essential"));
@@ -76,10 +81,12 @@ export function TodaysCommitment({
   };
 
   const cadenceInvalid = showOptions && cadence === "Custom" && customDays.length === 0;
+  const roleUnavailable =
+    (role === "focus" && !focusAvailable) || (role === "routine" && !routineAvailable);
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
-    if (!commitment.trim() || committing || cadenceInvalid) return;
+    if (!commitment.trim() || committing || cadenceInvalid || roleUnavailable) return;
     onCommit(
       commitment.trim(),
       linkedToGoal,
@@ -91,8 +98,11 @@ export function TodaysCommitment({
   };
 
   return (
-    <section
-      className="milled-slab rounded-2xl p-6 sm:p-7 shadow-[var(--shadow-card)] space-y-6"
+    <motion.section
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={TIS_SPRINGS.settle}
+      className="milled-slab rounded-2xl p-5 sm:p-6 shadow-[var(--shadow-card)] space-y-5"
       aria-labelledby="todays-commitment-heading"
       onKeyDown={(e) => {
         if (e.key === "Escape" && onCancel && !committing) {
@@ -101,181 +111,129 @@ export function TodaysCommitment({
         }
       }}
     >
-      <div className="flex items-center justify-between pb-1 border-b border-border/50">
-        <p className="text-xs font-mono font-medium text-primary">New Commitment</p>
-        {onCancel && (
-          <button
-            type="button"
-            onClick={onCancel}
-            disabled={committing}
-            className="text-xs text-muted-foreground hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md px-2 py-1 cursor-pointer active:scale-95"
-          >
-            Cancel
-          </button>
-        )}
-      </div>
-
-      <div>
-        <h2 id="todays-commitment-heading" className="text-base sm:text-lg font-semibold tracking-tight text-foreground">
-          What are you committing to?
+      <div className="flex items-center justify-between gap-3">
+        <h2 id="todays-commitment-heading" className="text-xl font-bold tracking-tight text-foreground">
+          New Task
         </h2>
-        <p className="text-xs text-muted-foreground mt-0.5">
-          Define your focus or choose a routine to protect steady momentum.
-        </p>
+        <span className="text-[11px] font-mono font-medium text-muted-foreground">
+          {role === "focus" ? "1 Focus slot" : "Max 5 routines"}
+        </span>
       </div>
 
-      <form onSubmit={handleSubmit} className="flex flex-col gap-6">
-        {/* STEP 1: NAME THE COMMITMENT */}
-        <div className="space-y-1.5">
-          <Label htmlFor="commitment-title" className="text-xs font-semibold text-foreground block">
-            1. Name your commitment
-          </Label>
+      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+        {/* 1. HERO TASK INPUT */}
+        <div>
           <Input
             id="commitment-title"
             name="title"
             autoComplete="off"
             value={commitment}
             onChange={(event) => setCommitment(event.target.value)}
-            placeholder="e.g. Master system architecture or 20-min daily run…"
-            aria-label="Your commitment"
+            placeholder="What needs your focus today?"
+            aria-label="Task title"
             disabled={committing}
-            className="min-h-12 bg-background/80 text-sm px-4 rounded-xl border-border/80 focus-visible:ring-emerald-500/30 shadow-2xs"
+            className="h-13 bg-background text-base font-medium px-4 rounded-xl border-border/80 focus-visible:ring-4 focus-visible:ring-cobalt/20 focus-visible:border-cobalt shadow-2xs"
             autoFocus
           />
         </div>
 
-        {/* STEP 2: CHOOSE ROLE: PRIMARY FOCUS OR ROUTINE */}
-        <div className="space-y-2">
-          <Label className="text-xs font-semibold text-foreground block">
-            2. Choose type
-          </Label>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {/* Primary Focus Option */}
-            <button
-              type="button"
-              disabled={committing || (!focusAvailable && role !== "focus")}
-              onClick={() => handleRoleChange("focus")}
-              className={cn(
-                "flex items-start gap-3 p-4 rounded-xl border text-left transition-colors cursor-pointer relative focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 active:scale-[0.98]",
-                role === "focus"
-                  ? "border-emerald-500/80 ring-1 ring-emerald-500/30 bg-background/90 shadow-xs"
-                  : "border-border/80 bg-background/50 hover:bg-muted/30",
-                !focusAvailable && role !== "focus" && "opacity-50 cursor-not-allowed hover:bg-background/50",
-              )}
-            >
-              <div className={cn(
-                "size-8 rounded-lg flex items-center justify-center shrink-0 border mt-0.5 transition-colors",
-                role === "focus" ? "border-emerald-500/50 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" : "border-border bg-muted/40 text-muted-foreground"
-              )}>
-                <Target className="size-4" aria-hidden="true" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-1.5">
-                  <span className="text-sm font-semibold text-foreground">Primary Focus</span>
-                  <span className="text-[10px] font-mono font-medium px-2 py-0.5 rounded-md bg-muted text-muted-foreground">
-                    1 slot
-                  </span>
-                </div>
-                <p className="text-xs text-muted-foreground mt-1 leading-snug">
-                  Your dominant, non-negotiable anchor for today.
-                </p>
-                {!focusAvailable && role !== "focus" && (
-                  <span className="text-xs text-amber-700 dark:text-amber-400 font-medium mt-1 inline-block">
-                    Slot currently occupied
-                  </span>
-                )}
-              </div>
-            </button>
+        {/* 2. APPLE-STYLE ANIMATED SEGMENTED CONTROL */}
+        <div
+          className="grid grid-cols-2 gap-1 rounded-xl border border-border/80 bg-muted/50 p-1 shadow-2xs"
+          role="radiogroup"
+          aria-label="Task type"
+        >
+          {(["focus", "routine"] as const).map((optionRole) => {
+            const isSelected = role === optionRole;
+            const isAvailable = optionRole === "focus" ? focusAvailable : routineAvailable;
+            const disabledOption = committing || (!isAvailable && !isSelected);
+            const Icon = optionRole === "focus" ? Target : Repeat;
+            const title = optionRole === "focus" ? "Primary Focus" : "Routine";
 
-            {/* Supporting Routine Option */}
-            <button
-              type="button"
-              disabled={committing || (!routineAvailable && role !== "routine")}
-              onClick={() => handleRoleChange("routine")}
-              className={cn(
-                "flex items-start gap-3 p-4 rounded-xl border text-left transition-colors cursor-pointer relative focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 active:scale-[0.98]",
-                role === "routine"
-                  ? "border-emerald-500/80 ring-1 ring-emerald-500/30 bg-background/90 shadow-xs"
-                  : "border-border/80 bg-background/50 hover:bg-muted/30",
-                !routineAvailable && role !== "routine" && "opacity-50 cursor-not-allowed hover:bg-background/50",
-              )}
-            >
-              <div className={cn(
-                "size-8 rounded-lg flex items-center justify-center shrink-0 border mt-0.5 transition-colors",
-                role === "routine" ? "border-emerald-500/50 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" : "border-border bg-muted/40 text-muted-foreground"
-              )}>
-                <Repeat className="size-4" aria-hidden="true" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-1.5">
-                  <span className="text-sm font-semibold text-foreground">Supporting Routine</span>
-                  <span className="text-[10px] font-mono font-medium px-2 py-0.5 rounded-md bg-muted text-muted-foreground">
-                    Max 5
-                  </span>
-                </div>
-                <p className="text-xs text-muted-foreground mt-1 leading-snug">
-                  A regular repeating practice that protects momentum.
-                </p>
-                {!routineAvailable && role !== "routine" && (
-                  <span className="text-xs text-amber-700 dark:text-amber-400 font-medium mt-1 inline-block">
-                    All 5 routine slots occupied
-                  </span>
+            return (
+              <button
+                key={optionRole}
+                type="button"
+                role="radio"
+                aria-checked={isSelected}
+                disabled={disabledOption}
+                onClick={() => handleRoleChange(optionRole)}
+                className={cn(
+                  "relative min-h-10 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium tracking-tight transition-colors z-10 flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35 active:scale-[0.98]",
+                  isSelected ? "text-foreground font-semibold" : "text-muted-foreground hover:text-foreground",
+                  disabledOption && "opacity-45 cursor-not-allowed",
                 )}
-              </div>
-            </button>
-          </div>
+              >
+                {isSelected && (
+                  <motion.div
+                    layoutId="newTaskRoleSegment"
+                    transition={TIS_SPRINGS.settle}
+                    className="absolute inset-0 rounded-lg bg-card border border-border/80 shadow-xs z-[-1]"
+                  />
+                )}
+                <Icon className={cn("size-4 shrink-0", isSelected ? "text-emerald-500" : "text-muted-foreground")} aria-hidden="true" />
+                <span className="truncate">{title}</span>
+              </button>
+            );
+          })}
         </div>
 
-        {/* STEP 3: LINK TO CURRENT GOAL */}
+        {roleUnavailable && (
+          <p className="text-[11px] font-medium text-amber-600 dark:text-amber-400 px-1">
+            {role === "focus"
+              ? "Today's focus slot is already set."
+              : "All 5 daily routine slots are full."}
+          </p>
+        )}
+
+        {/* 3. GOAL LINK TOGGLE ROW */}
         {goalLabel && (
-          <div className="space-y-2">
-            <Label className="text-xs font-semibold text-foreground block">
-              3. Link to North Star goal
-            </Label>
-            <div className="flex items-center gap-3 p-3.5 rounded-xl border border-border/70 recessed-track shadow-2xs">
+          <label
+            htmlFor="linked-to-goal"
+            className={cn(
+              "flex items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-xl border cursor-pointer transition-colors select-none",
+              linkedToGoal
+                ? "border-emerald-500/40 bg-emerald-500/[0.06]"
+                : "border-border/70 bg-muted/20 hover:bg-muted/35",
+            )}
+          >
+            <div className="flex items-center gap-2.5 min-w-0 flex-1">
               <Checkbox
                 id="linked-to-goal"
                 checked={linkedToGoal}
                 onCheckedChange={(checked) => setLinkedToGoal(checked === true)}
                 disabled={committing}
-                className="size-4.5"
+                className="size-4.5 shrink-0"
               />
-              <Label
-                htmlFor="linked-to-goal"
-                className="flex items-center gap-1.5 text-xs text-foreground cursor-pointer select-none font-medium flex-1 truncate"
-              >
-                <Target className="size-3.5 text-primary shrink-0" aria-hidden="true" />
-                <span className="truncate">{goalLabel}</span>
-              </Label>
+              <span className="text-xs text-foreground font-medium truncate">
+                {goalLabel}
+              </span>
             </div>
             {linkedToGoal && (
-              <div className="mt-2 flex items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-400 animate-in fade-in duration-200">
-                <Check className="size-3 text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true" />
-                <span className="truncate">
-                  Advances 90-day goal / Step #{completedGoalQuests + 1} of 90
-                </span>
-              </div>
+              <span className="text-[11px] font-mono font-semibold text-emerald-600 dark:text-emerald-400 shrink-0 tabular-nums">
+                Step #{completedGoalQuests + 1}/90
+              </span>
             )}
-          </div>
+          </label>
         )}
 
-        {/* STEP 4: OPTIONAL SETTINGS (PROGRESSIVE DISCLOSURE) */}
-        <div className="space-y-2 pt-1 border-t border-border/40">
-          <div className="flex items-center justify-between pt-2">
-            <span className="text-xs font-semibold text-muted-foreground">
-              4. Schedule & Priority
-            </span>
-            <button
-              type="button"
-              onClick={() => setShowOptions((v) => !v)}
-              disabled={committing}
-              className="flex items-center gap-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md px-2 py-1 cursor-pointer"
-              aria-expanded={showOptions}
-            >
+        {/* 4. COLLAPSIBLE SCHEDULE & PRIORITY */}
+        <div className="space-y-2">
+          <button
+            type="button"
+            onClick={() => setShowOptions((v) => !v)}
+            disabled={committing}
+            className="w-full flex items-center justify-between gap-2 px-1 py-1.5 text-xs transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-lg cursor-pointer"
+            aria-expanded={showOptions}
+          >
+            <span className="flex items-center gap-1.5 font-medium text-muted-foreground">
               <Settings2 className="size-3.5" aria-hidden="true" />
-              <span>{showOptions ? "Hide options" : "Custom cadence & priority"}</span>
-            </button>
-          </div>
+              <span>{priority} · {cadence}</span>
+            </span>
+            <span className="font-medium text-cobalt-ink">
+              {showOptions ? "Done" : "Customize"}
+            </span>
+          </button>
 
           <AnimatePresence initial={false}>
             {showOptions && (
@@ -367,18 +325,29 @@ export function TodaysCommitment({
           </AnimatePresence>
         </div>
 
-        {/* SUBMIT BUTTON */}
-        <div className="pt-2 flex justify-end border-t border-border/40">
+        {/* ACTION BUTTONS */}
+        <div className="pt-2 flex items-center gap-3">
+          {onCancel && (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={onCancel}
+              disabled={committing}
+              className="min-h-11 px-5 py-2.5 font-medium tracking-tight rounded-xl text-xs sm:text-sm border-border/80 transition-all duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35"
+            >
+              Cancel
+            </Button>
+          )}
           <Button
             type="submit"
-            className="min-h-11 px-6 font-semibold rounded-xl text-xs sm:text-sm active:scale-[0.98] transition-colors"
-            disabled={committing || !commitment.trim() || cadenceInvalid}
+            className="flex-1 min-h-11 px-5 py-2.5 font-medium tracking-tight rounded-xl text-xs sm:text-sm bg-cobalt hover:bg-cobalt-hover text-white shadow-xs transition-all duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35"
+            disabled={committing || !commitment.trim() || cadenceInvalid || roleUnavailable}
           >
-            {committing ? "Committing…" : `Commit to ${role === "focus" ? "Primary Focus" : "Supporting Routine"}`}
+            {committing ? "Saving…" : role === "focus" ? "Set Primary Focus" : "Add Routine"}
             {!committing && <ArrowRight className="size-4 ml-1.5" aria-hidden="true" />}
           </Button>
         </div>
       </form>
-    </section>
+    </motion.section>
   );
 }

@@ -51,6 +51,15 @@ export default {
           DEFAULT: "hsl(var(--warning))",
           foreground: "hsl(var(--warning-foreground))",
         },
+        kinetic: {
+          DEFAULT: "hsl(var(--kinetic-emerald))",
+          ink: "hsl(var(--kinetic-emerald-ink))",
+        },
+        cobalt: {
+          DEFAULT: "hsl(var(--kinetic-cobalt))",
+          hover: "hsl(var(--kinetic-cobalt-hover))",
+          ink: "hsl(var(--kinetic-cobalt-ink))",
+        },
         muted: {
           DEFAULT: "hsl(var(--muted))",
           foreground: "hsl(var(--muted-foreground))",
@@ -88,6 +97,13 @@ export default {
         lg: "var(--radius)",
         md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)",
+      },
+      boxShadow: {
+        "tactile-sm": "var(--shadow-tactile-sm)",
+        "tactile-md": "var(--shadow-tactile-md)",
+        "tactile-lg": "var(--shadow-tactile-lg)",
+        "tactile-selected": "var(--shadow-tactile-selected)",
+        "tactile-track": "var(--shadow-tactile-track)",
       },
       keyframes: {
         "accordion-down": {

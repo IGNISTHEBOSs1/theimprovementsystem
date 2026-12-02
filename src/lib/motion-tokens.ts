@@ -159,16 +159,16 @@ export const pageTransitionVariants = {
     x: 0,
     opacity: 1,
     transition: {
-      x: { type: "spring", stiffness: 450, damping: 36, restDelta: 0.001 },
-      opacity: { duration: 0.18, ease: "easeOut" },
+      x: { type: "spring" as const, stiffness: 450, damping: 36, restDelta: 0.001 },
+      opacity: { duration: 0.18, ease: "easeOut" as const },
     },
   },
   exit: (direction: number) => ({
     x: direction < 0 ? 18 : -18,
     opacity: 0,
     transition: {
-      x: { type: "spring", stiffness: 450, damping: 36, restDelta: 0.001 },
-      opacity: { duration: 0.14, ease: "easeIn" },
+      x: { type: "spring" as const, stiffness: 450, damping: 36, restDelta: 0.001 },
+      opacity: { duration: 0.14, ease: "easeIn" as const },
     },
   }),
 };

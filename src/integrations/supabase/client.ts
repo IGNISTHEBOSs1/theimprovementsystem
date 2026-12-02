@@ -1,9 +1,83 @@
 import { createClient } from '@supabase/supabase-js';
+import { Capacitor, CapacitorHttp } from '@capacitor/core';
 import type { Database } from './types';
 import { logNetworkError, logSupabaseError, PERF_THRESHOLDS_MS } from '@/lib/devDiagnostics';
 
 const SUPABASE_URL = "https://xbrzrxfntixkiykfczjf.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhicnpyeGZudGl4a2l5a2ZjempmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzM4MzgxODQsImV4cCI6MjA4OTQxNDE4NH0.pnPti3O2u14daEWAen3Y2LvZHXeFYMFg7bWLJmXr-ZA";
+
+function normalizeHeaders(headersInit?: HeadersInit): Record<string, string> {
+  const result: Record<string, string> = {};
+  if (!headersInit) return result;
+  if (headersInit instanceof Headers) {
+    headersInit.forEach((value, key) => {
+      result[key] = value;
+    });
+  } else if (Array.isArray(headersInit)) {
+    for (const [key, value] of headersInit) {
+      result[key] = value;
+    }
+  } else {
+    for (const [key, value] of Object.entries(headersInit)) {
+      if (value !== undefined) result[key] = String(value);
+    }
+  }
+  return result;
+}
+
+/**
+ * Resilient fetch for Supabase calls:
+ * 1. Uses standard fetch() first.
+ * 2. On Android/iOS native WebViews, if WebView fetch fails (e.g. QUIC/DNS/socket reset),
+ *    falls back to CapacitorHttp native networking (OkHttp/HttpURLConnection).
+ * 3. On web, retries once after 350ms on transient network failures.
+ */
+const resilientFetch: typeof fetch = async (input, init) => {
+  try {
+    return await fetch(input, init);
+  } catch (err) {
+    if (Capacitor.isNativePlatform()) {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      const method = (init?.method ?? 'GET').toUpperCase();
+      const headers = normalizeHeaders(init?.headers);
+      let data: unknown = init?.body;
+      if (typeof data === 'string') {
+        const contentType = headers['content-type'] || headers['Content-Type'] || '';
+        if (contentType.includes('application/json')) {
+          try {
+            data = JSON.parse(data);
+          } catch {
+            // Keep raw string
+          }
+        }
+      }
+
+      const nativeRes = await CapacitorHttp.request({
+        url,
+        method,
+        headers,
+        data,
+        connectTimeout: 12000,
+        readTimeout: 15000,
+      });
+
+      const responseBody =
+        typeof nativeRes.data === 'string'
+          ? nativeRes.data
+          : nativeRes.data == null
+            ? ''
+            : JSON.stringify(nativeRes.data);
+
+      return new Response(responseBody, {
+        status: nativeRes.status,
+        headers: nativeRes.headers,
+      });
+    }
+
+    await new Promise((resolve) => setTimeout(resolve, 350));
+    return await fetch(input, init);
+  }
+};
 
 /**
  * Dev-only network diagnostics: logs ONLY failed requests (thrown network
@@ -19,7 +93,7 @@ const devDiagnosticFetch: typeof fetch = async (input, init) => {
 
   let response: Response;
   try {
-    response = await fetch(input, init);
+    response = await resilientFetch(input, init);
   } catch (err) {
     const durationMs = performance.now() - start;
     logNetworkError({ url, method, durationMs, body: err instanceof Error ? err.message : err });
@@ -49,10 +123,9 @@ export const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABL
     persistSession: true,
     autoRefreshToken: true,
   },
-  // Only attach the diagnostic fetch wrapper in development. In
-  // production `global.fetch` is left undefined, so the Supabase client
-  // uses the platform's native fetch directly with no wrapper at all.
-  ...(import.meta.env.DEV ? { global: { fetch: devDiagnosticFetch } } : {}),
+  global: {
+    fetch: import.meta.env?.DEV ? devDiagnosticFetch : resilientFetch,
+  },
 });
 
 /**
@@ -114,7 +187,7 @@ if (import.meta.env.DEV) {
     }) as T;
   }
 
-  // @ts-expect-error — dev-only diagnostic override of the public method signature
+  // Dev-only diagnostic override of the public method signature
   supabase.from = (table: string) => {
     const builder = originalFrom(table as never);
     return wrapBuilder(builder, `${table}.query`);

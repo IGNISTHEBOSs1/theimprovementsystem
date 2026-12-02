@@ -1,32 +1,57 @@
 // src/components/onboarding/Stage4Scaffolding.tsx
-import React, { useState } from "react";
-import { Check, Plus, Lock, Layers, ArrowRight } from "lucide-react";
+import React, { useMemo, useState } from "react";
+import { Check, Plus, Lock, Layers, X } from "lucide-react";
 import { motion } from "framer-motion";
 import { triggerHaptic } from "@/lib/haptics";
+import { soundEngine } from "@/hooks/useSoundEffects";
+import { useSafeReducedMotion } from "@/lib/useSafeReducedMotion";
+import { TIS_SPRINGS } from "@/lib/motion-tokens";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import {
+  classifyGoalDomain,
+  DOMAIN_LABELS,
+  getTailoredRoutines,
+} from "@/lib/goalDomain";
 
 interface Stage4Props {
+  goal?: string;
+  category?: string;
   selectedRoutines: string[];
   onChange: (routinesOrFn: string[] | ((prev: string[]) => string[])) => void;
   onNext: () => void;
   onBack: () => void;
 }
 
-const PRESET_ROUTINES = [
-  "90-minute uninterrupted deep work execution block",
-  "Daily production code push or architectural review",
-  "45-minute Zone 2 aerobic cardio or resistance session",
-  "Daily 15-minute joint mobility & active recovery routine",
-  "8 hours non-negotiable sleep & recovery protocol",
-  "Read 20 pages of foundational technical literature",
-  "1 proactive customer or stakeholder outreach dialog",
-];
-
 const MAX_ROUTINES = 5;
 
-export function Stage4Scaffolding({ selectedRoutines, onChange, onNext, onBack }: Stage4Props) {
+export function Stage4Scaffolding({
+  goal = "",
+  category,
+  selectedRoutines,
+  onChange,
+  onNext,
+  onBack,
+}: Stage4Props) {
+  const prefersReduced = useSafeReducedMotion();
   const [customInput, setCustomInput] = useState("");
   const [showCustom, setShowCustom] = useState(false);
   const [badgeBump, setBadgeBump] = useState(false);
+
+  const detectedDomain = useMemo(
+    () => classifyGoalDomain(goal, category),
+    [goal, category],
+  );
+  const tailoredPresets = useMemo(
+    () => getTailoredRoutines(goal, category),
+    [goal, category],
+  );
+
+  // Preserve custom routines added by user so they render alongside tailored presets
+  const displayRoutines = useMemo(() => {
+    const customSelected = selectedRoutines.filter((r) => !tailoredPresets.includes(r));
+    return [...tailoredPresets, ...customSelected];
+  }, [tailoredPresets, selectedRoutines]);
 
   const triggerBump = () => {
     setBadgeBump(true);
@@ -39,13 +64,16 @@ export function Stage4Scaffolding({ selectedRoutines, onChange, onNext, onBack }
       const isSelected = prev.includes(routine);
       if (isSelected) {
         triggerHaptic.light();
+        soundEngine.playTap();
         return prev.filter((r) => r !== routine);
       }
       if (prev.length >= MAX_ROUTINES) {
         triggerHaptic.error();
+        soundEngine.playError();
         return prev;
       }
-      triggerHaptic.light();
+      triggerHaptic.medium();
+      soundEngine.playConfirmation();
       return [...prev, routine];
     });
   };
@@ -53,7 +81,13 @@ export function Stage4Scaffolding({ selectedRoutines, onChange, onNext, onBack }
   const handleAddCustom = () => {
     const trimmed = customInput.trim();
     if (!trimmed || selectedRoutines.length >= MAX_ROUTINES) return;
-    triggerHaptic.light();
+    if (selectedRoutines.includes(trimmed)) {
+      setCustomInput("");
+      setShowCustom(false);
+      return;
+    }
+    triggerHaptic.medium();
+    soundEngine.playConfirmation();
     triggerBump();
     onChange([...selectedRoutines, trimmed]);
     setCustomInput("");
@@ -61,91 +95,110 @@ export function Stage4Scaffolding({ selectedRoutines, onChange, onNext, onBack }
   };
 
   return (
-    <div className="space-y-4">
-      <div className="space-y-1">
+    <div className="flex-1 flex flex-col gap-4 min-w-0">
+      <div className="space-y-1.5">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground leading-snug">
+          <h2 className="text-xl sm:text-2xl font-bold text-foreground leading-snug text-balance">
             Select supporting routines.
           </h2>
-          {/* Spring-bumped counter badge */}
+          {/* Spring-bumped counter pill */}
           <motion.div
-            animate={{ scale: badgeBump ? 1.15 : 1.0 }}
+            animate={prefersReduced ? undefined : { scale: badgeBump ? 1.1 : 1.0 }}
             transition={{ type: "spring", stiffness: 600, damping: 20 }}
-            className={`rounded-full px-2.5 py-0.5 text-xs font-medium flex items-center gap-1.5 shrink-0 transition-colors shadow-xs ${
+            className={cn(
+              "rounded-full px-3 py-1 text-xs font-medium flex items-center gap-1.5 shrink-0 transition-colors",
               selectedRoutines.length === MAX_ROUTINES
-                ? "bg-accent text-accent-foreground border border-border"
-                : "bg-muted text-muted-foreground border border-border"
-            }`}
+                ? "bg-kinetic/12 text-kinetic-ink"
+                : "bg-muted/75 text-muted-foreground",
+            )}
           >
             {selectedRoutines.length === MAX_ROUTINES ? (
-              <Lock className="h-2.5 w-2.5 text-emerald-500" />
+              <Lock className="size-3 text-kinetic" aria-hidden="true" />
             ) : (
-              <Layers className="h-2.5 w-2.5 text-muted-foreground" />
+              <Layers className="size-3 text-muted-foreground" aria-hidden="true" />
             )}
-            <span>Selected: <span className="font-mono tabular-nums font-bold">{selectedRoutines.length} / {MAX_ROUTINES}</span></span>
+            <span>
+              <span className="font-mono tabular-nums font-bold">
+                {selectedRoutines.length}/{MAX_ROUTINES}
+              </span>
+            </span>
           </motion.div>
         </div>
+
         <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed text-pretty">
-          Choose up to 5 daily habits that directly advance your 90-day focus.
+          Up to 5 daily habits tailored for{" "}
+          <span className="text-foreground font-medium">
+            {detectedDomain !== "general" ? DOMAIN_LABELS[detectedDomain] : "your focus"}
+          </span>
+          .
         </p>
       </div>
 
-      <div className="grid gap-1.5" role="group" aria-label="Supporting routines">
-        {PRESET_ROUTINES.map((routine) => {
+      <div className="grid gap-2" role="group" aria-label="Supporting routines">
+        {displayRoutines.map((routine) => {
           const isSelected = selectedRoutines.includes(routine);
           const isDisabled = !isSelected && selectedRoutines.length >= MAX_ROUTINES;
 
           return (
-            <button
+            <motion.button
               key={routine}
               type="button"
               disabled={isDisabled}
               aria-pressed={isSelected}
+              whileTap={prefersReduced || isDisabled ? undefined : { scale: 0.98 }}
+              transition={TIS_SPRINGS.snap}
               onClick={() => handleToggle(routine)}
-              className={`w-full min-h-[44px] flex items-center justify-between rounded-xl border p-2.5 sm:p-3 text-left text-xs transition-colors active:scale-[0.98] motion-reduce:transform-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground disabled:opacity-40 disabled:cursor-not-allowed ${
+              className={cn(
+                "w-full min-h-[48px] flex items-center justify-between rounded-[20px] p-3 sm:p-3.5 text-left text-xs transition-[background-color,box-shadow,transform] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cobalt/40 disabled:opacity-45 disabled:cursor-not-allowed",
                 isSelected
-                  ? "border-emerald-500/50 bg-accent/60 text-foreground font-semibold shadow-xs ring-1 ring-emerald-500/30"
+                  ? "bg-kinetic/[0.08] ring-1 ring-kinetic/40 text-foreground font-semibold shadow-tactile-selected"
                   : isDisabled
-                  ? "border-border/40 bg-muted/20 text-muted-foreground/50 opacity-40 cursor-not-allowed"
-                  : "border-border/80 bg-card text-foreground hover:border-border hover:bg-muted/40 shadow-xs"
-              }`}
+                    ? "bg-muted/30 text-muted-foreground/60"
+                    : "bg-card text-foreground shadow-tactile-sm hover:bg-card/90",
+              )}
             >
-              <span className="pr-3 leading-snug text-[11px] sm:text-xs">{routine}</span>
+              <span className="pr-3 leading-snug text-xs text-pretty">{routine}</span>
               <div
-                className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-colors ${
+                className={cn(
+                  "flex size-6 shrink-0 items-center justify-center rounded-full transition-[background-color,color,transform]",
                   isSelected
-                    ? "border-emerald-500 bg-emerald-500 text-white shadow-xs"
+                    ? "bg-kinetic text-white shadow-xs"
                     : isDisabled
-                    ? "border-border/40 bg-muted/40 text-muted-foreground/40"
-                    : "border-border/90 bg-muted/30 text-muted-foreground/70"
-                }`}
+                      ? "bg-muted/60 text-muted-foreground/50"
+                      : "bg-muted/70 text-muted-foreground",
+                )}
               >
-                {isSelected && <Check className="h-3.5 w-3.5 stroke-[3]" />}
-                {!isSelected && !isDisabled && <Plus className="h-3 w-3 stroke-[2.2] opacity-70" />}
-                {isDisabled && <Lock className="h-2.5 w-2.5 text-muted-foreground/60" />}
+                {isSelected && <Check className="size-3.5 stroke-[3]" />}
+                {!isSelected && !isDisabled && <Plus className="size-3.5 stroke-[2.2]" />}
+                {isDisabled && <Lock className="size-3" />}
               </div>
-            </button>
+            </motion.button>
           );
         })}
       </div>
 
-      {/* Custom routine add option */}
-      {selectedRoutines.length < MAX_ROUTINES && (
+      {/* Custom routine add option or 5/5 cap note */}
+      {selectedRoutines.length >= MAX_ROUTINES ? (
+        <p role="status" className="text-xs text-muted-foreground text-center pt-0.5">
+          5 routines selected, tap any item to swap.
+        </p>
+      ) : (
         <div className="pt-0.5">
           {!showCustom ? (
             <button
               type="button"
               onClick={() => setShowCustom(true)}
-              className="w-full min-h-[44px] rounded-xl border border-dashed border-border/90 hover:border-foreground/30 bg-muted/20 hover:bg-muted/40 px-3.5 text-xs text-muted-foreground hover:text-foreground flex items-center justify-center gap-2 font-medium transition-colors cursor-pointer active:scale-[0.98] motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground"
+              className="w-full min-h-[48px] rounded-[20px] bg-muted/45 hover:bg-muted/70 px-4 text-xs text-muted-foreground hover:text-foreground flex items-center justify-center gap-2 font-medium transition-[background-color,color,transform] cursor-pointer active:scale-[0.98] motion-reduce:transform-none disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cobalt/35"
             >
-              <Plus className="h-3.5 w-3.5 text-emerald-500" />
+              <Plus className="size-3.5 text-kinetic" aria-hidden="true" />
               <span>Define custom routine</span>
             </button>
           ) : (
-            <div className="flex gap-2">
+            <div className="flex gap-2 items-center">
               <input
                 id="custom-routine-input"
                 aria-label="Custom routine title"
+                autoFocus
                 type="text"
                 value={customInput}
                 onChange={(e) => setCustomInput(e.target.value)}
@@ -153,39 +206,69 @@ export function Stage4Scaffolding({ selectedRoutines, onChange, onNext, onBack }
                   if (e.key === "Enter") {
                     e.preventDefault();
                     handleAddCustom();
+                  } else if (e.key === "Escape") {
+                    setCustomInput("");
+                    setShowCustom(false);
                   }
                 }}
                 placeholder="e.g. 20-min vocal warm-up..."
-                className="flex-1 h-11 rounded-xl border border-border/80 bg-background px-3 text-xs text-foreground placeholder:text-muted-foreground focus:border-foreground/40 focus:outline-none focus:ring-1 focus:ring-foreground/40 shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground"
+                className="flex-1 h-12 rounded-2xl border border-transparent bg-muted/50 px-3.5 text-xs sm:text-sm text-foreground placeholder:text-muted-foreground focus:bg-card focus:border-border/60 focus:outline-none focus:ring-2 focus:ring-cobalt/35 transition-[background-color,border-color,box-shadow]"
               />
-              <button
+              <Button
                 type="button"
                 onClick={handleAddCustom}
-                className="h-11 px-4 rounded-xl bg-primary text-primary-foreground font-semibold text-xs active:scale-[0.96] motion-reduce:transform-none shadow-xs cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground"
+                disabled={!customInput.trim()}
+                className="h-12 px-5 rounded-2xl text-xs font-semibold"
               >
                 Add
+              </Button>
+              <button
+                type="button"
+                aria-label="Cancel custom routine"
+                onClick={() => {
+                  setCustomInput("");
+                  setShowCustom(false);
+                }}
+                className="size-11 shrink-0 rounded-2xl bg-muted/50 hover:bg-muted/80 text-muted-foreground hover:text-foreground flex items-center justify-center cursor-pointer active:scale-[0.97] disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cobalt/35"
+              >
+                <X className="size-4" aria-hidden="true" />
               </button>
             </div>
           )}
         </div>
       )}
 
-      <div className="flex gap-3 pt-1">
-        <button
+      <div className="flex gap-3 mt-auto pt-2">
+        <Button
           type="button"
-          onClick={onBack}
-          className="min-h-11 px-4 sm:px-5 rounded-xl border border-border bg-card hover:bg-muted/60 text-foreground text-xs sm:text-sm font-semibold transition-colors active:scale-[0.98] motion-reduce:transform-none shadow-xs cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground"
+          variant="secondary"
+          size="lg"
+          onClick={() => {
+            triggerHaptic.light();
+            soundEngine.playNavigation();
+            onBack();
+          }}
+          className="min-h-[48px] px-5 rounded-2xl bg-muted/60 hover:bg-muted/85 text-foreground shadow-none"
         >
           Back
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
+          size="lg"
           disabled={selectedRoutines.length === 0}
-          onClick={onNext}
-          className="flex-1 min-h-11 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-40 disabled:cursor-not-allowed font-semibold text-xs sm:text-sm tracking-wide transition-colors active:scale-[0.98] motion-reduce:transform-none shadow-xs flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground"
+          onClick={() => {
+            triggerHaptic.heavy();
+            soundEngine.playNavigation();
+            onNext();
+          }}
+          className="flex-1 min-h-[48px] rounded-2xl text-sm font-semibold"
         >
-          <span>Lock Routines (<span className="font-mono tabular-nums">{selectedRoutines.length}/{MAX_ROUTINES}</span>)</span>
-        </button>
+          Lock Routines (
+          <span className="font-mono tabular-nums">
+            {selectedRoutines.length}/{MAX_ROUTINES}
+          </span>
+          )
+        </Button>
       </div>
     </div>
   );

@@ -40,7 +40,7 @@ const comparisons: ComparisonRow[] = [
     basis: "Daily task load",
     subBasis: "Cognitive overhead & willpower",
     otherText: "Endless 15–20 item checklist overwhelm",
-    kineticText: "Strict 1 Focus + up to 5 Routines (<2 min execution)",
+    kineticText: "Strict 1 Focus + up to 5 Routines (no cluttered backlog)",
   },
   {
     basis: "Core metric of progress",
@@ -49,10 +49,10 @@ const comparisons: ComparisonRow[] = [
     kineticText: "Dynamic 90-day trajectory & velocity index",
   },
   {
-    basis: "Privacy & cost",
-    subBasis: "Data sovereignty & paywalls",
-    otherText: "Paywalled streaks & cloud data harvesting",
-    kineticText: "100% Free forever & local-first data privacy",
+    basis: "Privacy & pricing",
+    subBasis: "Data sovereignty & access",
+    otherText: "Locked features & ad tracking",
+    kineticText: "14-day Pro preview · Free 30-day core · Zero ad tracking",
   },
 ];
 

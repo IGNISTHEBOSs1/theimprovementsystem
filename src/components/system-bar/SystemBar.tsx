@@ -29,7 +29,7 @@ const NAV_ITEMS = [
   },
   {
     to: "/quests",
-    label: "Quests",
+    label: "Tasks",
     icon: CheckSquare,
   },
   {
@@ -186,7 +186,7 @@ export default function SystemBar({
             }}
             className={({ isActive: active }) =>
               cn(
-                "w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.98]",
+                "w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#005EC4]/35 active:scale-[0.98]",
                 active
                   ? "bg-accent text-accent-foreground font-semibold"
                   : "text-muted-foreground hover:text-foreground hover:bg-accent/40"
@@ -204,7 +204,7 @@ export default function SystemBar({
               triggerHaptic("selection");
               window.dispatchEvent(new CustomEvent("kinetic:toggle-command-palette"));
             }}
-            className="w-full flex items-center justify-between px-3 py-2 rounded-lg border border-border/70 bg-card/60 hover:bg-accent hover:text-accent-foreground text-xs text-muted-foreground transition-colors group cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.98]"
+            className="w-full flex items-center justify-between px-3 py-2 rounded-xl border border-border/70 bg-card/60 hover:bg-accent hover:text-accent-foreground text-xs text-muted-foreground transition-colors group cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#005EC4]/35 active:scale-[0.98]"
             title="Open Command Palette (⌘K / Ctrl+K)"
             aria-label="Open command palette"
           >
@@ -220,37 +220,41 @@ export default function SystemBar({
       </aside>
 
       {/* ─────────────────────────────────────────────────────────
-          Mobile dock
+          Mobile floating capsule dock (Direction A)
       ───────────────────────────────────────────────────────── */}
+      <div
+        aria-hidden="true"
+        className="md:hidden fixed inset-x-0 bottom-0 z-30 pointer-events-none bg-gradient-to-t from-background via-background/75 to-transparent"
+        style={{
+          height: "calc(84px + env(safe-area-inset-bottom, 0px))",
+        }}
+      />
+
       <nav
         className="
           glass-dock
           md:hidden
           fixed
-          bottom-0
-          inset-x-0
-          w-full
+          inset-x-3
+          max-w-md
+          mx-auto
           z-40
+          h-[62px]
+          p-1.5
           flex
           items-stretch
-          rounded-none
-          border-t
-          border-x-0
-          border-b-0
-          border-border/80
+          rounded-full
           isolate
           select-none
         "
         style={{
-          paddingBottom: "env(safe-area-inset-bottom, 0px)",
-          height: "calc(56px + env(safe-area-inset-bottom, 0px))",
+          bottom: "calc(10px + env(safe-area-inset-bottom, 0px))",
         }}
         aria-label="Primary navigation, mobile"
       >
         {NAV_ITEMS.map(
           ({ to, label, icon: Icon }) => {
             const active = isActive(to);
-            const isProfile = to === "/profile";
 
             return (
               <NavLink
@@ -269,26 +273,26 @@ export default function SystemBar({
                   items-center
                   justify-center
                   min-w-[44px]
-                  h-14
+                  h-full
+                  rounded-full
                   touch-manipulation
                   focus-visible:outline-none
                   focus-visible:ring-2
-                  focus-visible:ring-ring
-                  active:scale-[0.96]
+                  focus-visible:ring-cobalt/50
+                  active:scale-[0.95]
                   transition-transform
-                  duration-100
+                  duration-150
                   group
                 "
               >
-                {/* 1. Concentric sliding active pill indicator enclosing both icon and label */}
+                {/* 1. Concentric sliding active pill indicator matching capsule curvature */}
                 {active && (
                   <motion.div
                     layoutId="system-bar-active-indicator-mobile"
                     className="
                       absolute
-                      inset-x-1
-                      inset-y-1.5
-                      rounded-xl
+                      inset-0
+                      rounded-full
                       glass-nav-pill
                       pointer-events-none
                       z-0
@@ -297,59 +301,45 @@ export default function SystemBar({
                   />
                 )}
 
-                {/* 2. Icon + text subtle enlargement, bold, and understated time pop */}
+                {/* 2. Uniform stroke icon with duotone active wash + balanced typography */}
                 <div
-                  className="relative z-10 flex flex-col items-center justify-center gap-0.5 pointer-events-none"
+                  className="relative z-10 flex flex-col items-center justify-center gap-1 pointer-events-none"
                 >
-                  {/* Profile avatar or Icon with static notification pip */}
-                  <div className="relative">
-                    {isProfile ? (
-                      <div
-                        className={cn(
-                          "size-[19px] rounded-full border flex items-center justify-center text-[9px] font-bold tracking-tight transition-colors duration-150",
-                          active
-                            ? "border-2 border-foreground text-foreground"
-                            : "border-muted-foreground/60 text-muted-foreground group-hover:text-foreground group-hover:border-foreground",
-                        )}
-                      >
-                        {username.trim().slice(0, 2).toUpperCase() || "ME"}
-                      </div>
-                    ) : (
-                      <Icon
-                        size={19}
-                        strokeWidth={active ? 2 : 1.5}
-                        className={cn(
-                          "size-[19px] transition-colors duration-150",
-                          active
-                            ? "text-foreground"
-                            : "text-muted-foreground group-hover:text-foreground",
-                        )}
+                  <div className="relative flex items-center justify-center">
+                    <Icon
+                      size={20}
+                      strokeWidth={active ? 2.1 : 1.65}
+                      fill={active ? "currentColor" : "none"}
+                      fillOpacity={active ? 0.14 : 0}
+                      className={cn(
+                        "size-5 transition-all duration-150",
+                        active
+                          ? "text-kinetic-ink -translate-y-[0.5px]"
+                          : "text-muted-foreground/85 group-hover:text-foreground",
+                      )}
+                    />
+
+                    {/* Subtle kinetic indicator dot for active Tasks & Mentor signals */}
+                    {to === "/quests" && activeQuestCount > 0 && (
+                      <span
+                        className="absolute -top-0.5 -right-1.5 size-1.5 rounded-full bg-kinetic ring-1 ring-card/85 pointer-events-none"
+                        aria-hidden="true"
                       />
                     )}
 
-                    {/* Clean static notification pip for active Quests (no chaotic ping) */}
-                    {to === "/quests" && activeQuestCount > 0 && (
-                      <span className={cn(
-                        "absolute -top-0.5 -right-1 size-1.5 rounded-full pointer-events-none",
-                        active ? "bg-foreground" : "bg-emerald-500"
-                      )} />
-                    )}
-
-                    {/* Clean static notification pip for Mentor guidance */}
                     {to === "/mentor" && hasMentorInsight && (
-                      <span className={cn(
-                        "absolute -top-0.5 -right-1 size-1.5 rounded-full pointer-events-none",
-                        active ? "bg-foreground" : "bg-emerald-500"
-                      )} />
+                      <span
+                        className="absolute -top-0.5 -right-1.5 size-1.5 rounded-full bg-kinetic ring-1 ring-card/85 pointer-events-none"
+                        aria-hidden="true"
+                      />
                     )}
                   </div>
 
-                  {/* Label with crisp contrast and bold active weight */}
                   <span
                     className={cn(
-                      "text-[10px] leading-none transition-colors duration-150 tracking-tight",
+                      "text-[10.5px] leading-none transition-colors duration-150 tracking-tight",
                       active
-                        ? "text-foreground font-bold"
+                        ? "text-foreground font-semibold"
                         : "text-muted-foreground font-medium group-hover:text-foreground",
                     )}
                   >

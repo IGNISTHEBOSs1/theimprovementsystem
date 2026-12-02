@@ -4,28 +4,28 @@ import { User } from '@supabase/supabase-js';
 import { detectDeviceTimezone } from '@/lib/serverTime';
 import { setupAuthDeepLinkListener } from '@/services/authDeepLinkService';
 import { isCapacitorNative } from '@/services/otaUpdateService';
+import { purgeAllAppStorage } from '@/lib/onboardingPreferences';
+import { clearWidgetSnapshot } from '@/services/widgetBridge';
+import { syncServerEntitlements } from '@/services/monetizationService';
+import {
+  AuthRateLimitAction,
+  checkServerAuthRateLimit,
+  consumeClientAuthAttempt,
+  recordExternalRateLimit,
+  resetClientAuthRateLimit,
+} from '@/lib/authRateLimit';
 
 export interface Profile {
   id: string;
   user_id: string;
   username: string;
-  avatar_id: string;
-  date_of_birth: string | null;
-  bio: string | null;
-  // The account's single primary goal. Nullable — goal-setting is
-  // optional, not a required step of any existing flow (First Launch is
-  // untouched by this). Free text, not a referenced entity — see Chunk 3
-  // report for why a full Goal model wasn't built.
+  // The account's single primary goal. Nullable — free text, not a referenced entity.
   primary_goal: string | null;
   // Optional ISO date string (e.g. '2026-10-15') representing the target date
   // for achieving the primary goal. Nullable — optional target date.
   primary_goal_target_date: string | null;
   // IANA timezone (e.g. 'Asia/Kolkata'), detected from the device once on
-  // first authenticated use and stored server-side. Identifies the
-  // user's INTENDED zone only — the authoritative clock for Quest
-  // recurrence/expiry is always the server's UTC time (see
-  // @/lib/serverTime), converted through this value. Null until first
-  // detection completes.
+  // first authenticated use and stored server-side.
   timezone: string | null;
   has_completed_first_launch: boolean;
   created_at: string;
@@ -42,7 +42,7 @@ interface AuthContextValue {
   signUp: (email: string, password: string, username: string) => Promise<{ error: Error | null }>;
   signOut: () => Promise<void>;
   resetPassword: (email: string) => Promise<{ error: Error | null }>;
-  updateProfile: (updates: Partial<Pick<Profile, 'username' | 'avatar_id' | 'date_of_birth' | 'bio' | 'primary_goal' | 'primary_goal_target_date' | 'timezone'>>) => Promise<{ error: Error | null; profile: Profile | null }>;
+  updateProfile: (updates: Partial<Pick<Profile, 'username' | 'primary_goal' | 'primary_goal_target_date' | 'timezone'>>) => Promise<{ error: Error | null; profile: Profile | null }>;
   completeFirstLaunch: () => Promise<{ error: Error | null }>;
   resetGameProgress: () => Promise<void>;
   deleteAccount: () => Promise<void>;
@@ -89,9 +89,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     id: 'dev-mock-profile',
     user_id: 'dev-mock-user',
     username: 'Alex',
-    avatar_id: 'monarch-1',
-    date_of_birth: null,
-    bio: 'Personal Trajectory System Operator.',
     primary_goal: 'Build consistent daily discipline & master systems',
     primary_goal_target_date: new Date(Date.now() + 75 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
     timezone: 'UTC',
@@ -154,12 +151,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (isDevPreview) return;
 
-    // Race getSession with a 1500ms fallback timeout. If offline or on a slow network,
-    // never block initial app launch for 30s. onAuthStateChange continues listening
+    // Race getSession with a 3500ms fallback timeout. If offline or on a slow network,
+    // never block initial app launch indefinitely. onAuthStateChange continues listening
     // and will seamlessly update user state if session verification resolves later.
     const sessionPromise = supabase.auth.getSession();
     const fallbackTimeout = new Promise<{ data: { session: null } }>((resolve) =>
-      setTimeout(() => resolve({ data: { session: null } }), 1500)
+      setTimeout(() => resolve({ data: { session: null } }), 3500)
     );
 
     Promise.race([sessionPromise, fallbackTimeout])
@@ -226,21 +223,70 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     lastFetchedUserId.current = user.id;
 
     void fetchProfile(user.id);
+    void syncServerEntitlements(user.id);
   }, [user]);
 
-  const signIn = async (email: string, password: string) => {
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-    return { error };
+  const runRateLimitedAuth = async (
+    action: AuthRateLimitAction,
+    email: string,
+    executor: () => Promise<{ error: Error | null }>,
+  ): Promise<{ error: Error | null }> => {
+    const clientLimit = consumeClientAuthAttempt(action);
+    if (!clientLimit.allowed) {
+      return {
+        error: new Error(`Too many attempts. Try again in ${clientLimit.retryAfterSeconds}s.`),
+      };
+    }
+
+    const serverLimit = await checkServerAuthRateLimit(action, email);
+    if (!serverLimit.allowed) {
+      const retrySeconds = recordExternalRateLimit(action, serverLimit.retryAfterSeconds);
+      return {
+        error: new Error(`Too many attempts. Try again in ${retrySeconds}s.`),
+      };
+    }
+
+    const result = await executor();
+    if (!result.error && action === "signin") {
+      resetClientAuthRateLimit("signin");
+    } else if (result.error && /rate limit|too many requests|429/i.test(result.error.message)) {
+      const retrySeconds = recordExternalRateLimit(action, 60);
+      return {
+        error: new Error(`Too many attempts. Try again in ${retrySeconds}s.`),
+      };
+    }
+    return result;
   };
 
-  const signUp = async (email: string, password: string, username: string) => {
-    const { error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: { data: { username } }
+  const signIn = async (email: string, password: string) =>
+    runRateLimitedAuth("signin", email, async () => {
+      let { error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error && /fetch|network|connect/i.test(error.message)) {
+        await new Promise((resolve) => setTimeout(resolve, 400));
+        const retry = await supabase.auth.signInWithPassword({ email, password });
+        error = retry.error;
+      }
+      return { error };
     });
-    return { error };
-  };
+
+  const signUp = async (email: string, password: string, username: string) =>
+    runRateLimitedAuth("signup", email, async () => {
+      let { error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: { data: { username } },
+      });
+      if (error && /fetch|network|connect/i.test(error.message)) {
+        await new Promise((resolve) => setTimeout(resolve, 400));
+        const retry = await supabase.auth.signUp({
+          email,
+          password,
+          options: { data: { username } },
+        });
+        error = retry.error;
+      }
+      return { error };
+    });
 
   const signOut = async () => {
     if (isCapacitorNative()) {
@@ -280,7 +326,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     }
 
-    // Immediately clear React auth state
+    // Immediately clear React auth state and native widget snapshot
+    void clearWidgetSnapshot();
     lastFetchedUserId.current = null;
     setUser(null);
     setProfile(null);
@@ -288,14 +335,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setProfileError(false);
   };
 
-  const resetPassword = async (email: string) => {
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}/auth`
+  const resetPassword = async (email: string) =>
+    runRateLimitedAuth("reset", email, async () => {
+      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: `${window.location.origin}/auth`,
+      });
+      return { error };
     });
-    return { error };
-  };
 
-  const updateProfile = async (updates: Partial<Pick<Profile, 'username' | 'avatar_id' | 'date_of_birth' | 'bio' | 'primary_goal' | 'primary_goal_target_date' | 'timezone'>>) => {
+  const updateProfile = async (updates: Partial<Pick<Profile, 'username' | 'primary_goal' | 'primary_goal_target_date' | 'timezone'>>) => {
     if (!user) return { error: new Error('Not authenticated'), profile: null };
     const { data, error } = await supabase
       .from('profiles')
@@ -334,7 +382,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // was not reliably happening. Fixed to write only the live column.
   const resetGameProgress = async () => {
     if (!user) return;
-    const { error } = await supabase.from('game_state').update({ quests: [] }).eq('user_id', user.id);
+    const { error } = await (supabase.rpc as unknown as (
+      fn: string,
+      args: Record<string, unknown>,
+    ) => Promise<{ error: Error | null }>)('apply_quest_mutation', { p_op: 'reset' });
     if (error) throw error;
   };
 
@@ -366,11 +417,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // existing try/catch does what it already looked like it did.
   const deleteAccount = async () => {
     if (!user) return;
-    const { error: gameStateDeleteError } = await supabase.from('game_state').delete().eq('user_id', user.id);
-    if (gameStateDeleteError) throw gameStateDeleteError;
-    const { error: profileDeleteError } = await supabase.from('profiles').delete().eq('user_id', user.id);
-    if (profileDeleteError) throw profileDeleteError;
-    await supabase.auth.signOut();
+    // Call the JWT-verified delete-account Edge Function to purge DB rows AND auth.users record
+    const { data, error: fnError } = await supabase.functions.invoke('delete-account', {
+      method: 'POST',
+    });
+    if (fnError || !data?.deleted) {
+      // Fallback: delete user-owned table rows directly if edge invocation fails
+      const { error: gameStateDeleteError } = await supabase.from('game_state').delete().eq('user_id', user.id);
+      if (gameStateDeleteError) throw gameStateDeleteError;
+      const { error: profileDeleteError } = await supabase.from('profiles').delete().eq('user_id', user.id);
+      if (profileDeleteError) throw profileDeleteError;
+    }
+
+    // Clear all Kinetic, legacy, and Supabase keys from localStorage and sessionStorage
+    purgeAllAppStorage();
+    void clearWidgetSnapshot();
+
+    await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
+    lastFetchedUserId.current = null;
+    setUser(null);
+    setProfile(null);
+    setProfileLoading(false);
+    setProfileError(false);
   };
 
   const value: AuthContextValue = {

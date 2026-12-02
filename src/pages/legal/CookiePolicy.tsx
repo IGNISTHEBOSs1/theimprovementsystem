@@ -1,0 +1,53 @@
+import React from "react";
+import { LegalPageLayout } from "@/components/shared/LegalPageLayout";
+
+export default function CookiePolicy() {
+  return (
+    <LegalPageLayout
+      title="Cookie & Local Storage Policy"
+      subtitle="Transparent breakdown of browser storage keys and third-party authentication cookies."
+    >
+      <section className="space-y-2">
+        <h2 className="text-base font-semibold text-foreground">1. Zero First-Party Tracking Cookies</h2>
+        <p>
+          Kinetic sets <strong>0 first-party advertising, analytics, or cross-site tracking cookies</strong>. We do not embed third-party analytics pixels or ad networks.
+        </p>
+      </section>
+
+      <section className="space-y-2">
+        <h2 className="text-base font-semibold text-foreground">2. Strictly Necessary Local &amp; Session Storage</h2>
+        <p>
+          To keep the app functional across reloads and offline periods, Kinetic writes strictly necessary keys to standard browser <code>localStorage</code> and <code>sessionStorage</code>:
+        </p>
+        <ul className="list-disc pl-5 space-y-1.5 text-muted-foreground">
+          <li>
+            <code>sb-*</code> / <code>supabase.auth.*</code>: Authentication session tokens managed by Supabase Auth so you stay signed in.
+          </li>
+          <li>
+            <code>kinetic_pending_onboarding</code>, <code>kinetic_onboarding_done</code>, <code>kinetic_paywall_completed</code>, <code>kinetic_system_preferences</code>: Temporary pre-signup onboarding selections, early-access completion state, and your chosen daily focus window.
+          </li>
+          <li>
+            <code>kinetic_subscription_state</code>, <code>kinetic_mobile_banner_dismissed</code>: Early-access tier flag and session banner dismissal state.
+          </li>
+          <li>
+            Theme, tour, sound, preload recovery, and legacy keys (<code>kinetic-theme</code>, <code>kinetic-mode</code>, <code>kinetic-tour-seen</code>, <code>system-sound-enabled</code>, <code>tis_*</code>, <code>pomodoro-state</code>): Strictly local UI state. Typography assets are self-hosted locally with zero external font network requests.
+          </li>
+        </ul>
+      </section>
+
+      <section className="space-y-2">
+        <h2 className="text-base font-semibold text-foreground">3. Google Sign-In / Identity Cookies</h2>
+        <p>
+          External Google Sign-In scripts are not loaded automatically during normal browsing. Only when you actively initiate Google Sign-In or Google One-Tap does Google set authentication cookies under Google&apos;s own domain and privacy terms.
+        </p>
+      </section>
+
+      <section className="space-y-2">
+        <h2 className="text-base font-semibold text-foreground">4. Managing Storage</h2>
+        <p>
+          You can clear local browser storage anytime via your browser settings or permanently erase all app storage keys by signing out or deleting your account inside Settings.
+        </p>
+      </section>
+    </LegalPageLayout>
+  );
+}

@@ -105,7 +105,7 @@ export function CancellationPortalView({
         <div className="flex items-center justify-between border-b border-border/60 pb-3">
           <div className="flex items-center gap-2">
             <span className="text-xs font-mono font-bold text-foreground">
-              Subscription Management & Sovereign Portal
+              Manage Subscription
             </span>
           </div>
           <button
@@ -123,10 +123,10 @@ export function CancellationPortalView({
           <div className="space-y-4">
             <div className="space-y-1">
               <h2 className="text-xl font-extrabold tracking-tight text-foreground">
-                Help Us Understand Your Trajectory
+                Why are you canceling?
               </h2>
               <p className="text-xs text-muted-foreground leading-relaxed">
-                Kinetic treats your departure with institutional dignity. Select the reason for adjusting your subscription:
+                Please select a reason so we can improve the app:
               </p>
             </div>
 
@@ -159,7 +159,7 @@ export function CancellationPortalView({
           </div>
         )}
 
-        {/* Step 2: The Sovereign Alternative (Rescue Offer: 30-Day Cryo-Buffer Freeze) */}
+        {/* Step 2: Alternative Option (30-Day Pause) */}
         {step === 2 && (
           <div className="space-y-4">
             <button
@@ -174,20 +174,20 @@ export function CancellationPortalView({
             <div className="space-y-1.5">
               <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-xs font-mono font-medium">
                 <Snowflake className="h-3.5 w-3.5" />
-                <span>The Sovereign Alternative ($0.00)</span>
+                <span>Pause Option ($0.00)</span>
               </div>
               <h2 className="text-xl font-extrabold tracking-tight text-foreground">
-                Activate 30-Day Cryo-Buffer Freeze
+                Pause for 30 Days Instead?
               </h2>
               <p className="text-xs text-muted-foreground leading-relaxed text-pretty">
-                Pause your subscription without abandoning your momentum. We freeze your billing and preserve all 90-day trajectory data and buffer capacity.
+                Take a break without losing your data. Your subscription pauses immediately for 30 days at $0.00, keeping your goals and history safe.
               </p>
             </div>
 
             {/* Cryo Milled Slab */}
             <div className="rounded-2xl border border-emerald-500/30 bg-card p-4 shadow-[var(--shadow-card)] space-y-2.5 font-mono text-xs">
               <div className="flex items-center justify-between border-b border-border/60 pb-2">
-                <span className="font-semibold text-foreground">Freeze Conditions</span>
+                <span className="font-semibold text-foreground">Pause Details</span>
                 <span className="font-bold text-emerald-600 dark:text-emerald-400">$0.00 / month</span>
               </div>
               <div className="flex items-center justify-between text-muted-foreground">
@@ -195,12 +195,12 @@ export function CancellationPortalView({
                 <span className="font-semibold text-foreground">Immediate 30-day pause</span>
               </div>
               <div className="flex items-center justify-between text-muted-foreground">
-                <span>Telemetry data:</span>
-                <span className="font-semibold text-foreground">100% Preserved in vault</span>
+                <span>Your data:</span>
+                <span className="font-semibold text-foreground">100% Preserved</span>
               </div>
               <div className="flex items-center justify-between text-muted-foreground">
                 <span>Buffer capacity:</span>
-                <span className="font-semibold text-foreground">9 Flex days locked</span>
+                <span className="font-semibold text-foreground">Preserved</span>
               </div>
             </div>
 
@@ -209,24 +209,24 @@ export function CancellationPortalView({
                 type="button"
                 disabled={isProcessing}
                 onClick={handleAcceptFreeze}
-                className="w-full min-h-[52px] rounded-xl bg-emerald-500 text-slate-950 font-bold text-sm tracking-wide shadow-[0_4px_20px_rgba(16,185,129,0.35)] hover:bg-emerald-400 active:scale-[0.98] transition-[background-color,transform] flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground disabled:opacity-50"
+                className="w-full min-h-11 py-2.5 px-4 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 font-semibold text-xs sm:text-sm tracking-wide transition-colors active:scale-[0.98] motion-reduce:transform-none shadow-xs flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 <Snowflake className="h-4 w-4" />
-                <span>Freeze trajectory for 30 days ($0.00)</span>
+                <span>Pause subscription for 30 days ($0.00)</span>
               </button>
 
               <button
                 type="button"
                 onClick={handleDeclineFreeze}
-                className="w-full min-h-[44px] rounded-xl border border-border bg-card text-muted-foreground hover:text-foreground text-xs font-mono transition-colors active:scale-[0.98] cursor-pointer"
+                className="w-full min-h-[44px] rounded-xl border border-border bg-card text-muted-foreground hover:text-foreground text-xs font-medium transition-colors active:scale-[0.98] cursor-pointer"
               >
-                Decline freeze and continue to cancellation
+                Continue to cancellation
               </button>
             </div>
           </div>
         )}
 
-        {/* Step 3: 1-Tap Final Exit + JSON Export */}
+        {/* Step 3: Final Exit + JSON Export */}
         {step === 3 && (
           <div className="space-y-4">
             <button
@@ -235,25 +235,25 @@ export function CancellationPortalView({
               className="text-xs font-mono text-muted-foreground hover:text-foreground flex items-center gap-1.5 transition-colors"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
-              <span>Back to rescue offer</span>
+              <span>Back</span>
             </button>
 
             <div className="space-y-1">
               <h2 className="text-xl font-extrabold tracking-tight text-foreground">
-                Confirm Sovereign Departure
+                Confirm Cancellation
               </h2>
               <p className="text-xs text-muted-foreground leading-relaxed">
-                You retain complete ownership of your execution history. Export your telemetry data before departing:
+                You retain complete ownership of your history. You can also export your data before canceling:
               </p>
             </div>
 
-            {/* Export Telemetry Box */}
+            {/* Export Box */}
             <div className="rounded-2xl border border-border/80 bg-background p-4 space-y-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <FileText className="h-4 w-4 text-emerald-500" />
                   <span className="text-xs font-mono font-bold text-foreground">
-                    Trajectory Telemetry (JSON)
+                    Your Data (JSON)
                   </span>
                 </div>
                 {hasExported && (
@@ -264,33 +264,33 @@ export function CancellationPortalView({
                 )}
               </div>
               <p className="text-[11px] text-muted-foreground leading-relaxed">
-                Includes your 90-day primary focus, supporting routines, geographic parameters, and mathematical buffer configurations.
+                Download a complete copy of your primary focus, supporting routines, and progress data.
               </p>
               <button
                 type="button"
                 onClick={handleDownloadTelemetry}
-                className="w-full min-h-[44px] rounded-xl border border-border bg-card hover:bg-muted/40 text-foreground text-xs font-mono font-semibold transition-colors flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98]"
+                className="w-full min-h-[44px] px-5 py-2.5 rounded-xl border border-border/80 bg-card hover:bg-muted/40 text-foreground text-xs font-medium tracking-tight transition-all duration-150 flex items-center justify-center gap-2 cursor-pointer active:scale-[0.97] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#005EC4]/35"
               >
                 <Download className="h-3.5 w-3.5" />
-                <span>Export trajectory telemetry (JSON)</span>
+                <span>Export data (JSON)</span>
               </button>
             </div>
 
-            {/* Final Single-Tap Cancellation Button */}
+            {/* Final Buttons */}
             <div className="space-y-2 pt-2">
               <button
                 type="button"
                 disabled={isProcessing}
                 onClick={handleFinalCancel}
-                className="w-full min-h-[50px] rounded-xl border border-destructive/50 bg-destructive/10 text-destructive hover:bg-destructive/20 font-bold text-xs tracking-wide shadow-xs active:scale-[0.98] transition-[background-color,transform] flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                className="w-full min-h-[50px] px-5 py-2.5 rounded-xl border border-destructive/50 bg-destructive/10 text-destructive hover:bg-destructive/20 font-medium tracking-tight text-xs shadow-xs active:scale-[0.97] transition-all duration-150 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-destructive/35"
               >
-                {isProcessing ? "Finalizing cancellation…" : "Confirm cancellation"}
+                {isProcessing ? "Canceling…" : "Confirm cancellation"}
               </button>
 
               <button
                 type="button"
                 onClick={onClose}
-                className="w-full min-h-[44px] rounded-xl border border-border bg-card text-foreground text-xs font-mono transition-colors active:scale-[0.98] cursor-pointer"
+                className="w-full min-h-[44px] px-5 py-2.5 rounded-xl border border-border/80 bg-card hover:bg-muted/60 text-foreground text-xs font-medium tracking-tight transition-all duration-150 active:scale-[0.97] cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#005EC4]/35"
               >
                 Keep my subscription active
               </button>

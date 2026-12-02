@@ -87,21 +87,25 @@ export function OnboardingGlobe({
   const isSlerpingRef = useRef<boolean>(false);
   const isLocationLockedRef = useRef<boolean>(true);
   const pointerDownPosRef = useRef<{ x: number; y: number; time: number }>({ x: 0, y: 0, time: 0 });
+  const targetCoordinatesRef = useRef<[number, number]>(targetCoordinates);
 
   // Calculate target phi/theta when targetCoordinates change
   useEffect(() => {
+    targetCoordinatesRef.current = targetCoordinates;
     const [lat, lng] = targetCoordinates;
-    // Target phi brings selected longitude to the front center
-    const targetLngRad = -((lng * Math.PI) / 180);
+    // Rotate globe by +lng so the selected meridian faces directly forward (x1 = 0, z1 = +1)
+    const targetLngRad = (lng * Math.PI) / 180;
     const targetLatRad = (lat * Math.PI) / 180;
 
-    // Normalize angle difference to avoid spinning the long way around
-    let diff = (targetLngRad - phiRef.current) % (Math.PI * 2);
-    if (diff > Math.PI) diff -= Math.PI * 2;
-    if (diff < -Math.PI) diff += Math.PI * 2;
+    // Normalize angle difference via atan2 so rotation always takes the shortest arc on the sphere
+    const diff = Math.atan2(
+      Math.sin(targetLngRad - phiRef.current),
+      Math.cos(targetLngRad - phiRef.current)
+    );
 
     targetPhiRef.current = phiRef.current + diff;
-    targetThetaRef.current = Math.max(-0.45, Math.min(0.45, targetLatRad * 0.7));
+    // Negative latitude tilt brings Northern/Southern countries toward the front equator without over-tilting
+    targetThetaRef.current = Math.max(-0.55, Math.min(0.55, -targetLatRad * 0.75));
 
     if (shouldReduceMotion) {
       phiRef.current = targetPhiRef.current;
@@ -134,12 +138,14 @@ export function OnboardingGlobe({
 
       // Physics / Slerp updates
       if (isSlerpingRef.current) {
-        phiRef.current += (targetPhiRef.current - phiRef.current) * 0.08;
-        thetaRef.current += (targetThetaRef.current - thetaRef.current) * 0.08;
+        phiRef.current += (targetPhiRef.current - phiRef.current) * 0.12;
+        thetaRef.current += (targetThetaRef.current - thetaRef.current) * 0.12;
         if (
-          Math.abs(targetPhiRef.current - phiRef.current) < 0.003 &&
-          Math.abs(targetThetaRef.current - thetaRef.current) < 0.003
+          Math.abs(targetPhiRef.current - phiRef.current) < 0.002 &&
+          Math.abs(targetThetaRef.current - thetaRef.current) < 0.002
         ) {
+          phiRef.current = targetPhiRef.current;
+          thetaRef.current = targetThetaRef.current;
           isSlerpingRef.current = false;
           velocityPhiRef.current = 0;
           velocityThetaRef.current = 0;
@@ -341,7 +347,7 @@ export function OnboardingGlobe({
       ctx.setLineDash([]); // Reset line dash
 
       // ── Layer 6: Tactile Dropped Pin Location Anchor ──
-      const [lat, lng] = targetCoordinates;
+      const [lat, lng] = targetCoordinatesRef.current;
       const targetUnit = toUnitSphere(lat, lng);
       const targetP = project(targetUnit);
 
@@ -457,7 +463,7 @@ export function OnboardingGlobe({
       if (animationFrameId !== null) cancelAnimationFrame(animationFrameId);
       window.removeEventListener("resize", resize);
     };
-  }, [targetCoordinates]);
+  }, []);
 
   // Pointer interaction for drag-to-spin and tap-to-select
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {

@@ -52,8 +52,8 @@ const NotFound = () => {
               <div className="flex items-center justify-center gap-2 text-xs">
                 <Button variant="ghost" size="sm" asChild className="h-8 px-2.5 text-xs text-muted-foreground hover:text-foreground">
                   <Link to="/quests">
-                    <CheckSquare className="size-3.5 mr-1 text-primary" />
-                    Quests
+                    <CheckSquare className="size-3.5 mr-1 text-primary" aria-hidden="true" />
+                    Tasks
                   </Link>
                 </Button>
                 <span className="text-border">/</span>

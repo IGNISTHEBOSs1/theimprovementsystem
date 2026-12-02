@@ -1,202 +1,287 @@
 // src/components/onboarding/Stage6AlgorithmicCalibration.tsx
 import React, { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { CheckCircle2, ArrowRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { triggerHaptic } from "@/lib/haptics";
+import { soundEngine } from "@/hooks/useSoundEffects";
+import { OnboardingState } from "./types";
+import { TIS_SPRINGS } from "@/lib/motion-tokens";
+import { useSafeReducedMotion } from "@/lib/useSafeReducedMotion";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 interface Stage6Props {
+  state: OnboardingState;
   onComplete: () => void;
 }
 
-export function Stage6AlgorithmicCalibration({ onComplete }: Stage6Props) {
-  const [act, setAct] = useState<number>(1);
-  const [counters, setCounters] = useState({
-    horizon: 0,
-    steps: 0,
-    buffer: 0,
-    streakPressure: 100,
-  });
+type CalibrationScenario = "steady" | "disrupted";
+
+const STEADY_CURVE = "M 28 150 Q 175 104 332 55";
+const DISRUPTED_CURVE = "M 28 150 C 90 132 122 114 152 120 C 194 128 242 84 332 64";
+
+export function Stage6AlgorithmicCalibration({ state, onComplete }: Stage6Props) {
+  const prefersReduced = useSafeReducedMotion();
+  const [calibrated, setCalibrated] = useState<boolean>(prefersReduced);
+  const [scenario, setScenario] = useState<CalibrationScenario>("steady");
+  const routineCount = state.supportingRoutines.length;
+  const isDisrupted = scenario === "disrupted";
 
   useEffect(() => {
-    // Act I: Origin Lock (0.0s)
+    if (prefersReduced) {
+      setCalibrated(true);
+      return;
+    }
+
     triggerHaptic.light();
+    soundEngine.playNavigation();
 
-    // Act II: Velocity Draw (0.3s)
-    const t1 = setTimeout(() => {
-      setAct(2);
-      triggerHaptic.medium();
-    }, 300);
-
-    // Act III: Buffer Cone Bloom (0.8s)
-    const t2 = setTimeout(() => {
-      setAct(3);
-      triggerHaptic.medium();
-    }, 800);
-
-    // Act IV: Telemetry Roll (1.2s)
-    const t3 = setTimeout(() => {
-      setAct(4);
-      triggerHaptic.heavy();
-
-      // Number counter roll animation
-      const interval = setInterval(() => {
-        setCounters((prev) => ({
-          horizon: Math.min(90, prev.horizon + 9),
-          steps: Math.min(90, prev.steps + 9),
-          buffer: Math.min(9, prev.buffer + 1),
-          streakPressure: Math.max(0, prev.streakPressure - 10),
-        }));
-      }, 25);
-
-      setTimeout(() => clearInterval(interval), 400);
-    }, 1200);
-
-    // Lock & Complete (1.8s)
-    const t4 = setTimeout(() => {
-      setAct(5); // Ready
+    const timer = setTimeout(() => {
+      setCalibrated(true);
       triggerHaptic.success();
-    }, 1800);
+      soundEngine.playLockIn();
+    }, 1150);
 
-    return () => {
-      clearTimeout(t1);
-      clearTimeout(t2);
-      clearTimeout(t3);
-      clearTimeout(t4);
-    };
-  }, []);
+    return () => clearTimeout(timer);
+  }, [prefersReduced]);
 
   return (
-    <div className="space-y-4">
-      <div className="space-y-1 text-center">
-        <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground leading-snug">
-          Calibrating Trajectory Dynamics
-        </h2>
-        <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed max-w-sm mx-auto text-pretty">
-          Simulating 90-day velocity vectors and ±10% buffer envelope.
+    <div className="flex-1 flex flex-col justify-between min-w-0 py-2 gap-5">
+      <div className="flex-1 flex flex-col items-center justify-center gap-6 text-center">
+        {/* Focused Title & Calibrated Context */}
+        <div className="space-y-1.5 max-w-sm mx-auto">
+          <h2 className="text-2xl sm:text-3xl font-bold text-foreground leading-tight text-balance">
+            {calibrated ? "Your trajectory is ready" : "Calibrating your 90-day plan"}
+          </h2>
+          <p
+            role="status"
+            className={cn(
+              "text-xs sm:text-sm font-medium transition-colors",
+              calibrated ? "text-kinetic-ink" : "text-muted-foreground",
+            )}
+          >
+            {isDisrupted
+              ? "2 off-days use 2 flex days. Target stays locked."
+              : calibrated
+                ? `Anchored to ${state.timezone || state.utcOffset} with ${routineCount} daily ${
+                    routineCount === 1 ? "routine" : "routines"
+                  }.`
+                : `Anchoring to ${state.timezone || state.utcOffset}…`}
+          </p>
+        </div>
+
+        {/* Interactive Trajectory & Buffer Cone Card */}
+        <div className="w-full rounded-[28px] bg-card p-5 space-y-4 shadow-tactile-lg">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-foreground text-left">
+              Test your ±10% buffer
+            </span>
+
+            <div
+              role="group"
+              aria-label="Test buffer scenario"
+              className="inline-flex rounded-2xl bg-muted/65 p-1 gap-1 shrink-0"
+            >
+              {(
+                [
+                  { id: "steady", label: "Steady" },
+                  { id: "disrupted", label: "2 Off-Days" },
+                ] as const
+              ).map((option) => {
+                const active = scenario === option.id;
+                return (
+                  <button
+                    key={option.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => {
+                      triggerHaptic.light();
+                      soundEngine.playTap();
+                      setScenario(option.id);
+                    }}
+                    className={cn(
+                      "relative min-h-[38px] px-3 rounded-xl text-xs font-medium transition-colors cursor-pointer active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35",
+                      active
+                        ? "text-foreground font-semibold"
+                        : "text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    {active && (
+                      <motion.div
+                        layoutId="calibration-scenario-pill"
+                        className="absolute inset-0 rounded-xl bg-card shadow-xs"
+                        transition={prefersReduced ? { duration: 0.01 } : TIS_SPRINGS.snap}
+                      />
+                    )}
+                    <span className="relative z-10">{option.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="relative h-48 sm:h-56 w-full">
+            <svg
+              className="w-full h-full overflow-visible"
+              viewBox="0 0 350 180"
+              role="img"
+              aria-label={
+                isDisrupted
+                  ? "90-day trajectory dipping for 2 off-days inside the ±10% buffer cone"
+                  : "90-day trajectory advancing inside the ±10% buffer cone"
+              }
+            >
+              <defs>
+                <linearGradient id="bufferGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stopColor="hsl(var(--kinetic-emerald))" stopOpacity="0.04" />
+                  <stop offset="100%" stopColor="hsl(var(--kinetic-emerald))" stopOpacity="0.22" />
+                </linearGradient>
+              </defs>
+
+              <line
+                x1="28"
+                y1="150"
+                x2="332"
+                y2="150"
+                stroke="currentColor"
+                strokeOpacity="0.14"
+                strokeWidth="1"
+                strokeDasharray="3 3"
+              />
+              <line
+                x1="28"
+                y1="20"
+                x2="28"
+                y2="150"
+                stroke="currentColor"
+                strokeOpacity="0.14"
+                strokeWidth="1"
+              />
+
+              <text
+                x="24"
+                y="168"
+                fill="currentColor"
+                opacity="0.55"
+                fontSize="9.5"
+                fontFamily="monospace"
+              >
+                Day 1
+              </text>
+              <text
+                x="164"
+                y="168"
+                fill="currentColor"
+                opacity="0.55"
+                fontSize="9.5"
+                fontFamily="monospace"
+              >
+                Day 45
+              </text>
+              <text
+                x="302"
+                y="168"
+                fill="currentColor"
+                opacity="0.55"
+                fontSize="9.5"
+                fontFamily="monospace"
+              >
+                Day 90
+              </text>
+
+              {/* Buffer Cone Envelope */}
+              <motion.polygon
+                initial={prefersReduced ? false : { opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={prefersReduced ? { duration: 0.01 } : { duration: 0.6, ease: "easeOut" }}
+                points="28,150 332,24 332,86 28,150"
+                fill="url(#bufferGradient)"
+              />
+
+              <motion.path
+                d="M 28 150 L 332 24 M 28 150 L 332 86"
+                stroke="hsl(var(--kinetic-emerald))"
+                strokeWidth="1.2"
+                strokeDasharray="4 4"
+                strokeOpacity="0.55"
+                initial={prefersReduced ? false : { opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={prefersReduced ? { duration: 0.01 } : { duration: 0.5 }}
+              />
+
+              {/* Main Trajectory Curve */}
+              <motion.path
+                d={isDisrupted ? DISRUPTED_CURVE : STEADY_CURVE}
+                fill="none"
+                stroke="hsl(var(--kinetic-emerald))"
+                strokeWidth="3"
+                strokeLinecap="round"
+                initial={prefersReduced ? { pathLength: 1 } : { pathLength: 0 }}
+                animate={{
+                  pathLength: 1,
+                  d: isDisrupted ? DISRUPTED_CURVE : STEADY_CURVE,
+                }}
+                transition={
+                  prefersReduced
+                    ? { duration: 0.01 }
+                    : { duration: 0.85, ease: [0.16, 1.0, 0.3, 1.0] }
+                }
+              />
+
+              {/* Off-day buffer marker */}
+              <motion.circle
+                cx="152"
+                cy="120"
+                r="4.5"
+                fill="hsl(var(--warning))"
+                initial={false}
+                animate={{ opacity: isDisrupted ? 1 : 0, scale: isDisrupted ? 1 : 0.5 }}
+                transition={prefersReduced ? { duration: 0.01 } : { duration: 0.2 }}
+              />
+
+              {/* Origin & Target Endcaps */}
+              <circle cx="28" cy="150" r="4" fill="hsl(var(--kinetic-emerald))" />
+              <motion.circle
+                cx="332"
+                cy={isDisrupted ? 64 : 55}
+                r="5"
+                fill="hsl(var(--kinetic-emerald))"
+                animate={{ cy: isDisrupted ? 64 : 55 }}
+                transition={prefersReduced ? { duration: 0.01 } : TIS_SPRINGS.settle}
+              />
+            </svg>
+          </div>
+        </div>
+
+        {/* Single Essential Summary */}
+        <p className="text-xs sm:text-sm font-medium text-muted-foreground tabular-nums">
+          <span className="text-foreground font-semibold">90 days</span>
+          {" · "}
+          <span className="text-kinetic-ink font-semibold">
+            {isDisrupted ? "7 of 9 flex days left" : "9 flex days"}
+          </span>
+          {" · "}
+          <span className="text-foreground font-semibold">
+            1 Focus + {routineCount} {routineCount === 1 ? "routine" : "routines"}
+          </span>
         </p>
       </div>
 
-      {/* Dynamic Calibration Canvas Box */}
-      <div className="relative h-48 sm:h-56 w-full rounded-2xl border border-border/80 bg-card p-3 overflow-hidden shadow-[var(--shadow-card)]">
-        <svg className="w-full h-full overflow-visible" viewBox="0 0 350 180" role="img" aria-label="Trajectory velocity and buffer cone simulation">
-          <defs>
-            <filter id="emeraldGlow" x="-20%" y="-20%" width="140%" height="140%">
-              <feGaussianBlur stdDeviation="3" result="blur" />
-              <feComposite in="SourceGraphic" in2="blur" operator="over" />
-            </filter>
-            <linearGradient id="bufferGradient" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="#10B981" stopOpacity="0.04" />
-              <stop offset="100%" stopColor="#10B981" stopOpacity="0.18" />
-            </linearGradient>
-          </defs>
-
-          {/* Coordinate Grid Lines */}
-          <line x1="30" y1="150" x2="330" y2="150" stroke="currentColor" strokeOpacity="0.2" strokeWidth="1" strokeDasharray="3 3" />
-          <line x1="30" y1="20" x2="30" y2="150" stroke="currentColor" strokeOpacity="0.2" strokeWidth="1" />
-
-          {/* Grid Labels */}
-          <text x="26" y="166" fill="currentColor" opacity="0.6" fontSize="9" fontFamily="monospace">Day 0</text>
-          <text x="165" y="166" fill="currentColor" opacity="0.6" fontSize="9" fontFamily="monospace">Day 45</text>
-          <text x="302" y="166" fill="currentColor" opacity="0.6" fontSize="9" fontFamily="monospace">Day 90</text>
-
-          {/* Act III: Buffer Cone Area Polygon */}
-          {act >= 3 && (
-            <motion.polygon
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 0.6 }}
-              points="30,150 330,25 330,85 30,150"
-              fill="url(#bufferGradient)"
-            />
-          )}
-
-          {/* Act III: Upper (+10%) and Lower (-10%) Boundary Lines */}
-          {act >= 3 && (
-            <>
-              <motion.line
-                initial={{ pathLength: 0 }}
-                animate={{ pathLength: 1 }}
-                transition={{ duration: 0.6 }}
-                x1="30" y1="150" x2="330" y2="25"
-                stroke="#10B981" strokeWidth="1.2" strokeDasharray="4 4" strokeOpacity="0.5"
-              />
-              <motion.line
-                initial={{ pathLength: 0 }}
-                animate={{ pathLength: 1 }}
-                transition={{ duration: 0.6 }}
-                x1="30" y1="150" x2="330" y2="85"
-                stroke="#10B981" strokeWidth="1.2" strokeDasharray="4 4" strokeOpacity="0.5"
-              />
-            </>
-          )}
-
-          {/* Act II: Main Velocity Vector Line */}
-          {act >= 2 && (
-            <motion.path
-              d="M 30 150 Q 180 105 330 55"
-              fill="none"
-              stroke="#10B981"
-              strokeWidth="2.5"
-              filter="url(#emeraldGlow)"
-              initial={{ pathLength: 0 }}
-              animate={{ pathLength: 1 }}
-              transition={{ duration: 0.9, ease: [0.16, 1.0, 0.3, 1.0] }}
-            />
-          )}
-
-          {/* Act I: Origin Point Lock */}
-          <circle cx="30" cy="150" r="3.5" fill="#10B981" />
-          <circle cx="30" cy="150" r="7" stroke="#10B981" strokeWidth="1" opacity="0.5" />
-        </svg>
-
-        {/* Phase Pill Status */}
-        <div className="absolute top-2.5 right-3 text-[11px] font-medium text-muted-foreground bg-card/90 border border-border px-2.5 py-0.5 rounded-full shadow-xs">
-          {act === 1 && "Origin Locked"}
-          {act === 2 && "Computing Velocity"}
-          {act === 3 && "Expanding ±10% Buffer Cone"}
-          {act >= 4 && "Trajectory Verified"}
-        </div>
-      </div>
-
-      {/* Telemetry Dashboard Roll */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-        <div className="rounded-xl border border-border/80 bg-card p-2.5 text-center shadow-xs">
-          <span className="text-xs text-muted-foreground block font-medium">Horizon</span>
-          <span className="text-sm sm:text-base font-bold text-foreground">
-            <span className="font-mono tabular-nums">{counters.horizon}</span> Days
-          </span>
-        </div>
-        <div className="rounded-xl border border-border/80 bg-card p-2.5 text-center shadow-xs">
-          <span className="text-xs text-muted-foreground block font-medium">Steps</span>
-          <span className="text-sm sm:text-base font-bold text-foreground">
-            <span className="font-mono tabular-nums">{counters.steps}</span> Steps
-          </span>
-        </div>
-        <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-2.5 text-center shadow-xs">
-          <span className="text-xs text-emerald-600 dark:text-emerald-400 block font-semibold">Buffer Cone</span>
-          <span className="text-sm sm:text-base font-bold text-emerald-600 dark:text-emerald-400">
-            <span className="font-mono tabular-nums">{counters.buffer}</span> Flex Days
-          </span>
-        </div>
-        <div className="rounded-xl border border-border/80 bg-card p-2.5 text-center shadow-xs">
-          <span className="text-xs text-muted-foreground block font-medium">Attendance Pressure</span>
-          <span className="text-sm sm:text-base font-bold text-muted-foreground">
-            <span className="font-mono tabular-nums">{counters.streakPressure}%</span>
-          </span>
-        </div>
-      </div>
-
-      {/* Completion CTA */}
-      <div className="pt-1">
-        <button
+      {/* Primary Action Always Available (No Hostage Wait) */}
+      <div className="pt-2">
+        <Button
           type="button"
-          disabled={act < 5}
-          onClick={onComplete}
-          className="w-full min-h-11 py-2.5 px-4 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-40 disabled:cursor-not-allowed font-semibold text-xs sm:text-sm tracking-wide transition-colors active:scale-[0.98] motion-reduce:transform-none shadow-xs flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground"
+          size="lg"
+          onClick={() => {
+            triggerHaptic.heavy();
+            soundEngine.playNavigation();
+            onComplete();
+          }}
+          className="w-full min-h-[50px] rounded-2xl text-sm font-semibold"
         >
-          <CheckCircle2 className="h-4 w-4" />
-          <span>Review Sovereign Pact</span>
-        </button>
+          <span>Continue</span>
+          <ArrowRight className="size-4 stroke-[2.5]" aria-hidden="true" />
+        </Button>
       </div>
     </div>
   );

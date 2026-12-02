@@ -1,4 +1,9 @@
 // Node test environment polyfills for browser globals
+const meta = import.meta as unknown as { env?: { DEV: boolean; MODE: string } };
+if (typeof meta.env === "undefined") {
+  meta.env = { DEV: false, MODE: "test" };
+}
+
 if (typeof globalThis.localStorage === "undefined") {
   const store = new Map<string, string>();
   globalThis.localStorage = {

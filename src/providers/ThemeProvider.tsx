@@ -39,34 +39,39 @@ export interface ThemeConfig {
 export const THEMES: Record<ThemeName, ThemeConfig> = {
   Monarch: {
     name: "Monarch",
-    description: "Atmospheric Slate & Limestone Canvas — deep obsidian contrast with emerald trajectory",
-    swatch: "#090D16",
+    description: "Machined Carbon Obsidian & Limestone Canvas — calm graphite contrast with emerald trajectory",
+    swatch: "#0E0F10",
     vars: {
       dark: {
-        "--background":          "222 47% 6%",
-        "--foreground":          "210 40% 98%",
-        "--card":                "222 38% 10%",
-        "--card-elevated":       "222 35% 13%",
-        "--popover":             "222 38% 10%",
-        "--popover-foreground":  "210 40% 98%",
-        "--primary":             "210 40% 98%",
-        "--primary-foreground":  "222 47% 6%",
-        "--primary-glow":        "210 40% 85%",
-        "--secondary":           "222 25% 18%",
-        "--secondary-foreground":"210 40% 98%",
-        "--accent":              "222 30% 14%",
-        "--accent-foreground":   "210 40% 98%",
-        "--muted":               "222 25% 12%",
-        "--muted-foreground":    "215 20% 65%",
-        "--border":              "222 25% 16%",
-        "--input":               "222 28% 14%",
-        "--ring":                "160 84% 39%",
-        "--destructive":         "0 84% 60%",
+        "--background":          "220 7% 6%",
+        "--foreground":          "220 9% 93%",
+        "--card":                "220 6% 10%",
+        "--card-elevated":       "220 6% 13%",
+        "--popover":             "220 6% 10%",
+        "--popover-foreground":  "220 9% 93%",
+        "--primary":             "220 9% 93%",
+        "--primary-foreground":  "220 7% 6%",
+        "--primary-glow":        "220 7% 78%",
+        "--secondary":           "220 6% 16%",
+        "--secondary-foreground":"220 9% 93%",
+        "--accent":              "220 6% 14%",
+        "--accent-foreground":   "220 9% 93%",
+        "--muted":               "220 6% 12%",
+        "--muted-foreground":    "220 6% 62%",
+        "--border":              "220 6% 18%",
+        "--input":               "220 6% 15%",
+        "--ring":                "211 92% 46%",
+        "--destructive":         "0 72% 54%",
         "--destructive-foreground": "0 0% 100%",
-        "--success":             "160 84% 39%",
-        "--success-foreground":  "222 47% 6%",
-        "--warning":             "38 92% 50%",
-        "--warning-foreground":  "222 47% 6%",
+        "--success":             "160 68% 40%",
+        "--success-foreground":  "220 7% 6%",
+        "--warning":             "38 88% 52%",
+        "--warning-foreground":  "220 7% 6%",
+        "--kinetic-emerald":     "160 68% 40%",
+        "--kinetic-emerald-ink": "158 60% 56%",
+        "--kinetic-cobalt":      "211 92% 46%",
+        "--kinetic-cobalt-hover":"211 92% 40%",
+        "--kinetic-cobalt-ink":  "206 90% 68%",
       },
       light: {
         "--background":          "40 20% 97%",
@@ -86,13 +91,18 @@ export const THEMES: Record<ThemeName, ThemeConfig> = {
         "--muted-foreground":    "215 16% 40%",
         "--border":              "40 10% 86%",
         "--input":               "40 10% 86%",
-        "--ring":                "160 84% 33%",
-        "--destructive":         "0 84% 55%",
+        "--ring":                "160 84% 25%",
+        "--destructive":         "0 84% 44%",
         "--destructive-foreground": "0 0% 100%",
-        "--success":             "160 84% 33%",
+        "--success":             "160 84% 25%",
         "--success-foreground":  "0 0% 100%",
-        "--warning":             "38 92% 44%",
+        "--warning":             "34 92% 30%",
         "--warning-foreground":  "0 0% 100%",
+        "--kinetic-emerald":     "160 84% 39%",
+        "--kinetic-emerald-ink": "161 94% 30%",
+        "--kinetic-cobalt":      "211 100% 38%",
+        "--kinetic-cobalt-hover":"211 100% 31%",
+        "--kinetic-cobalt-ink":  "211 100% 38%",
       },
     },
   },
@@ -135,7 +145,7 @@ function readStored<T>(key: string, fallback: T, valid: T[]): T {
 
 // ── CSS variable application ──────────────────────────────────────────────────
 
-function applyTheme(theme: ThemeName, resolvedMode: "light" | "dark") {
+export function applyTheme(theme: ThemeName, resolvedMode: "light" | "dark") {
   const vars = THEMES[theme].vars[resolvedMode];
   const root = document.documentElement;
 
@@ -155,7 +165,7 @@ function applyTheme(theme: ThemeName, resolvedMode: "light" | "dark") {
   }
 
   // Update theme-color meta tag for seamless mobile status bar and navigation bar
-  const themeColor = resolvedMode === "dark" ? "#090D16" : "#F7F5F0";
+  const themeColor = resolvedMode === "dark" ? "#0E0F10" : "#F7F5F0";
   const themeMetas = document.querySelectorAll('meta[name="theme-color"]');
   themeMetas.forEach((meta) => meta.setAttribute("content", themeColor));
 }
