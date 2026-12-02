@@ -29,13 +29,10 @@ export function PrimaryActionPanel({ quest, completing, onComplete, onChooseQues
       onComplete();
       return;
     }
-    // Instant, deterministic completion lock-in inside Doherty threshold (<50ms)
-    triggerHaptic("success");
-    soundEngine.playSuccess();
     setCompletionStage("complete");
     setTimeout(() => {
       onComplete();
-    }, 220);
+    }, 180);
   };
 
   if (!quest) {
@@ -64,26 +61,24 @@ export function PrimaryActionPanel({ quest, completing, onComplete, onChooseQues
       animate={
         isComplete && !shouldReduceMotion
           ? {
-              scale: 0.96,
-              x: 24,
+              scale: 0.98,
               y: -4,
               opacity: 0,
               transition: {
-                duration: 0.20,
+                duration: 0.18,
                 ease: TIS_EASINGS.exitDecel,
               },
             }
-          : { scale: 1, x: 0, opacity: 1, y: 0, filter: "blur(0px)" }
+          : { scale: 1, opacity: 1, y: 0 }
       }
       exit={
         shouldReduceMotion
           ? { opacity: 0 }
           : {
-              scale: 0.96,
-              x: 24,
+              scale: 0.98,
               y: -4,
               opacity: 0,
-              transition: { duration: 0.20, ease: TIS_EASINGS.exitDecel },
+              transition: { duration: 0.18, ease: TIS_EASINGS.exitDecel },
             }
       }
       transition={{
@@ -186,15 +181,16 @@ function SwipeToComplete({
   const trackRef = useRef<HTMLButtonElement>(null);
   const handleRef = useRef<HTMLSpanElement>(null);
   const wavefrontRef = useRef<HTMLDivElement>(null);
-  const textMaskRef = useRef<HTMLDivElement>(null);
+  const promptRef = useRef<HTMLDivElement>(null);
   const draggingRef = useRef(false);
   const dragXRef = useRef(0);
-  const movedRef = useRef(false);
+  const dragMetricsRef = useRef({ left: 0, max: 0, pointerOffset: 20 });
   const hasCrossedThresholdRef = useRef(false);
   const samplesRef = useRef<Array<{ x: number; time: number }>>([]);
   const activePointerIdRef = useRef<number | null>(null);
   const rafIdRef = useRef<number | null>(null);
   const completeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const resetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isSubmittingRef = useRef(false);
 
   const [thresholdMet, setThresholdMet] = useState(false);
@@ -203,23 +199,30 @@ function SwipeToComplete({
   const HANDLE_SIZE = 40;
   const THRESHOLD = 0.65;
 
-  const maxDrag = () => Math.max(0, (trackRef.current?.clientWidth ?? 0) - HANDLE_SIZE - 8);
+  const measureMaxDrag = () => Math.max(0, (trackRef.current?.clientWidth ?? 0) - HANDLE_SIZE - 8);
 
-  const updateDOMPosition = (x: number) => {
+  const updateDOMPosition = useCallback((x: number, maxOverride?: number, activeDrag?: boolean) => {
+    const max = maxOverride ?? measureMaxDrag();
+    const clampedX = Math.max(0, Math.min(max, x));
+    const progress = max > 0 ? clampedX / max : 0;
+
     if (handleRef.current) {
-      handleRef.current.style.transform = `translate3d(${x}px, -50%, 0)`;
+      const scale = activeDrag ? 1.04 : 1;
+      handleRef.current.style.transform = `translate3d(${clampedX}px, -50%, 0) scale(${scale})`;
     }
     if (wavefrontRef.current) {
-      const w = x > 0 ? x + HANDLE_SIZE : 0;
-      wavefrontRef.current.style.width = `${w}px`;
+      const fillOffsetX = clampedX - max;
+      wavefrontRef.current.style.transform = `translate3d(${fillOffsetX}px, 0, 0)`;
+      wavefrontRef.current.style.opacity = clampedX > 0.5 ? String(Math.min(1, 0.25 + progress * 0.9)) : "0";
     }
-    if (textMaskRef.current) {
-      const fadeStart = Math.max(0, x + 8);
-      const fadeEnd = x + 38;
-      textMaskRef.current.style.maskImage = `linear-gradient(to right, transparent 0px, transparent ${fadeStart}px, black ${fadeEnd}px, black 100%)`;
-      textMaskRef.current.style.webkitMaskImage = `linear-gradient(to right, transparent 0px, transparent ${fadeStart}px, black ${fadeEnd}px, black 100%)`;
+    if (promptRef.current) {
+      // Smoothly erase & fade prompt right ahead of the sliding puck without CSS mask repaint stalls
+      const promptOpacity = Math.max(0, 1 - progress * 1.48);
+      const driftX = clampedX * 0.14;
+      promptRef.current.style.opacity = String(promptOpacity);
+      promptRef.current.style.transform = `translate3d(${driftX}px, 0, 0)`;
     }
-  };
+  }, []);
 
   const animateSettling = useCallback(
     (x0: number, xt: number, v0: number, onSettled?: () => void) => {
@@ -228,23 +231,23 @@ function SwipeToComplete({
         rafIdRef.current = null;
       }
 
+      const max = measureMaxDrag();
+
       if (shouldReduceMotion) {
-        updateDOMPosition(xt);
+        updateDOMPosition(xt, max, false);
         dragXRef.current = xt;
         onSettled?.();
         return;
       }
 
       const startTime = performance.now();
-      // Damped harmonic oscillator: near-critical damping (ζ ≈ 0.92)
-      // ω0 = 0.01844 rad/ms, ζ = 0.922, ωd = 0.00714 rad/ms
-      const omega0 = 0.01844;
-      const zeta = 0.922;
-      const omegaD = 0.00714;
+      // Critically damped spring settle (ζ = 0.97, ω0 = 0.025 rad/ms): decisive arrival with zero bounce
+      const omega0 = 0.025;
+      const zeta = 0.97;
+      const omegaD = omega0 * Math.sqrt(1 - zeta * zeta);
       const delta = x0 - xt;
       const A = delta;
       const B = (v0 + zeta * omega0 * delta) / omegaD;
-      const max = maxDrag();
 
       const tick = (now: number) => {
         const t = Math.max(0, now - startTime);
@@ -253,15 +256,18 @@ function SwipeToComplete({
         const sinVal = Math.sin(omegaD * t);
 
         const pos = xt + decay * (A * cosVal + B * sinVal);
-        const vel = decay * ((-zeta * omega0 * A + omegaD * B) * cosVal + (-zeta * omega0 * B - omegaD * A) * sinVal);
+        const vel =
+          decay *
+          ((-zeta * omega0 * A + omegaD * B) * cosVal +
+            (-zeta * omega0 * B - omegaD * A) * sinVal);
 
         const clampedPos = Math.max(0, Math.min(max, pos));
-        updateDOMPosition(clampedPos);
+        updateDOMPosition(clampedPos, max, false);
         dragXRef.current = clampedPos;
 
-        const isNearRest = Math.abs(pos - xt) < 0.4 && Math.abs(vel) < 0.03;
-        if ((t > 40 && isNearRest) || t > 450) {
-          updateDOMPosition(xt);
+        const isNearRest = Math.abs(pos - xt) < 0.35 && Math.abs(vel) < 0.025;
+        if ((t > 36 && isNearRest) || t > 380) {
+          updateDOMPosition(xt, max, false);
           dragXRef.current = xt;
           rafIdRef.current = null;
           onSettled?.();
@@ -272,30 +278,28 @@ function SwipeToComplete({
 
       rafIdRef.current = requestAnimationFrame(tick);
     },
-    [shouldReduceMotion]
+    [shouldReduceMotion, updateDOMPosition]
   );
 
   useEffect(() => {
     return () => {
-      if (completeTimerRef.current) {
-        clearTimeout(completeTimerRef.current);
-      }
-      if (rafIdRef.current) {
-        cancelAnimationFrame(rafIdRef.current);
-      }
+      if (completeTimerRef.current) clearTimeout(completeTimerRef.current);
+      if (resetTimerRef.current) clearTimeout(resetTimerRef.current);
+      if (rafIdRef.current) cancelAnimationFrame(rafIdRef.current);
     };
   }, []);
 
   useEffect(() => {
-    if (!completing && isDone) {
-      const timer = setTimeout(() => {
+    if (!completing && isDone && !isSubmittingRef.current) {
+      resetTimerRef.current = setTimeout(() => {
         setIsDone(false);
         setThresholdMet(false);
-        isSubmittingRef.current = false;
         hasCrossedThresholdRef.current = false;
         animateSettling(dragXRef.current, 0, 0);
-      }, 500);
-      return () => clearTimeout(timer);
+      }, 450);
+      return () => {
+        if (resetTimerRef.current) clearTimeout(resetTimerRef.current);
+      };
     }
   }, [completing, isDone, animateSettling]);
 
@@ -305,31 +309,44 @@ function SwipeToComplete({
       cancelAnimationFrame(rafIdRef.current);
       rafIdRef.current = null;
     }
+
+    const rect = trackRef.current?.getBoundingClientRect();
+    const max = rect ? Math.max(0, rect.width - HANDLE_SIZE - 8) : measureMaxDrag();
+    const currentX = dragXRef.current;
+
+    // Preserve natural finger grab point when grabbing inside the puck so nothing jumps on touch
+    const puckLeftOnScreen = (rect?.left ?? 0) + 4 + currentX;
+    const pointerOffset =
+      rect && e.clientX >= puckLeftOnScreen && e.clientX <= puckLeftOnScreen + HANDLE_SIZE + 8
+        ? e.clientX - puckLeftOnScreen
+        : HANDLE_SIZE / 2;
+
+    dragMetricsRef.current = {
+      left: rect?.left ?? 0,
+      max,
+      pointerOffset,
+    };
+
     trackRef.current?.setPointerCapture(e.pointerId);
     activePointerIdRef.current = e.pointerId;
     draggingRef.current = true;
-    movedRef.current = false;
-    dragXRef.current = 0;
-    samplesRef.current = [{ x: 0, time: performance.now() }];
-    updateDOMPosition(0);
+    samplesRef.current = [{ x: currentX, time: performance.now() }];
+    updateDOMPosition(currentX, max, true);
   };
 
   const handlePointerMove = (e: PointerEvent<HTMLButtonElement>) => {
     if (!draggingRef.current || completing || isDone || isSubmittingRef.current) return;
-    const rect = trackRef.current?.getBoundingClientRect();
-    if (!rect) return;
-    const max = maxDrag();
-    const x = Math.min(Math.max(e.clientX - rect.left - HANDLE_SIZE / 2, 0), max);
-    if (x > 3) movedRef.current = true;
+    const { left, max, pointerOffset } = dragMetricsRef.current;
+    const x = Math.min(Math.max(e.clientX - left - 4 - pointerOffset, 0), max);
     dragXRef.current = x;
 
     const now = performance.now();
     samplesRef.current.push({ x, time: now });
-    while (samplesRef.current.length > 1 && now - samplesRef.current[0].time > 100) {
+    while (samplesRef.current.length > 1 && now - samplesRef.current[0].time > 80) {
       samplesRef.current.shift();
     }
 
-    updateDOMPosition(x);
+    updateDOMPosition(x, max, true);
 
     const progress = max > 0 ? x / max : 0;
     if (!hasCrossedThresholdRef.current && progress >= THRESHOLD) {
@@ -356,11 +373,10 @@ function SwipeToComplete({
       activePointerIdRef.current = null;
     }
 
-    const max = maxDrag();
+    const { max } = dragMetricsRef.current;
     const currentX = dragXRef.current;
     const progress = max > 0 ? currentX / max : 0;
 
-    // Calculate release velocity from recent window (px/ms)
     const samples = samplesRef.current;
     let velocity = 0;
     if (samples.length >= 2) {
@@ -371,13 +387,10 @@ function SwipeToComplete({
         velocity = (newest.x - oldest.x) / dt;
       }
     }
-    const cappedVelocity = Math.max(-2.0, Math.min(2.0, velocity));
+    const cappedVelocity = Math.max(-2.2, Math.min(2.2, velocity));
 
-    // Completion occurs only after a valid release at or beyond the threshold
-    const isSuccess = progress >= THRESHOLD;
-
-    if (isSuccess && !isSubmittingRef.current && !completing && !isDone) {
-      executeCompletion(currentX, cappedVelocity);
+    if (progress >= THRESHOLD && !isSubmittingRef.current && !completing && !isDone) {
+      executeCompletion(currentX, cappedVelocity, max);
     } else {
       setThresholdMet(false);
       hasCrossedThresholdRef.current = false;
@@ -385,26 +398,29 @@ function SwipeToComplete({
     }
   };
 
-  const executeCompletion = (initialX: number, velocity: number) => {
+  const executeCompletion = (initialX: number, velocity: number, maxOverride?: number) => {
     if (isSubmittingRef.current || completing || isDone) return;
     isSubmittingRef.current = true;
-    setIsDone(true);
+    const max = maxOverride ?? measureMaxDrag();
     setThresholdMet(true);
-    triggerHaptic("success");
-    soundEngine.playLockIn();
-    const max = maxDrag();
 
+    // 1. Glide smoothly from release position all the way to the right wall BEFORE locking state in
     animateSettling(initialX, max, velocity, () => {
+      // 2. Snap into locked completion precisely when puck touches 100%
+      setIsDone(true);
+      triggerHaptic("success");
+      soundEngine.playLockIn();
+      soundEngine.playSuccess();
+
+      // 3. Hold confirmation visible cleanly before lifting the card out
       completeTimerRef.current = setTimeout(() => {
+        isSubmittingRef.current = false;
         onComplete();
-      }, 100);
+      }, 300);
     });
   };
 
   const handleClick = (e: React.MouseEvent<HTMLButtonElement>) => {
-    // Deliberate Slide Protection:
-    // Mouse or touch clicks (e.detail > 0) MUST NOT trigger completion — the user must slide!
-    // Only pure keyboard invocation (detail === 0 via Enter/Space) executes accessible fallback.
     if (e.detail === 0 && !completing && !isDone && !isSubmittingRef.current) {
       executeCompletion(0, 1.0);
     }
@@ -445,9 +461,9 @@ function SwipeToComplete({
       onPointerCancel={handlePointerCancel}
       onLostPointerCapture={handlePointerCancel}
       className={cn(
-        "relative flex h-12 w-full sm:w-64 sm:shrink-0 items-center overflow-hidden rounded-full px-1 text-left touch-none select-none transition-colors duration-200 border glass-slider-track focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35",
+        "relative flex h-12 w-full sm:w-64 sm:shrink-0 items-center overflow-hidden rounded-full px-1 text-left touch-none select-none border glass-slider-track focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35",
         thresholdMet && !isDone && "glass-slider-track-ready",
-        isDone && "border-emerald-500/50 bg-emerald-500/15 shadow-[inset_0_1px_2px_rgba(0,0,0,0.1)]"
+        isDone && "border-emerald-500/60 bg-emerald-500/15 shadow-[inset_0_1px_2px_rgba(0,0,0,0.08)]"
       )}
       aria-label={
         isDone
@@ -459,75 +475,83 @@ function SwipeToComplete({
           : "Complete today’s primary focus (swipe slider, click track, or press Enter)"
       }
     >
-      {/* Restrained Emerald Wavefront Fill */}
+      {/* Concentric GPU-translated Emerald Wavefront Fill */}
       <div
         ref={wavefrontRef}
         className={cn(
           "glass-slider-wavefront",
           thresholdMet && "glass-slider-wavefront-ready"
         )}
-        style={{ width: 0 }}
+        style={{ transform: "translate3d(-100%, 0, 0)", opacity: 0 }}
         aria-hidden="true"
       />
 
-      {/* Instruction text with dynamic handle opacity mask */}
-      {!isDone && (
-        <div
-          ref={textMaskRef}
-          className="pointer-events-none absolute inset-0 flex items-center justify-center pl-10 pr-4 select-none text-sm font-medium transition-colors duration-200"
-          style={{
-            maskImage: "linear-gradient(to right, transparent 0px, transparent 10px, black 38px, black 100%)",
-            WebkitMaskImage: "linear-gradient(to right, transparent 0px, transparent 10px, black 38px, black 100%)",
-          }}
-        >
-          <span
-            className={cn(
-              "truncate transition-colors duration-200",
-              thresholdMet
-                ? "text-emerald-600 dark:text-emerald-400 font-semibold"
-                : "text-foreground/90 font-medium"
-            )}
-          >
-            {completing
-              ? "Saving…"
-              : thresholdMet
-              ? "Release to lock in"
-              : "Slide to complete"}
-          </span>
-        </div>
-      )}
+      {/* Base prompt ("Slide to complete") — glides & fades out cleanly ahead of puck */}
+      <div
+        ref={promptRef}
+        className={cn(
+          "pointer-events-none absolute inset-0 flex items-center justify-center pl-10 pr-4 select-none text-sm font-medium text-foreground/90 will-change-[transform,opacity]",
+          (thresholdMet || isDone) && "opacity-0 transition-opacity duration-150"
+        )}
+      >
+        <span className="truncate">
+          {completing ? "Saving…" : "Slide to complete"}
+        </span>
+      </div>
 
-      {/* Confirmed completion progress state */}
-      {isDone && (
-        <div className="pointer-events-none absolute inset-0 flex items-center justify-center pl-4 pr-12 select-none text-sm font-semibold text-emerald-700 dark:text-emerald-400 animate-in fade-in zoom-in-95 duration-200">
-          <span className="truncate">{confirmationMessage}</span>
-        </div>
-      )}
+      {/* Threshold prompt ("Release to lock in") — smooth crossfade when crossing 65% */}
+      <div
+        className={cn(
+          "pointer-events-none absolute inset-0 flex items-center justify-center pl-4 pr-12 select-none text-sm font-semibold text-emerald-600 dark:text-emerald-400 transition-all duration-200 ease-out",
+          thresholdMet && !isDone ? "opacity-100 translate-y-0" : "opacity-0 translate-y-1"
+        )}
+        aria-hidden={!thresholdMet || isDone}
+      >
+        <span className="truncate">Release to lock in</span>
+      </div>
+
+      {/* Final docked confirmation — smoothly reveals the exact moment puck reaches 100% */}
+      <div
+        className={cn(
+          "pointer-events-none absolute inset-0 flex items-center justify-center pl-4 pr-12 select-none text-sm font-semibold text-emerald-700 dark:text-emerald-400 transition-all duration-200 ease-out",
+          isDone ? "opacity-100 scale-100" : "opacity-0 scale-95"
+        )}
+        aria-hidden={!isDone}
+      >
+        <span className="truncate">{confirmationMessage}</span>
+      </div>
 
       {/* Tactile Handle Puck */}
       <span
         ref={handleRef}
         className={cn(
-          "pointer-events-none absolute left-1 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full transition-colors duration-200 active:scale-[0.98]",
+          "pointer-events-none absolute left-1 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full",
           isDone
             ? "glass-slider-handle-done"
             : thresholdMet
             ? "glass-slider-handle glass-slider-handle-ready"
             : "glass-slider-handle"
         )}
-        style={{ transform: "translate3d(0px, -50%, 0)" }}
+        style={{ transform: "translate3d(0px, -50%, 0) scale(1)" }}
       >
-        {isDone ? (
-          <Check className="size-4 stroke-[3] text-white animate-in zoom-in-75 duration-200" aria-hidden="true" />
-        ) : (
-          <ArrowRight
-            className={cn(
-              "size-4 transition-colors duration-200",
-              thresholdMet ? "text-emerald-600 dark:text-emerald-400 stroke-[2.5]" : "text-foreground"
-            )}
-            aria-hidden="true"
-          />
-        )}
+        <ArrowRight
+          className={cn(
+            "absolute size-4 transition-all duration-150 ease-out",
+            isDone
+              ? "opacity-0 scale-75 rotate-12"
+              : thresholdMet
+              ? "opacity-100 scale-105 text-emerald-600 dark:text-emerald-400 stroke-[2.5]"
+              : "opacity-100 scale-100 text-foreground"
+          )}
+          aria-hidden="true"
+        />
+        <Check
+          className={cn(
+            "absolute size-4 stroke-[3] text-white transition-all duration-200 ease-out",
+            isDone ? "opacity-100 scale-100" : "opacity-0 scale-50"
+          )}
+          aria-hidden="true"
+        />
       </span>
     </button>
   );

@@ -411,94 +411,101 @@
       inset 0 1px 0 rgba(255, 255, 255, 0.08);
   }
 
-  /* ── Liquid Glass Slider Track ── */
+  /* ── Kinetic Slider Track ── */
   .glass-slider-track {
-    backdrop-filter: blur(14px) saturate(200%);
-    -webkit-backdrop-filter: blur(14px) saturate(200%);
-    background: linear-gradient(180deg, hsl(var(--card) / 0.8) 0%, hsl(var(--card) / 0.45) 100%);
+    background: linear-gradient(180deg, hsl(var(--card) / 0.92) 0%, hsl(var(--muted) / 0.72) 100%);
     border: 1px solid var(--glass-border);
     box-shadow:
-      inset 0 2px 4px 0 rgba(0, 0, 0, 0.08),
+      inset 0 2px 4px 0 rgba(0, 0, 0, 0.07),
       inset 0 1px 1px 0 rgba(0, 0, 0, 0.04),
-      inset 0 -1px 1px 0 var(--glass-highlight),
-      0 2px 8px -1px rgba(0, 0, 0, 0.05);
-    transition: background-color 220ms ease, border-color 220ms ease, box-shadow 220ms ease;
+      inset 0 -1px 0 0 var(--glass-highlight);
+    transition: border-color 220ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 220ms cubic-bezier(0.16, 1, 0.3, 1);
   }
   .dark .glass-slider-track {
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.02) 100%);
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0.025) 100%);
     border: 1px solid var(--glass-border);
     box-shadow:
-      inset 0 2px 6px 0 rgba(0, 0, 0, 0.5),
-      inset 0 1px 1px 0 rgba(0, 0, 0, 0.35),
-      inset 0 -1px 1px 0 var(--glass-highlight);
+      inset 0 2px 6px 0 rgba(0, 0, 0, 0.45),
+      inset 0 1px 1px 0 rgba(0, 0, 0, 0.3),
+      inset 0 -1px 0 0 rgba(255, 255, 255, 0.08);
   }
 
   /* Ready track state when threshold (65%) is crossed */
   .glass-slider-track-ready {
-    border-color: rgba(16, 185, 129, 0.5) !important;
+    border-color: rgba(16, 185, 129, 0.52) !important;
     box-shadow:
-      inset 0 2px 4px 0 rgba(0, 0, 0, 0.08),
-      inset 0 0 16px 0 rgba(16, 185, 129, 0.12),
-      0 0 12px -2px rgba(16, 185, 129, 0.2);
+      inset 0 2px 4px 0 rgba(0, 0, 0, 0.06),
+      inset 0 0 14px 0 rgba(16, 185, 129, 0.12),
+      0 0 12px -3px rgba(16, 185, 129, 0.22);
   }
   .dark .glass-slider-track-ready {
-    border-color: rgba(52, 211, 153, 0.55) !important;
+    border-color: rgba(75, 210, 161, 0.55) !important;
     box-shadow:
-      inset 0 2px 6px 0 rgba(0, 0, 0, 0.5),
-      inset 0 0 20px 0 rgba(16, 185, 129, 0.18),
-      0 0 16px -2px rgba(16, 185, 129, 0.25);
+      inset 0 2px 6px 0 rgba(0, 0, 0, 0.45),
+      inset 0 0 18px 0 rgba(75, 210, 161, 0.16),
+      0 0 14px -3px rgba(75, 210, 161, 0.26);
   }
 
-  /* Restrained Emerald Wavefront Fill Layer */
+  /* Concentric Emerald Wavefront Fill Layer (GPU-translated pill, zero layout thrash) */
   .glass-slider-wavefront {
     position: absolute;
-    top: 0;
-    bottom: 0;
-    left: 0;
+    inset: 0;
     pointer-events: none;
     border-radius: 9999px;
-    background: linear-gradient(90deg, rgba(16, 185, 129, 0.06) 0%, rgba(16, 185, 129, 0.22) 100%);
-    border-right: 1.5px solid rgba(52, 211, 153, 0.5);
-    will-change: width;
-    transition: background-color 200ms ease, border-color 200ms ease;
+    background: linear-gradient(
+      90deg,
+      rgba(16, 185, 129, 0.08) 0%,
+      rgba(16, 185, 129, 0.2) 72%,
+      rgba(16, 185, 129, 0.32) 100%
+    );
+    will-change: transform, opacity;
+    transition: background-color 200ms cubic-bezier(0.16, 1, 0.3, 1);
   }
   .dark .glass-slider-wavefront {
-    background: linear-gradient(90deg, rgba(16, 185, 129, 0.08) 0%, rgba(16, 185, 129, 0.28) 100%);
-    border-right: 1.5px solid rgba(110, 231, 183, 0.65);
+    background: linear-gradient(
+      90deg,
+      rgba(75, 210, 161, 0.1) 0%,
+      rgba(75, 210, 161, 0.24) 72%,
+      rgba(75, 210, 161, 0.38) 100%
+    );
   }
 
   .glass-slider-wavefront-ready {
-    background: linear-gradient(90deg, rgba(16, 185, 129, 0.14) 0%, rgba(16, 185, 129, 0.38) 100%);
-    border-right: 2px solid rgba(110, 231, 183, 0.85);
+    background: linear-gradient(
+      90deg,
+      rgba(16, 185, 129, 0.14) 0%,
+      rgba(16, 185, 129, 0.3) 72%,
+      rgba(16, 185, 129, 0.44) 100%
+    );
   }
   .dark .glass-slider-wavefront-ready {
-    background: linear-gradient(90deg, rgba(16, 185, 129, 0.18) 0%, rgba(16, 185, 129, 0.46) 100%);
-    border-right: 2px solid rgba(110, 231, 183, 0.95);
+    background: linear-gradient(
+      90deg,
+      rgba(75, 210, 161, 0.16) 0%,
+      rgba(75, 210, 161, 0.34) 72%,
+      rgba(75, 210, 161, 0.5) 100%
+    );
   }
 
-  /* ── Liquid Glass Slider Handle (Refractive Puck with Displacement Lens) ── */
+  /* ── Tactile Slider Handle Puck (Compositor-only transform, zero nested blur stall) ── */
   .glass-slider-handle {
-    backdrop-filter: blur(10px) saturate(200%);
-    -webkit-backdrop-filter: blur(10px) saturate(200%);
-    background: linear-gradient(145deg, rgba(255, 255, 255, 0.96) 0%, rgba(245, 247, 250, 0.82) 100%);
-    border: 1px solid rgba(255, 255, 255, 0.95);
+    background: linear-gradient(145deg, #ffffff 0%, #f1f3f6 100%);
+    border: 1px solid rgba(255, 255, 255, 0.96);
     box-shadow:
-      0 4px 16px -2px rgba(0, 0, 0, 0.18),
-      0 2px 4px 0 rgba(0, 0, 0, 0.08),
-      inset 0 1.5px 1px 0 rgba(255, 255, 255, 1),
-      inset 0 -1px 1px 0 rgba(0, 0, 0, 0.08);
-    filter: brightness(1.06);
+      0 3px 10px -2px rgba(0, 0, 0, 0.18),
+      0 1px 3px 0 rgba(0, 0, 0, 0.08),
+      inset 0 1px 1px 0 rgba(255, 255, 255, 1);
     color: hsl(var(--foreground));
+    will-change: transform;
+    transition: border-color 180ms ease, box-shadow 180ms ease, background 180ms ease;
   }
   .dark .glass-slider-handle {
-    background: linear-gradient(145deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.09) 100%);
-    border: 1px solid rgba(255, 255, 255, 0.38);
+    background: linear-gradient(145deg, rgba(58, 62, 70, 0.96) 0%, rgba(36, 39, 44, 0.98) 100%);
+    border: 1px solid rgba(255, 255, 255, 0.24);
     box-shadow:
-      0 6px 18px -2px rgba(0, 0, 0, 0.6),
-      0 2px 4px 0 rgba(0, 0, 0, 0.3),
-      inset 0 1.5px 1px 0 rgba(255, 255, 255, 0.55),
-      inset 0 -1px 1px 0 rgba(0, 0, 0, 0.25);
-    filter: brightness(1.08);
+      0 4px 12px -2px rgba(0, 0, 0, 0.55),
+      0 1px 3px 0 rgba(0, 0, 0, 0.3),
+      inset 0 1px 1px 0 rgba(255, 255, 255, 0.28);
     color: #ffffff;
   }
 
@@ -506,32 +513,28 @@
   .glass-slider-handle-ready {
     border-color: rgba(16, 185, 129, 0.85) !important;
     box-shadow:
-      0 4px 18px -2px rgba(16, 185, 129, 0.35),
-      0 2px 6px 0 rgba(16, 185, 129, 0.2),
-      inset 0 1.5px 1px 0 rgba(255, 255, 255, 0.9),
-      inset 0 -1px 1px 0 rgba(0, 0, 0, 0.15) !important;
+      0 4px 14px -2px rgba(16, 185, 129, 0.36),
+      0 2px 5px 0 rgba(16, 185, 129, 0.2),
+      inset 0 1px 1px 0 rgba(255, 255, 255, 0.9) !important;
   }
   .dark .glass-slider-handle-ready {
-    border-color: rgba(110, 231, 183, 0.9) !important;
+    border-color: rgba(75, 210, 161, 0.9) !important;
     box-shadow:
-      0 6px 20px -2px rgba(16, 185, 129, 0.45),
-      0 2px 6px 0 rgba(16, 185, 129, 0.25),
-      inset 0 1.5px 1px 0 rgba(255, 255, 255, 0.7),
-      inset 0 -1px 1px 0 rgba(0, 0, 0, 0.25) !important;
+      0 4px 16px -2px rgba(75, 210, 161, 0.42),
+      0 2px 5px 0 rgba(75, 210, 161, 0.24),
+      inset 0 1px 1px 0 rgba(255, 255, 255, 0.35) !important;
   }
 
   .glass-slider-handle-done {
-    backdrop-filter: blur(10px) saturate(200%);
-    -webkit-backdrop-filter: blur(10px) saturate(200%);
-    background: linear-gradient(145deg, rgba(16, 185, 129, 0.96) 0%, rgba(5, 150, 105, 0.88) 100%);
-    border: 1px solid rgba(110, 231, 183, 0.75);
+    background: linear-gradient(145deg, #10b981 0%, #059669 100%);
+    border: 1px solid rgba(110, 231, 183, 0.8);
     box-shadow:
-      0 6px 22px -2px rgba(16, 185, 129, 0.5),
-      0 2px 6px 0 rgba(16, 185, 129, 0.3),
-      inset 0 1.5px 1px 0 rgba(255, 255, 255, 0.75),
-      inset 0 -1px 1px 0 rgba(0, 0, 0, 0.15);
-    filter: brightness(1.08);
+      0 4px 16px -2px rgba(16, 185, 129, 0.48),
+      0 2px 5px 0 rgba(16, 185, 129, 0.28),
+      inset 0 1px 1px 0 rgba(255, 255, 255, 0.65);
     color: #ffffff;
+    will-change: transform;
+    transition: border-color 180ms ease, box-shadow 180ms ease, background 180ms ease;
   }
 
   /* ── Liquid Glass Navbar Sliding Indicator (Single-Layer Specular Puck) ── */
