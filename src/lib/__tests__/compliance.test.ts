@@ -264,6 +264,18 @@ describe("Compliance & Data Sovereignty Verification", () => {
         goalName: "Launch Kinetic",
         createdAt: `${today}T05:10:00.000Z`,
       },
+      {
+        id: "r-future",
+        title: "Tomorrow rescheduled routine",
+        priority: "Important",
+        role: "routine",
+        timeFrame: "Today",
+        completed: false,
+        failed: false,
+        linkedToGoal: false,
+        createdAt: `${today}T05:15:00.000Z`,
+        scheduledFor: addDaysToDateStr(today, 1),
+      },
     ];
 
     const snapshot = buildWidgetSnapshot({
@@ -274,11 +286,13 @@ describe("Compliance & Data Sovereignty Verification", () => {
     });
 
     assert.equal(snapshot.primaryGoal, "Launch Kinetic");
+    assert.equal(snapshot.snapshotDate, today);
     assert.equal(snapshot.items.length, 3);
     assert.equal(snapshot.items[0].role, "focus");
     assert.equal(snapshot.items[0].id, "f1");
     assert.equal(snapshot.items[1].role, "routine");
     assert.equal(snapshot.items[1].completed, true);
+    assert.equal(snapshot.items.some((it) => it.id === "r-future"), false);
   });
 
   it("Fix #3: buildWidgetSnapshot aligns horizonDays, flex remaining, and elapsedDays for 30-day goals", () => {

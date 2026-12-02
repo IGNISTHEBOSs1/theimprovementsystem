@@ -184,9 +184,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setLoading(false);
       });
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       setUser(session?.user ?? null);
       setLoading(false);
+      if (event === 'SIGNED_OUT') {
+        void clearWidgetSnapshot();
+      }
     });
 
     // Native deep link listener for OAuth redirects (com.kinetic.app://auth/callback)

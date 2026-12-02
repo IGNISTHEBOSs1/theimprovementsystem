@@ -10,10 +10,11 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
 import android.graphics.Shader;
+import android.graphics.Typeface;
 
 /**
- * Renders Kinetic's signature ±10% Buffer Cone trajectory chart into an ARGB_8888 Bitmap
- * for native RemoteViews home screen widgets.
+ * Renders Kinetic's ±10% Buffer Cone trajectory chart into a crisp ARGB_8888 Bitmap
+ * styled with Machined Carbon (dark) and Warm Limestone (light) tokens.
  */
 public final class WidgetConeRenderer {
 
@@ -28,26 +29,25 @@ public final class WidgetConeRenderer {
             double paceRatio,
             boolean isBufferWarning
     ) {
-        int safeW = Math.max(420, widthPx);
-        int safeH = Math.max(130, heightPx);
+        int safeW = Math.max(460, widthPx);
+        int safeH = Math.max(150, heightPx);
 
         Bitmap bitmap = Bitmap.createBitmap(safeW, safeH, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(bitmap);
         boolean dark = WidgetStorage.isDarkMode(context);
 
-        // Adaptive card surface inside the graph frame
-        int bgFill = dark ? Color.parseColor("#0F1623") : Color.parseColor("#FFFFFF");
-        int borderStroke = dark ? Color.parseColor("#23304A") : Color.parseColor("#E5E0D5");
-        int guideColor = dark ? Color.parseColor("#334155") : Color.parseColor("#CBD5E1");
-        int labelColor = dark ? Color.parseColor("#94A3B8") : Color.parseColor("#64748B");
+        int bgFill = dark ? Color.parseColor("#141517") : Color.parseColor("#FFFFFF");
+        int borderStroke = dark ? Color.parseColor("#2B2E33") : Color.parseColor("#E5E1D8");
+        int guideColor = dark ? Color.parseColor("#343840") : Color.parseColor("#D4D8DF");
+        int labelColor = dark ? Color.parseColor("#9095A0") : Color.parseColor("#5E6470");
 
-        int emerald = dark ? Color.parseColor("#34D399") : Color.parseColor("#059669");
+        int emerald = dark ? Color.parseColor("#4BD2A1") : Color.parseColor("#059669");
         int accent = isBufferWarning
-                ? (dark ? Color.parseColor("#FBBF24") : Color.parseColor("#B45309"))
+                ? (dark ? Color.parseColor("#F09E19") : Color.parseColor("#B45309"))
                 : emerald;
 
-        float radius = 24f;
-        RectF bounds = new RectF(1f, 1f, safeW - 1f, safeH - 1f);
+        float radius = 26f;
+        RectF bounds = new RectF(1.5f, 1.5f, safeW - 1.5f, safeH - 1.5f);
 
         Paint bgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         bgPaint.setStyle(Paint.Style.FILL);
@@ -60,20 +60,29 @@ public final class WidgetConeRenderer {
         borderPaint.setColor(borderStroke);
         canvas.drawRoundRect(bounds, radius, radius, borderPaint);
 
-        float padLeft = 26f;
-        float padRight = 26f;
-        float padTop = 20f;
-        float padBottom = 26f;
+        float padLeft = 28f;
+        float padRight = 28f;
+        float padTop = 22f;
+        float padBottom = 32f;
 
         float x0 = padLeft;
         float xEnd = safeW - padRight;
         float yBase = safeH - padBottom;
-        float yTargetEnd = padTop + 14f;
+        float yTargetEnd = padTop + 10f;
 
-        // Subtle horizontal baseline
+        // Subtle mid & top reference guide hairlines
+        Paint midGuidePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        midGuidePaint.setColor(guideColor);
+        midGuidePaint.setAlpha(dark ? 55 : 75);
+        midGuidePaint.setStrokeWidth(1.5f);
+        midGuidePaint.setPathEffect(new DashPathEffect(new float[]{6f, 8f}, 0f));
+        float yMid = (yBase + yTargetEnd) * 0.5f;
+        canvas.drawLine(x0, yMid, xEnd, yMid, midGuidePaint);
+
+        // Baseline rule
         Paint basePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         basePaint.setColor(guideColor);
-        basePaint.setAlpha(dark ? 95 : 130);
+        basePaint.setAlpha(dark ? 110 : 140);
         basePaint.setStrokeWidth(2f);
         canvas.drawLine(x0, yBase, xEnd, yBase, basePaint);
 
@@ -92,8 +101,8 @@ public final class WidgetConeRenderer {
         conePaint.setStyle(Paint.Style.FILL);
         conePaint.setShader(new LinearGradient(
                 x0, yBase, xEnd, yTargetEnd,
-                dark ? Color.argb(14, 16, 185, 129) : Color.argb(18, 5, 150, 105),
-                dark ? Color.argb(68, 52, 211, 153) : Color.argb(54, 5, 150, 105),
+                dark ? Color.argb(12, 75, 210, 161) : Color.argb(16, 5, 150, 105),
+                dark ? Color.argb(64, 75, 210, 161) : Color.argb(52, 5, 150, 105),
                 Shader.TileMode.CLAMP
         ));
         canvas.drawPath(conePath, conePaint);
@@ -102,14 +111,15 @@ public final class WidgetConeRenderer {
         Paint nominalPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         nominalPaint.setStyle(Paint.Style.STROKE);
         nominalPaint.setColor(labelColor);
-        nominalPaint.setAlpha(dark ? 155 : 170);
-        nominalPaint.setStrokeWidth(2.6f);
+        nominalPaint.setAlpha(dark ? 150 : 170);
+        nominalPaint.setStrokeWidth(2.4f);
         nominalPaint.setPathEffect(new DashPathEffect(new float[]{10f, 8f}, 0f));
         canvas.drawLine(x0, yBase, xEnd, yTargetEnd, nominalPaint);
 
-        // Actual User Trajectory Progress Line up to elapsed progress
+        // Actual User Trajectory Progress Curve up to current day
         int safeHorizon = Math.max(1, horizonDays);
-        float elapsedFrac = Math.max(0.06f, Math.min(1.0f, (float) Math.max(1, elapsedDays) / (float) safeHorizon));
+        int safeElapsed = Math.max(1, Math.min(safeHorizon, elapsedDays));
+        float elapsedFrac = Math.max(0.06f, Math.min(1.0f, (float) safeElapsed / (float) safeHorizon));
         float clampedPace = (float) Math.max(0.55, Math.min(1.18, paceRatio > 0 ? paceRatio : 1.0));
 
         float xCur = x0 + (xEnd - x0) * elapsedFrac;
@@ -130,28 +140,35 @@ public final class WidgetConeRenderer {
         linePaint.setColor(accent);
         canvas.drawPath(actualPath, linePaint);
 
-        // Outer subtle glow halo around active progress point
         Paint haloPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         haloPaint.setStyle(Paint.Style.FILL);
         haloPaint.setColor(accent);
-        haloPaint.setAlpha(60);
+        haloPaint.setAlpha(56);
         canvas.drawCircle(xCur, yCur, 13f, haloPaint);
 
-        // Crisp active dot
         Paint dotPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         dotPaint.setStyle(Paint.Style.FILL);
         dotPaint.setColor(accent);
         canvas.drawCircle(xCur, yCur, 6.5f, dotPaint);
 
-        // Corner micro-labels
+        // Axis labels
         Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        textPaint.setTypeface(Typeface.MONOSPACE);
         textPaint.setColor(labelColor);
-        textPaint.setTextSize(19f);
+        textPaint.setTextSize(20f);
+
         textPaint.setTextAlign(Paint.Align.LEFT);
-        canvas.drawText("D1", x0, safeH - 7f, textPaint);
+        canvas.drawText("D1", x0, safeH - 9f, textPaint);
+
+        if (elapsedFrac > 0.22f && elapsedFrac < 0.78f) {
+            textPaint.setColor(accent);
+            textPaint.setTextAlign(Paint.Align.CENTER);
+            canvas.drawText("D" + safeElapsed, xCur, safeH - 9f, textPaint);
+            textPaint.setColor(labelColor);
+        }
 
         textPaint.setTextAlign(Paint.Align.RIGHT);
-        canvas.drawText("D" + safeHorizon, xEnd, safeH - 7f, textPaint);
+        canvas.drawText("D" + safeHorizon, xEnd, safeH - 9f, textPaint);
 
         return bitmap;
     }

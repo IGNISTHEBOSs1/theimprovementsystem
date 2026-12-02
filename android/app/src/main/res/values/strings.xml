@@ -7,5 +7,5 @@
     <string name="widget_buffer_label">Trajectory &amp; ±10% Cone</string>
     <string name="widget_buffer_description">Live ±10% buffer cone graph and 1-tap Primary Focus tracker.</string>
     <string name="widget_checklist_label">Daily Focus &amp; Routines</string>
-    <string name="widget_checklist_description">Interactive daily checklist for your Primary Focus and supporting routines.</string>
+    <string name="widget_checklist_description">Interactive daily checklist for your 1 locked Focus and up to 5 routines.</string>
 </resources>

@@ -54,7 +54,7 @@
         android:textSize="12sp"
         android:visibility="gone" />
 
-    <!-- Up to 5 Interactive Task Rows (1 Focus + 4 Routines) -->
+    <!-- Up to 6 Interactive Task Rows (1 Locked Focus + up to 5 Routines) -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
@@ -85,12 +85,14 @@
                 android:src="@drawable/ic_widget_check_open" />
 
             <LinearLayout
+                android:id="@+id/widget_row_content_0"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:orientation="vertical"
                 android:paddingTop="6dp"
-                android:paddingBottom="6dp">
+                android:paddingBottom="6dp"
+                android:paddingRight="8dp">
 
                 <TextView
                     android:id="@+id/widget_row_tag_0"
@@ -98,7 +100,7 @@
                     android:layout_height="wrap_content"
                     android:fontFamily="sans-serif-medium"
                     android:letterSpacing="0.06"
-                    android:text="PRIMARY FOCUS"
+                    android:text="PRIMARY FOCUS · LOCKED"
                     android:textColor="@color/widget_emerald"
                     android:textSize="9sp" />
 
@@ -137,17 +139,25 @@
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_widget_check_open" />
 
-            <TextView
-                android:id="@+id/widget_row_title_1"
+            <LinearLayout
+                android:id="@+id/widget_row_content_1"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:paddingRight="8dp"
-                android:text="Routine"
-                android:textColor="@color/widget_text_primary"
-                android:textSize="12sp" />
+                android:paddingTop="8dp"
+                android:paddingBottom="8dp"
+                android:paddingRight="8dp">
+
+                <TextView
+                    android:id="@+id/widget_row_title_1"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="Routine"
+                    android:textColor="@color/widget_text_primary"
+                    android:textSize="12sp" />
+            </LinearLayout>
         </LinearLayout>
 
         <!-- Slot 2 -->
@@ -172,17 +182,25 @@
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_widget_check_open" />
 
-            <TextView
-                android:id="@+id/widget_row_title_2"
+            <LinearLayout
+                android:id="@+id/widget_row_content_2"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:paddingRight="8dp"
-                android:text="Routine"
-                android:textColor="@color/widget_text_primary"
-                android:textSize="12sp" />
+                android:paddingTop="8dp"
+                android:paddingBottom="8dp"
+                android:paddingRight="8dp">
+
+                <TextView
+                    android:id="@+id/widget_row_title_2"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="Routine"
+                    android:textColor="@color/widget_text_primary"
+                    android:textSize="12sp" />
+            </LinearLayout>
         </LinearLayout>
 
         <!-- Slot 3 -->
@@ -207,17 +225,25 @@
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_widget_check_open" />
 
-            <TextView
-                android:id="@+id/widget_row_title_3"
+            <LinearLayout
+                android:id="@+id/widget_row_content_3"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:paddingRight="8dp"
-                android:text="Routine"
-                android:textColor="@color/widget_text_primary"
-                android:textSize="12sp" />
+                android:paddingTop="8dp"
+                android:paddingBottom="8dp"
+                android:paddingRight="8dp">
+
+                <TextView
+                    android:id="@+id/widget_row_title_3"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="Routine"
+                    android:textColor="@color/widget_text_primary"
+                    android:textSize="12sp" />
+            </LinearLayout>
         </LinearLayout>
 
         <!-- Slot 4 -->
@@ -242,17 +268,25 @@
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_widget_check_open" />
 
-            <TextView
-                android:id="@+id/widget_row_title_4"
+            <LinearLayout
+                android:id="@+id/widget_row_content_4"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:paddingRight="8dp"
-                android:text="Routine"
-                android:textColor="@color/widget_text_primary"
-                android:textSize="12sp" />
+                android:paddingTop="8dp"
+                android:paddingBottom="8dp"
+                android:paddingRight="8dp">
+
+                <TextView
+                    android:id="@+id/widget_row_title_4"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="Routine"
+                    android:textColor="@color/widget_text_primary"
+                    android:textSize="12sp" />
+            </LinearLayout>
         </LinearLayout>
 
         <!-- Slot 5 -->
@@ -276,18 +310,37 @@
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_widget_check_open" />
 
-            <TextView
-                android:id="@+id/widget_row_title_5"
+            <LinearLayout
+                android:id="@+id/widget_row_content_5"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:paddingRight="8dp"
-                android:text="Routine"
-                android:textColor="@color/widget_text_primary"
-                android:textSize="12sp" />
+                android:paddingTop="8dp"
+                android:paddingBottom="8dp"
+                android:paddingRight="8dp">
+
+                <TextView
+                    android:id="@+id/widget_row_title_5"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="Routine"
+                    android:textColor="@color/widget_text_primary"
+                    android:textSize="12sp" />
+            </LinearLayout>
         </LinearLayout>
     </LinearLayout>
+
+    <!-- Compact Cycle & Buffer Footer -->
+    <TextView
+        android:id="@+id/widget_checklist_footer"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:fontFamily="monospace"
+        android:text="DAY 1 / 90 · 9 flex left"
+        android:textColor="@color/widget_text_secondary"
+        android:textSize="10sp" />
 
 </LinearLayout>

@@ -8,13 +8,15 @@ import android.graphics.Paint;
 import android.view.View;
 import android.widget.RemoteViews;
 
+import androidx.core.content.ContextCompat;
+
 import com.kinetic.app.R;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
 
 /**
- * Interactive 4x3 Android Checklist Widget for Kinetic's 1 Focus + Supporting Routines.
+ * Interactive 4x3 Android Checklist Widget for Kinetic's 1 Locked Focus + up to 5 Routines.
  */
 public class KineticChecklistWidgetProvider extends AppWidgetProvider {
 
@@ -34,6 +36,15 @@ public class KineticChecklistWidgetProvider extends AppWidgetProvider {
             R.id.widget_row_toggle_3,
             R.id.widget_row_toggle_4,
             R.id.widget_row_toggle_5,
+    };
+
+    private static final int[] CONTENT_IDS = {
+            R.id.widget_row_content_0,
+            R.id.widget_row_content_1,
+            R.id.widget_row_content_2,
+            R.id.widget_row_content_3,
+            R.id.widget_row_content_4,
+            R.id.widget_row_content_5,
     };
 
     private static final int[] TITLE_IDS = {
@@ -60,9 +71,14 @@ public class KineticChecklistWidgetProvider extends AppWidgetProvider {
     @Override
     public void onReceive(Context context, Intent intent) {
         super.onReceive(context, intent);
-        if (WidgetStorage.ACTION_TOGGLE_TASK.equals(intent.getAction())) {
+        String action = intent != null ? intent.getAction() : null;
+        if (WidgetStorage.ACTION_TOGGLE_TASK.equals(action)) {
             String taskId = intent.getStringExtra(WidgetStorage.EXTRA_TASK_ID);
             WidgetStorage.toggleTaskCompletion(context, taskId);
+        } else if (Intent.ACTION_DATE_CHANGED.equals(action)
+                || Intent.ACTION_TIME_CHANGED.equals(action)
+                || Intent.ACTION_TIMEZONE_CHANGED.equals(action)) {
+            WidgetStorage.broadcastRefreshAll(context);
         }
     }
 
@@ -76,13 +92,38 @@ public class KineticChecklistWidgetProvider extends AppWidgetProvider {
                 R.id.widget_checklist_header,
                 WidgetStorage.buildLaunchAppPendingIntent(context, 3002)
         );
+        views.setOnClickPendingIntent(
+                R.id.widget_checklist_empty,
+                WidgetStorage.buildLaunchAppPendingIntent(context, 3003)
+        );
 
         JSONObject snapshot = WidgetStorage.getSnapshot(context);
+        boolean staleDay = WidgetStorage.isSnapshotStaleForToday(snapshot);
         JSONArray items = snapshot != null ? snapshot.optJSONArray("items") : null;
 
-        if (items == null || items.length() == 0) {
+        int elapsedDays = snapshot != null ? Math.max(1, snapshot.optInt("elapsedDays", 1)) : 1;
+        int horizonDays = snapshot != null ? Math.max(1, snapshot.optInt("horizonDays", 90)) : 90;
+        int flexLeft = snapshot != null ? Math.max(0, snapshot.optInt("bufferDaysRemaining", 9)) : 9;
+
+        views.setTextViewText(
+                R.id.widget_checklist_footer,
+                staleDay
+                        ? "Previous day cached · Tap to sync today"
+                        : "DAY " + elapsedDays + " / " + horizonDays + " · " + flexLeft + " flex left"
+        );
+
+        if (staleDay || items == null || items.length() == 0) {
             views.setViewVisibility(R.id.widget_checklist_empty, View.VISIBLE);
-            views.setTextViewText(R.id.widget_checklist_progress, "0/0 DONE");
+            views.setTextViewText(
+                    R.id.widget_checklist_empty,
+                    staleDay
+                            ? "New day started. Tap to sync today's focus and routines."
+                            : "Tap to open Kinetic and load your active focus & routines."
+            );
+            views.setTextViewText(
+                    R.id.widget_checklist_progress,
+                    staleDay ? "SYNC NEEDED" : "0/0 DONE"
+            );
             for (int rowId : ROW_IDS) {
                 views.setViewVisibility(rowId, View.GONE);
             }
@@ -120,16 +161,29 @@ public class KineticChecklistWidgetProvider extends AppWidgetProvider {
             if (i == 0) {
                 views.setTextViewText(
                         R.id.widget_row_tag_0,
-                        "focus".equals(role) ? "PRIMARY FOCUS" : "ROUTINE"
+                        "focus".equals(role) ? "PRIMARY FOCUS · LOCKED" : "ROUTINE"
                 );
             }
 
             views.setTextViewText(TITLE_IDS[i], title);
+            views.setTextColor(
+                    TITLE_IDS[i],
+                    ContextCompat.getColor(
+                            context,
+                            completed ? R.color.widget_text_secondary : R.color.widget_text_primary
+                    )
+            );
+
             int flags = Paint.ANTI_ALIAS_FLAG;
             if (completed) {
                 flags |= Paint.STRIKE_THRU_TEXT_FLAG;
             }
             views.setInt(TITLE_IDS[i], "setPaintFlags", flags);
+
+            views.setOnClickPendingIntent(
+                    CONTENT_IDS[i],
+                    WidgetStorage.buildLaunchAppPendingIntent(context, 3500 + i)
+            );
 
             views.setImageViewResource(
                     TOGGLE_IDS[i],
@@ -141,7 +195,7 @@ public class KineticChecklistWidgetProvider extends AppWidgetProvider {
                             context,
                             KineticChecklistWidgetProvider.class,
                             id,
-                            4000 + i
+                            4000 + Math.abs(id.hashCode() % 10000)
                     )
             );
         }

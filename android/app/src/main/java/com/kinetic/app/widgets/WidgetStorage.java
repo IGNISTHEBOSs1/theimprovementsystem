@@ -14,11 +14,14 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
+import java.util.Locale;
 
 /**
- * Shared state helper between Capacitor JS (KineticWidgetPlugin) and Android Home Screen Widgets.
+ * Thread-safe shared state helper between Capacitor JS (KineticWidgetPlugin) and Android Home Screen Widgets.
  */
 public final class WidgetStorage {
     private static final String PREFS_NAME = "kinetic_widget_prefs";
@@ -26,6 +29,7 @@ public final class WidgetStorage {
     private static final String KEY_PENDING_IDS = "pending_completed_ids";
     public static final String ACTION_TOGGLE_TASK = "com.kinetic.app.WIDGET_ACTION_TOGGLE_TASK";
     public static final String EXTRA_TASK_ID = "task_id";
+    private static final Object LOCK = new Object();
 
     private WidgetStorage() {}
 
@@ -34,88 +38,159 @@ public final class WidgetStorage {
         return nightModeFlags == Configuration.UI_MODE_NIGHT_YES;
     }
 
+    public static String deviceTodayStr() {
+        return new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
+    }
+
+    public static boolean isSnapshotStaleForToday(JSONObject snapshot) {
+        if (snapshot == null) return false;
+        String snapDate = snapshot.optString("snapshotDate", "");
+        if (snapDate == null || snapDate.isEmpty()) return false;
+        return !snapDate.equals(deviceTodayStr());
+    }
+
+    /**
+     * Saves the snapshot while preserving any unacknowledged widget-side completions
+     * so rapid background sync races never revert a checkmark tapped on the home screen.
+     */
     public static void saveSnapshot(Context context, String jsonStr) {
-        SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-        prefs.edit().putString(KEY_SNAPSHOT, jsonStr).apply();
+        synchronized (LOCK) {
+            SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+            String finalJson = jsonStr;
+            List<String> pending = readPendingIdsList(prefs);
+            if (!pending.isEmpty()) {
+                try {
+                    JSONObject incoming = new JSONObject(jsonStr);
+                    JSONArray items = incoming.optJSONArray("items");
+                    if (items != null) {
+                        int addedDone = 0;
+                        for (int i = 0; i < items.length(); i++) {
+                            JSONObject item = items.optJSONObject(i);
+                            if (item == null) continue;
+                            String id = item.optString("id", "");
+                            if (pending.contains(id) && !item.optBoolean("completed", false)) {
+                                item.put("completed", true);
+                                addedDone++;
+                            }
+                        }
+                        if (addedDone > 0) {
+                            int prevAnchors = incoming.optInt("completedAnchors", 0);
+                            incoming.put("completedAnchors", prevAnchors + addedDone);
+                        }
+                        finalJson = incoming.toString();
+                    }
+                } catch (JSONException ignored) {
+                }
+            }
+            prefs.edit().putString(KEY_SNAPSHOT, finalJson).apply();
+        }
         broadcastRefreshAll(context);
     }
 
     public static void clearSnapshot(Context context) {
-        SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-        prefs.edit().remove(KEY_SNAPSHOT).remove(KEY_PENDING_IDS).apply();
+        synchronized (LOCK) {
+            SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+            prefs.edit().remove(KEY_SNAPSHOT).remove(KEY_PENDING_IDS).apply();
+        }
         broadcastRefreshAll(context);
     }
 
     public static JSONObject getSnapshot(Context context) {
-        SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-        String raw = prefs.getString(KEY_SNAPSHOT, null);
-        if (raw == null || raw.isEmpty()) return null;
-        try {
-            return new JSONObject(raw);
-        } catch (JSONException e) {
-            return null;
+        synchronized (LOCK) {
+            SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+            String raw = prefs.getString(KEY_SNAPSHOT, null);
+            if (raw == null || raw.isEmpty()) return null;
+            try {
+                return new JSONObject(raw);
+            } catch (JSONException e) {
+                return null;
+            }
         }
     }
 
     /**
-     * Toggles a task's completed state locally in the cached widget snapshot and records
+     * Toggles a task's completed state locally in the cached widget snapshot and queues
      * newly completed task IDs so the React layer syncs them to Supabase on next open/resume.
      */
     public static void toggleTaskCompletion(Context context, String taskId) {
         if (taskId == null || taskId.isEmpty()) return;
-        SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-        JSONObject snapshot = getSnapshot(context);
-        if (snapshot == null) return;
+        synchronized (LOCK) {
+            SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+            JSONObject snapshot = getSnapshot(context);
+            if (snapshot == null) return;
 
-        try {
-            JSONArray items = snapshot.optJSONArray("items");
-            if (items == null) return;
+            try {
+                JSONArray items = snapshot.optJSONArray("items");
+                if (items == null) return;
 
-            List<String> pending = readPendingIdsList(prefs);
-            boolean nowCompleted = false;
-            boolean found = false;
-            for (int i = 0; i < items.length(); i++) {
-                JSONObject item = items.optJSONObject(i);
-                if (item != null && taskId.equals(item.optString("id"))) {
-                    boolean prev = item.optBoolean("completed", false);
-                    // Only allow checking off open items or unchecking items toggled via widget
-                    if (prev && !pending.contains(taskId)) {
-                        return;
+                List<String> pending = readPendingIdsList(prefs);
+                boolean nowCompleted = false;
+                boolean found = false;
+                for (int i = 0; i < items.length(); i++) {
+                    JSONObject item = items.optJSONObject(i);
+                    if (item != null && taskId.equals(item.optString("id"))) {
+                        boolean prev = item.optBoolean("completed", false);
+                        if (prev && !pending.contains(taskId)) {
+                            return;
+                        }
+                        nowCompleted = !prev;
+                        item.put("completed", nowCompleted);
+                        found = true;
+                        break;
                     }
-                    nowCompleted = !prev;
-                    item.put("completed", nowCompleted);
-                    found = true;
-                    break;
                 }
+                if (!found) return;
+
+                int delta = nowCompleted ? 1 : -1;
+                int prevAnchors = snapshot.optInt("completedAnchors", 0);
+                snapshot.put("completedAnchors", Math.max(0, prevAnchors + delta));
+
+                if (nowCompleted) {
+                    if (!pending.contains(taskId)) pending.add(taskId);
+                } else {
+                    pending.remove(taskId);
+                }
+
+                prefs.edit()
+                        .putString(KEY_SNAPSHOT, snapshot.toString())
+                        .putString(KEY_PENDING_IDS, new JSONArray(pending).toString())
+                        .apply();
+            } catch (JSONException ignored) {
+                return;
             }
-            if (!found) return;
+        }
+        broadcastRefreshAll(context);
+    }
 
-            int delta = nowCompleted ? 1 : -1;
-            int prevAnchors = snapshot.optInt("completedAnchors", 0);
-            snapshot.put("completedAnchors", Math.max(0, prevAnchors + delta));
+    public static JSONArray getPendingCompletions(Context context) {
+        synchronized (LOCK) {
+            SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+            return new JSONArray(readPendingIdsList(prefs));
+        }
+    }
 
-            // Maintain pending queue for Supabase sync on next app active
-            if (nowCompleted) {
-                if (!pending.contains(taskId)) pending.add(taskId);
+    public static void ackPendingCompletions(Context context, List<String> ackIds) {
+        if (ackIds == null || ackIds.isEmpty()) return;
+        synchronized (LOCK) {
+            SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+            List<String> pending = readPendingIdsList(prefs);
+            if (pending.isEmpty()) return;
+            pending.removeAll(ackIds);
+            if (pending.isEmpty()) {
+                prefs.edit().remove(KEY_PENDING_IDS).apply();
             } else {
-                pending.remove(taskId);
+                prefs.edit().putString(KEY_PENDING_IDS, new JSONArray(pending).toString()).apply();
             }
-
-            prefs.edit()
-                    .putString(KEY_SNAPSHOT, snapshot.toString())
-                    .putString(KEY_PENDING_IDS, new JSONArray(pending).toString())
-                    .apply();
-
-            broadcastRefreshAll(context);
-        } catch (JSONException ignored) {
         }
     }
 
     public static JSONArray consumePendingCompletions(Context context) {
-        SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-        List<String> pending = readPendingIdsList(prefs);
-        prefs.edit().remove(KEY_PENDING_IDS).apply();
-        return new JSONArray(pending);
+        synchronized (LOCK) {
+            SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+            List<String> pending = readPendingIdsList(prefs);
+            prefs.edit().remove(KEY_PENDING_IDS).apply();
+            return new JSONArray(pending);
+        }
     }
 
     private static List<String> readPendingIdsList(SharedPreferences prefs) {
@@ -135,14 +210,15 @@ public final class WidgetStorage {
 
     public static void broadcastRefreshAll(Context context) {
         AppWidgetManager mgr = AppWidgetManager.getInstance(context);
+        if (mgr == null) return;
 
         int[] bufferIds = mgr.getAppWidgetIds(new ComponentName(context, KineticBufferWidgetProvider.class));
-        if (bufferIds.length > 0) {
+        if (bufferIds != null && bufferIds.length > 0) {
             KineticBufferWidgetProvider.updateAll(context, mgr, bufferIds);
         }
 
         int[] checklistIds = mgr.getAppWidgetIds(new ComponentName(context, KineticChecklistWidgetProvider.class));
-        if (checklistIds.length > 0) {
+        if (checklistIds != null && checklistIds.length > 0) {
             KineticChecklistWidgetProvider.updateAll(context, mgr, checklistIds);
         }
     }
@@ -165,6 +241,7 @@ public final class WidgetStorage {
             int requestCode
     ) {
         Intent intent = new Intent(context, receiverClass);
+        intent.setPackage(context.getPackageName());
         intent.setAction(ACTION_TOGGLE_TASK);
         intent.putExtra(EXTRA_TASK_ID, taskId);
         return PendingIntent.getBroadcast(

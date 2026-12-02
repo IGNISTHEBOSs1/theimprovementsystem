@@ -19,7 +19,7 @@ import org.json.JSONObject;
 
 /**
  * Hero 4x2+ Android Home Screen Widget displaying Kinetic's signature ±10% Buffer Cone,
- * pace status, flex days remaining, and a 1-tap Primary Focus toggle.
+ * pace status, flex days remaining, and a 1-tap locked Primary Focus completion toggle.
  */
 public class KineticBufferWidgetProvider extends AppWidgetProvider {
 
@@ -49,9 +49,14 @@ public class KineticBufferWidgetProvider extends AppWidgetProvider {
     @Override
     public void onReceive(Context context, Intent intent) {
         super.onReceive(context, intent);
-        if (WidgetStorage.ACTION_TOGGLE_TASK.equals(intent.getAction())) {
+        String action = intent != null ? intent.getAction() : null;
+        if (WidgetStorage.ACTION_TOGGLE_TASK.equals(action)) {
             String taskId = intent.getStringExtra(WidgetStorage.EXTRA_TASK_ID);
             WidgetStorage.toggleTaskCompletion(context, taskId);
+        } else if (Intent.ACTION_DATE_CHANGED.equals(action)
+                || Intent.ACTION_TIME_CHANGED.equals(action)
+                || Intent.ACTION_TIMEZONE_CHANGED.equals(action)) {
+            WidgetStorage.broadcastRefreshAll(context);
         }
     }
 
@@ -61,8 +66,18 @@ public class KineticBufferWidgetProvider extends AppWidgetProvider {
                 android.R.id.background,
                 WidgetStorage.buildLaunchAppPendingIntent(context, 1001)
         );
+        views.setOnClickPendingIntent(
+                R.id.widget_focus_text_area,
+                WidgetStorage.buildLaunchAppPendingIntent(context, 1002)
+        );
+        views.setOnClickPendingIntent(
+                R.id.widget_cone_chart,
+                WidgetStorage.buildLaunchAppPendingIntent(context, 1003)
+        );
 
         JSONObject snapshot = WidgetStorage.getSnapshot(context);
+        boolean staleDay = WidgetStorage.isSnapshotStaleForToday(snapshot);
+
         int elapsedDays = 1;
         int horizonDays = 90;
         int flexDaysLeft = 9;
@@ -83,7 +98,10 @@ public class KineticBufferWidgetProvider extends AppWidgetProvider {
             paceRatio = snapshot.optDouble("paceRatio", 1.0);
             String rawStatus = snapshot.optString("paceStatus", "establishing");
 
-            if ("on-track".equals(rawStatus)) {
+            if (staleDay) {
+                paceLabel = "TAP TO SYNC TODAY";
+                isBufferWarning = true;
+            } else if ("on-track".equals(rawStatus)) {
                 paceLabel = "±10% BUFFER · ON TRACK";
             } else if ("buffer-active".equals(rawStatus)) {
                 paceLabel = "±10% BUFFER · ACTIVE";
@@ -103,10 +121,12 @@ public class KineticBufferWidgetProvider extends AppWidgetProvider {
                     JSONObject item = items.optJSONObject(i);
                     if (item == null) continue;
                     String role = item.optString("role", "routine");
-                    boolean done = item.optBoolean("completed", false);
+                    boolean done = !staleDay && item.optBoolean("completed", false);
                     if ("focus".equals(role) && focusId == null) {
-                        focusId = item.optString("id", null);
-                        focusTitle = item.optString("title", focusTitle);
+                        focusId = staleDay ? null : item.optString("id", null);
+                        focusTitle = staleDay
+                                ? "Tap to load today's focus"
+                                : item.optString("title", focusTitle);
                         focusCompleted = done;
                     } else {
                         routineTotal++;
@@ -114,7 +134,7 @@ public class KineticBufferWidgetProvider extends AppWidgetProvider {
                     }
                 }
             }
-            if (focusId == null) {
+            if (focusId == null && !staleDay) {
                 String goalTitle = snapshot.optString("primaryGoal", "");
                 if (!goalTitle.isEmpty()) {
                     focusTitle = goalTitle;
@@ -137,7 +157,18 @@ public class KineticBufferWidgetProvider extends AppWidgetProvider {
         views.setTextViewText(R.id.widget_focus_title, focusTitle);
         views.setTextViewText(
                 R.id.widget_focus_eyebrow,
-                focusCompleted ? "FOCUS COMPLETE" : "PRIMARY FOCUS"
+                staleDay
+                        ? "NEW DAY"
+                        : focusCompleted
+                            ? "FOCUS COMPLETE"
+                            : "PRIMARY FOCUS · LOCKED"
+        );
+        views.setTextColor(
+                R.id.widget_focus_title,
+                ContextCompat.getColor(
+                        context,
+                        focusCompleted ? R.color.widget_text_secondary : R.color.widget_text_primary
+                )
         );
 
         int flags = Paint.ANTI_ALIAS_FLAG;
@@ -167,16 +198,20 @@ public class KineticBufferWidgetProvider extends AppWidgetProvider {
 
         views.setTextViewText(
                 R.id.widget_routines_summary,
-                routineDone + "/" + routineTotal + " routines complete"
+                staleDay
+                        ? "Tap to refresh today's schedule"
+                        : routineDone + "/" + routineTotal + " routines complete"
         );
         views.setTextViewText(R.id.widget_flex_summary, flexDaysLeft + " flex left");
 
-        // Scale bitmap proportionally from launcher cell options
+        // Aspect-matched canvas sizing so dots and typography never stretch into ovals
         Bundle options = mgr.getAppWidgetOptions(appWidgetId);
         float density = context.getResources().getDisplayMetrics().density;
         int minWidthDp = options != null ? options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 280) : 280;
+        int minHeightDp = options != null ? options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 160) : 160;
+        int chartHeightDp = Math.max(68, minHeightDp - 126);
         int bitmapW = Math.max(480, Math.round((minWidthDp - 28) * density));
-        int bitmapH = Math.max(150, Math.round(bitmapW * 0.28f));
+        int bitmapH = Math.max(150, Math.min(Math.round(bitmapW * 0.42f), Math.round(chartHeightDp * density)));
 
         Bitmap coneBitmap = WidgetConeRenderer.render(
                 context,

@@ -159,7 +159,7 @@ export function isQuestResolvedToday(quest: Quest, today: string, timezone: stri
 // always be the caller's server-authoritative values (serverLocal.dateStr
 // and the account's stored IANA timezone). See isQuestExpired above for
 // the root-cause bug this guards against reintroducing.
-function occupiesActiveSlot(quest: Quest, today: string, timezone: string): boolean {
+export function occupiesActiveSlot(quest: Quest, today: string, timezone: string): boolean {
   if (quest.completed || quest.failed) return false;
   if (quest.scheduledFor && quest.scheduledFor > today) return false;
   return !isQuestExpired(quest, today, timezone);

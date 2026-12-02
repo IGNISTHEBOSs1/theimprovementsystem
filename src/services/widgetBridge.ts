@@ -7,7 +7,8 @@ import {
   resolveGoalHorizonDays,
 } from "@/lib/trajectory";
 import { loadSystemPreferences } from "@/lib/onboardingPreferences";
-import { isQuestResolvedToday } from "@/hooks/useDashboardData";
+import { isQuestResolvedToday, occupiesActiveSlot } from "@/hooks/useDashboardData";
+import { comparePriorityThenCreatedAt } from "@/lib/priority";
 import { getEffectiveEntitlements, getSubscriptionState } from "@/services/monetizationService";
 
 export interface WidgetTaskItem {
@@ -25,12 +26,15 @@ export interface WidgetSnapshotPayload {
   paceStatus: string;
   paceRatio: number;
   completedAnchors: number;
+  snapshotDate: string;
   items: WidgetTaskItem[];
   updatedAt: string;
 }
 
 interface KineticWidgetNativePlugin {
   syncSnapshot(options: WidgetSnapshotPayload): Promise<void>;
+  getPendingCompletions(): Promise<{ ids?: string[] }>;
+  ackPendingCompletions(options: { ids: string[] }): Promise<void>;
   consumePendingCompletions(): Promise<{ ids?: string[] }>;
   clearSnapshot(): Promise<void>;
 }
@@ -39,7 +43,8 @@ const KineticWidgetNative = registerPlugin<KineticWidgetNativePlugin>("KineticWi
 
 /**
  * Pure builder mapping canonical dashboard state into the compact native widget snapshot.
- * Includes today's Primary Focus + up to 5 Supporting Routines (plus resolved-today tasks so checked rows stay visible).
+ * Strictly respects scheduledFor > todayStr and expiry rules via occupiesActiveSlot().
+ * Includes today's 1 Primary Focus + up to 5 Supporting Routines (plus tasks completed today).
  */
 export function buildWidgetSnapshot(params: {
   quests: Quest[];
@@ -77,16 +82,13 @@ export function buildWidgetSnapshot(params: {
             ? "on-track"
             : "establishing";
 
-  // Collect today's active or completed-today tasks (1 Focus + up to 5 Routines)
-  const relevantToday = safeQuests.filter((q) => {
-    const resolvedToday = isQuestResolvedToday(q, params.todayStr, tz);
-    if (q.completed && resolvedToday) return true;
-    if (!q.completed && !q.failed) {
-      if (q.seriesId) return true;
-      return !q.timeFrame || q.timeFrame === "Today";
-    }
-    return false;
-  });
+  // Match active slots + completions resolved today cleanly (never leaking future-rescheduled or expired tasks)
+  const relevantToday = safeQuests
+    .filter((q) => {
+      if (q.completed && isQuestResolvedToday(q, params.todayStr, tz)) return true;
+      return occupiesActiveSlot(q, params.todayStr, tz);
+    })
+    .sort(comparePriorityThenCreatedAt);
 
   const focusItem = relevantToday.find((q) => getQuestRole(q) === "focus");
   const routineItems = relevantToday.filter((q) => getQuestRole(q) === "routine").slice(0, 5);
@@ -118,6 +120,7 @@ export function buildWidgetSnapshot(params: {
     paceStatus: widgetPaceStatus,
     paceRatio: pace?.paceRatio ?? 1.0,
     completedAnchors: pace?.completedGoalQuests ?? goalStats.completed,
+    snapshotDate: params.todayStr,
     items,
     updatedAt: new Date().toISOString(),
   };
@@ -129,6 +132,26 @@ export async function syncWidgetSnapshot(payload: WidgetSnapshotPayload): Promis
     await KineticWidgetNative.syncSnapshot(payload);
   } catch (err) {
     console.warn("[KineticWidget] syncSnapshot skipped:", err);
+  }
+}
+
+export async function getPendingWidgetCompletions(): Promise<string[]> {
+  if (!Capacitor.isNativePlatform() || Capacitor.getPlatform() !== "android") return [];
+  try {
+    const res = await KineticWidgetNative.getPendingCompletions();
+    return Array.isArray(res?.ids) ? res.ids.filter((id): id is string => typeof id === "string" && id.length > 0) : [];
+  } catch (err) {
+    console.warn("[KineticWidget] getPendingCompletions skipped:", err);
+    return [];
+  }
+}
+
+export async function ackPendingWidgetCompletions(ids: string[]): Promise<void> {
+  if (!Capacitor.isNativePlatform() || Capacitor.getPlatform() !== "android" || ids.length === 0) return;
+  try {
+    await KineticWidgetNative.ackPendingCompletions({ ids });
+  } catch (err) {
+    console.warn("[KineticWidget] ackPendingCompletions skipped:", err);
   }
 }
 

@@ -56,6 +56,7 @@
         android:paddingBottom="8dp">
 
         <LinearLayout
+            android:id="@+id/widget_focus_text_area"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
@@ -67,7 +68,7 @@
                 android:layout_height="wrap_content"
                 android:fontFamily="sans-serif-medium"
                 android:letterSpacing="0.06"
-                android:text="PRIMARY FOCUS"
+                android:text="PRIMARY FOCUS · LOCKED"
                 android:textColor="@color/widget_emerald"
                 android:textSize="9sp" />
 
@@ -103,8 +104,8 @@
         android:layout_marginTop="8dp"
         android:layout_weight="1"
         android:contentDescription="Kinetic ±10% buffer cone trajectory graph"
-        android:minHeight="48dp"
-        android:scaleType="fitXY" />
+        android:minHeight="54dp"
+        android:scaleType="fitCenter" />
 
     <!-- Compact Telemetry Footer -->
     <LinearLayout

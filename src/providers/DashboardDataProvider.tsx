@@ -4,8 +4,9 @@ import { Capacitor } from '@capacitor/core';
 import { useDashboardData } from '@/hooks/useDashboardData';
 import { useAuth } from '@/hooks/useAuth';
 import {
+  ackPendingWidgetCompletions,
   buildWidgetSnapshot,
-  consumePendingWidgetCompletions,
+  getPendingWidgetCompletions,
   syncWidgetSnapshot,
 } from '@/services/widgetBridge';
 
@@ -30,6 +31,7 @@ export function DashboardDataProvider({ userId, timezone, children }: DashboardD
   const value = useDashboardData(userId, timezone);
   const { profile } = useAuth();
   const flushingRef = useRef(false);
+  const [flushSettled, setFlushSettled] = useState(false);
   const [prefRevision, setPrefRevision] = useState(0);
 
   useEffect(() => {
@@ -38,22 +40,39 @@ export function DashboardDataProvider({ userId, timezone, children }: DashboardD
     return () => window.removeEventListener('kinetic:preferences-updated', handlePrefsUpdated);
   }, []);
 
-  const flushWidgetCompletions = useCallback(async () => {
-    if (!userId || value.loading || flushingRef.current) return;
-    if (!Capacitor.isNativePlatform() || Capacitor.getPlatform() !== 'android') return;
+  const flushWidgetCompletions = useCallback(async (): Promise<boolean> => {
+    if (!userId || value.loading || flushingRef.current) return false;
+    if (!Capacitor.isNativePlatform() || Capacitor.getPlatform() !== 'android') {
+      setFlushSettled(true);
+      return false;
+    }
 
     flushingRef.current = true;
     try {
-      const pendingIds = await consumePendingWidgetCompletions();
-      const validIds = pendingIds.filter((id) => {
-        const target = (value.state?.quests ?? []).find((q) => q && q.id === id);
+      const pendingIds = await getPendingWidgetCompletions();
+      const quests = Array.isArray(value.state?.quests) ? value.state.quests : [];
+      const openValidIds = pendingIds.filter((id) => {
+        const target = quests.find((q) => q && q.id === id);
         return Boolean(target && !target.completed && !target.failed);
       });
-      if (validIds.length > 0) {
-        await value.completeQuests(validIds);
+      const alreadyResolvedIds = pendingIds.filter((id) => {
+        const target = quests.find((q) => q && q.id === id);
+        return Boolean(target && (target.completed || target.failed));
+      });
+
+      if (alreadyResolvedIds.length > 0) {
+        await ackPendingWidgetCompletions(alreadyResolvedIds);
       }
+
+      if (openValidIds.length > 0) {
+        await value.completeQuests(openValidIds);
+        await ackPendingWidgetCompletions(openValidIds);
+        return true;
+      }
+      return false;
     } finally {
       flushingRef.current = false;
+      setFlushSettled(true);
     }
   }, [userId, value]);
 
@@ -67,7 +86,12 @@ export function DashboardDataProvider({ userId, timezone, children }: DashboardD
     let activeListener: { remove: () => Promise<void> } | null = null;
     void CapacitorApp.addListener('appStateChange', ({ isActive }) => {
       if (isActive) {
-        void flushWidgetCompletions().then(() => value.reload());
+        void flushWidgetCompletions().then((didApply) => {
+          if (!didApply) {
+            return value.reload();
+          }
+          return undefined;
+        });
       }
     }).then((handle) => {
       activeListener = handle;
@@ -77,9 +101,9 @@ export function DashboardDataProvider({ userId, timezone, children }: DashboardD
     };
   }, [flushWidgetCompletions, value]);
 
-  // Push latest canonical snapshot to Android Home Screen Widgets whenever state/profile changes
+  // Push latest canonical snapshot to Android Home Screen Widgets only after any pending flush completes
   useEffect(() => {
-    if (!userId || value.loading || !value.todayStr) return;
+    if (!userId || value.loading || !value.todayStr || !flushSettled || flushingRef.current) return;
     const snapshot = buildWidgetSnapshot({
       quests: value.state?.quests ?? [],
       todayStr: value.todayStr,
@@ -98,6 +122,7 @@ export function DashboardDataProvider({ userId, timezone, children }: DashboardD
     profile?.primary_goal,
     profile?.primary_goal_target_date,
     prefRevision,
+    flushSettled,
   ]);
 
   return (
