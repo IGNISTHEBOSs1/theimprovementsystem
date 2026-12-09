@@ -7,3 +7,9 @@ scratch/
 *.apk
 .DS_Store
 Thumbs.db
+
+# Local agent/IDE skills, MCP config, hooks, and marketing research (never commit to app repo)
+.agents/
+.codex/
+skills-lock.json
+research/
