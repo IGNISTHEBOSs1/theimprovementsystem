@@ -1,4 +1,5 @@
 import { Component, ReactNode, ErrorInfo } from "react";
+import { ACCENT, WOODSMOKE } from "@/tokens/colors";
 import { logError } from "@/lib/devDiagnostics";
 import { isChunkLoadError, shouldAutoReloadOnChunkError, triggerGuardedReload, clearReloadGuard } from "@/lib/preloadRecovery";
 
@@ -58,25 +59,50 @@ export class DevErrorBoundary extends Component<Props, State> {
 
     if (import.meta.env.DEV) {
       return (
-        <div style={{ padding: 24, fontFamily: "monospace", background: "#1a0a0a", color: "#ff8080", minHeight: "100vh" }}>
-          <h1 style={{ color: "#ff4d4d", marginBottom: 12 }}>❌ Render crashed (dev-only detail)</h1>
+        <div
+          style={{
+            padding: 24,
+            fontFamily: '"JetBrains Mono", ui-monospace, monospace',
+            background: WOODSMOKE["950"],
+            color: WOODSMOKE["50"],
+            minHeight: "100vh",
+          }}
+        >
+          <h1 style={{ color: ACCENT.DEFAULT, marginBottom: 12 }}>Render crashed (dev-only detail)</h1>
           <p style={{ marginBottom: 12 }}>{this.state.error?.message}</p>
-          <pre style={{ whiteSpace: "pre-wrap", fontSize: 12, opacity: 0.8 }}>{this.state.error?.stack}</pre>
+          <pre style={{ whiteSpace: "pre-wrap", fontSize: 12, color: WOODSMOKE["400"] }}>{this.state.error?.stack}</pre>
           <div style={{ marginTop: 16, display: "flex", gap: 12 }}>
             <button
               onClick={this.handleReload}
-              style={{ padding: "8px 16px", cursor: "pointer", background: "#331111", color: "#ff8080", border: "1px solid #ff4d4d", borderRadius: 6 }}
+              style={{
+                padding: "8px 16px",
+                minHeight: 44,
+                cursor: "pointer",
+                background: ACCENT.DEFAULT,
+                color: WOODSMOKE["950"],
+                border: `1px solid ${ACCENT.DEFAULT}`,
+                borderRadius: 12,
+                fontWeight: 600,
+              }}
             >
               Reload
             </button>
             <button
               onClick={this.handleGoHome}
-              style={{ padding: "8px 16px", cursor: "pointer", background: "#222", color: "#ccc", border: "1px solid #555", borderRadius: 6 }}
+              style={{
+                padding: "8px 16px",
+                minHeight: 44,
+                cursor: "pointer",
+                background: WOODSMOKE["900"],
+                color: WOODSMOKE["200"],
+                border: `1px solid ${WOODSMOKE["700"]}`,
+                borderRadius: 12,
+              }}
             >
               Go to Home
             </button>
           </div>
-          <p style={{ marginTop: 16, opacity: 0.6 }}>Full diagnostics logged to the console.</p>
+          <p style={{ marginTop: 16, color: WOODSMOKE["400"] }}>Full diagnostics logged to the console.</p>
         </div>
       );
     }
@@ -84,9 +110,9 @@ export class DevErrorBoundary extends Component<Props, State> {
     const isChunk = isChunkLoadError(this.state.error);
 
     return (
-      <div className="min-h-screen bg-background text-foreground flex items-center justify-center p-4">
-        <div className="w-full max-w-md rounded-2xl border border-border/60 bg-card/80 p-8 text-center shadow-2xl backdrop-blur-xl animate-fade-in">
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-destructive/10 text-destructive border border-destructive/20">
+      <div className="min-h-screen bg-background text-foreground flex items-center justify-center p-5">
+        <div className="w-full max-w-md rounded-[20px] border border-border bg-card p-8 text-center animate-fade-in">
+          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-[12px] bg-primary/10 text-kinetic-ink border border-primary/25">
             <svg
               className="h-7 w-7"
               fill="none"

@@ -27,10 +27,10 @@ function HistoryItem({ quest }: { quest: Quest }) {
       <div className="flex min-w-0 items-start gap-3 sm:items-center flex-1">
         <div
           className={cn(
-            "flex size-7 shrink-0 items-center justify-center rounded-lg mt-0.5 sm:mt-0 border transition-colors",
+            "flex size-7 shrink-0 items-center justify-center rounded-[12px] mt-0.5 sm:mt-0 border transition-colors",
             isCompleted
-              ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/30"
-              : "bg-muted/60 text-muted-foreground border-border/70"
+              ? "bg-primary/15 text-kinetic-ink border-primary/30"
+              : "bg-muted text-muted-foreground border-border"
           )}
           aria-hidden="true"
         >
@@ -82,10 +82,10 @@ function HistoryItem({ quest }: { quest: Quest }) {
 
         <span
           className={cn(
-            "inline-flex items-center rounded-md px-2.5 py-0.5 text-[11px] font-mono font-medium border",
+            "inline-flex items-center rounded-[12px] px-2.5 py-0.5 text-[12px] font-mono font-medium border",
             isCompleted
-              ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/30"
-              : "bg-muted text-muted-foreground border-border/70"
+              ? "bg-primary/10 text-kinetic-ink border-primary/30"
+              : "bg-muted text-muted-foreground border-border"
           )}
         >
           {isCompleted ? "Completed" : "Unlogged"}
@@ -133,7 +133,7 @@ export default function QuestHistory() {
   }, [resolved, activeTab, search]);
 
   return (
-    <div className="w-full px-3 sm:px-6 lg:px-8 pt-2 pb-2 sm:py-6">
+    <div className="w-full px-5 sm:px-6 lg:px-8 pt-2 pb-2 sm:py-6">
       <PageHeader
         eyebrow="Personal Record"
         title="Task history"
@@ -179,7 +179,7 @@ export default function QuestHistory() {
         ) : (
           <div className="space-y-4">
             {/* Grounded Telemetry Plinth */}
-            <div className="milled-slab rounded-xl p-5 sm:p-6 shadow-[var(--shadow-card)] space-y-4">
+            <div className="milled-slab rounded-[20px] p-5 sm:p-6 space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                 <div className="flex items-center gap-4 min-w-0">
                   <div className="size-14 shrink-0 flex flex-col items-center justify-center rounded-xl bg-primary/10 border border-primary/20 text-primary">
@@ -202,12 +202,12 @@ export default function QuestHistory() {
                 <div className="flex items-center gap-2 shrink-0">
                   <span
                     className={cn(
-                      "inline-flex items-center rounded-md px-3 py-1 text-xs font-mono font-semibold border",
+                      "inline-flex items-center rounded-[12px] px-3 py-1 text-[12px] font-mono font-semibold border",
                       completionRate >= 80
-                        ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+                        ? "border-primary/30 bg-primary/10 text-kinetic-ink"
                         : completionRate >= 60
-                        ? "border-border bg-muted/60 text-foreground"
-                        : "border-border/60 bg-muted/40 text-muted-foreground"
+                        ? "border-border bg-muted text-foreground"
+                        : "border-border bg-muted text-muted-foreground"
                     )}
                   >
                     {completionRate >= 80 ? "✓ Strong Momentum" : completionRate >= 60 ? "Steady Rhythm" : "Rebuilding Flow"}
@@ -219,7 +219,7 @@ export default function QuestHistory() {
               <div className="space-y-1.5 pt-1">
                 <div className="recessed-track h-2 w-full overflow-hidden rounded-full">
                   <div
-                    className="h-full rounded-full bg-emerald-500 transition-[width] duration-500 ease-smooth"
+                    className="h-full rounded-full bg-primary transition-[width] duration-150 ease-out"
                     style={{ width: `${Math.min(100, Math.max(0, completionRate))}%` }}
                     role="progressbar"
                     aria-valuenow={completionRate}
@@ -238,22 +238,22 @@ export default function QuestHistory() {
                 onValueChange={(val) => setActiveTab(val as "all" | "completed" | "failed")}
                 className="w-full sm:w-auto"
               >
-                <TabsList className="grid w-full grid-cols-3 sm:w-auto p-1 rounded-xl milled-slab">
+                <TabsList className="grid w-full grid-cols-3 sm:w-auto p-1 rounded-[12px] milled-slab">
                   <TabsTrigger
                     value="all"
-                    className="text-xs font-medium rounded-lg text-muted-foreground hover:text-foreground data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-xs transition-colors active:scale-[0.96]"
+                    className="text-[12px] font-medium rounded-[12px] text-muted-foreground hover:text-foreground data-[state=active]:bg-background data-[state=active]:text-foreground transition-colors active:scale-[0.98]"
                   >
                     All ({resolved.length})
                   </TabsTrigger>
                   <TabsTrigger
                     value="completed"
-                    className="text-xs font-medium rounded-lg text-muted-foreground hover:text-foreground data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-xs transition-colors active:scale-[0.96]"
+                    className="text-[12px] font-medium rounded-[12px] text-muted-foreground hover:text-foreground data-[state=active]:bg-background data-[state=active]:text-foreground transition-colors active:scale-[0.98]"
                   >
                     Completed ({completedCount})
                   </TabsTrigger>
                   <TabsTrigger
                     value="failed"
-                    className="text-xs font-medium rounded-lg text-muted-foreground hover:text-foreground data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-xs transition-colors active:scale-[0.96]"
+                    className="text-[12px] font-medium rounded-[12px] text-muted-foreground hover:text-foreground data-[state=active]:bg-background data-[state=active]:text-foreground transition-colors active:scale-[0.98]"
                   >
                     Unlogged ({failedCount})
                   </TabsTrigger>
@@ -270,7 +270,7 @@ export default function QuestHistory() {
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Filter by title or goal…"
-                  className="pl-8 text-xs h-9 bg-background/80 rounded-xl border-border/80 shadow-2xs"
+                  className="pl-8 text-[12px] min-h-[44px] bg-card rounded-[12px] border-border"
                   aria-label="Filter tasks"
                 />
               </div>
@@ -278,7 +278,7 @@ export default function QuestHistory() {
 
             {/* UNIFIED RECEIPT LEDGER CONTAINER */}
             {filteredQuests.length > 0 ? (
-              <div className="milled-slab rounded-xl shadow-xs overflow-hidden">
+              <div className="milled-slab rounded-[20px] overflow-hidden">
                 <ul className="divide-y divide-border/50" aria-label="Filtered task history list">
                   {filteredQuests.map((quest) => (
                     <HistoryItem key={quest.id} quest={quest} />

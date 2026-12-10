@@ -16,9 +16,11 @@ export interface GuidanceMessage {
 
 export interface GuidanceContextOptions {
   primaryGoal?: string | null;
+  startDate?: string | null;
   targetDate?: string | null;
   timeWindow?: string | null;
   horizonDays?: number;
+  timezone?: string;
   nowMs?: number;
 }
 
@@ -222,15 +224,19 @@ function bufferMarginGuidance(
     options?.targetDate ?? null,
     options?.nowMs,
     options?.primaryGoal,
-    options?.horizonDays ? { horizonDays: options.horizonDays } : undefined
+    {
+      horizonDays: options?.horizonDays,
+      timezone: options?.timezone,
+      startDate: options?.startDate,
+    }
   );
   if (!pace) return null;
 
   if (pace.bufferDaysRemaining <= 0) {
     return {
       id: "buffer-margin",
-      text: `You've used all ${pace.bufferDaysTotal} flex days and fallen behind pace.`,
-      nextStep: "Pick one small goal task today to rebuild your margin step by step.",
+      text: `All ${pace.bufferDaysTotal} flex days are used; your target shifted +${pace.horizonExtensionDays} days.`,
+      nextStep: "Pick one small goal task today to hold your finish date steady.",
       strength: 0.92,
     };
   }
@@ -255,7 +261,7 @@ function bufferMarginGuidance(
 
   return {
     id: "buffer-margin",
-    text: `You're inside your safety margin with ${pace.bufferDaysRemaining} of 9 flex days left.`,
+    text: `You're inside your safety margin with ${pace.bufferDaysRemaining} of ${pace.bufferDaysTotal} flex days left.`,
     nextStep: "Stay steady with one goal task today so you don't spend extra flex days.",
     strength: 0.56,
   };
@@ -430,7 +436,7 @@ function trajectoryPositionGuidance(quests: Quest[]): GuidanceMessage | null {
 
   return {
     id: "trajectory-position",
-    text: `You're ${deficit} steps behind your 90-day pace target.`,
+    text: `You have ${deficit} catch-up steps remaining on your goal plan.`,
     nextStep: "Finish one goal-linked focus block each day this week to close the gap.",
     strength: Math.min((deficit - tolerance) / 10, 1),
   };

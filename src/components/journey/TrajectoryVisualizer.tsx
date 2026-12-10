@@ -231,7 +231,7 @@ export function TrajectoryVisualizer({
       return {
         label: "Goal Completed",
         variant: "success" as const,
-        dotClass: "bg-emerald-500",
+        dotClass: "bg-primary",
       };
     }
     const status = paceStatus ?? (isOnTrack ? "nominal" : "critical");
@@ -240,32 +240,33 @@ export function TrajectoryVisualizer({
         return {
           label: "Establishing",
           variant: "neutral" as const,
-          dotClass: "bg-muted-foreground/60",
+          dotClass: "bg-muted-foreground",
         };
+      case "complete":
       case "ahead":
         return {
           label: "Ahead of Target",
           variant: "success" as const,
-          dotClass: "bg-emerald-500",
+          dotClass: "bg-primary",
         };
       case "behind":
         return {
           label: "Buffer Active",
           variant: "warning" as const,
-          dotClass: "bg-amber-500",
+          dotClass: "bg-muted-foreground",
         };
       case "critical":
         return {
           label: "Needs Adjustment",
           variant: "destructive" as const,
-          dotClass: "bg-rose-500",
+          dotClass: "bg-muted-foreground",
         };
       case "nominal":
       default:
         return {
           label: "On Track",
           variant: "success" as const,
-          dotClass: "bg-emerald-500",
+          dotClass: "bg-primary",
         };
     }
   }, [paceStatus, isOnTrack, safeCompleted, targetAnchors]);
@@ -645,8 +646,8 @@ export function TrajectoryVisualizer({
 
       {/* Advisory Callout outside SVG for mobile legibility (P2-4) */}
       {isNearHorizonWithoutTarget && (
-        <div className="mt-3 flex items-center gap-2 rounded-xl border border-amber-500/30 bg-amber-500/[0.08] px-3.5 py-2.5 text-xs text-amber-700 dark:text-amber-400 font-medium">
-          <AlertTriangle className="size-4 shrink-0" aria-hidden="true" />
+        <div className="mt-3 flex items-center gap-2 rounded-[12px] border border-border bg-muted px-3.5 py-2.5 text-[12px] text-foreground font-medium">
+          <AlertTriangle className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
           <span>Horizon reached with steps remaining. Milestone date adjustment recommended in Profile.</span>
         </div>
       )}
@@ -680,28 +681,28 @@ export function TrajectoryVisualizer({
 
       {/* Status Guide Dialog (Concise, compact micro-guide with Back button) */}
       <Dialog open={guideOpen} onOpenChange={setGuideOpen}>
-        <DialogContent className="max-w-sm sm:max-w-md p-5 space-y-4 rounded-xl border border-border/80 bg-card/95 backdrop-blur-xl shadow-2xl milled-slab">
-          <div className="flex items-center justify-between gap-3 border-b border-border/50 pb-3">
-            <DialogTitle className="text-base font-bold text-foreground flex items-center gap-2">
-              <Compass className="size-4.5 text-primary" />
+        <DialogContent className="max-w-sm sm:max-w-md p-5 space-y-4 rounded-[20px] border border-border bg-card milled-slab">
+          <div className="flex items-center justify-between gap-3 border-b border-border pb-3">
+            <DialogTitle className="text-[15px] font-bold text-foreground flex items-center gap-2">
+              <Compass className="size-4.5 text-kinetic-ink" />
               <span>Status & Trajectory Guide</span>
             </DialogTitle>
             <Button
               variant="ghost"
               size="sm"
               onClick={() => setGuideOpen(false)}
-              className="h-8 gap-1 px-2.5 text-xs text-muted-foreground hover:text-foreground shrink-0 rounded-lg active:scale-[0.98]"
+              className="min-h-[44px] gap-1 px-2.5 text-[12px] text-muted-foreground hover:text-foreground shrink-0 rounded-[12px] active:scale-[0.98]"
             >
               <ArrowLeft className="size-3.5" />
               <span>Back</span>
             </Button>
           </div>
 
-          <div className="space-y-3 text-xs leading-relaxed">
+          <div className="space-y-3 text-[12px] leading-relaxed">
             {/* Trajectory Corridor */}
-            <div className="p-3 rounded-lg border border-border/80 bg-muted/20 space-y-1">
+            <div className="p-3 rounded-[12px] border border-border bg-muted/40 space-y-1">
               <span className="font-semibold text-foreground flex items-center gap-1.5">
-                <span className="w-2.5 h-2 rounded-xs border border-primary/50 bg-primary/20 inline-block" />
+                <span className="w-2.5 h-2 rounded-[4px] border border-primary/50 bg-primary/20 inline-block" />
                 ±10% Buffer Corridor
               </span>
               <p className="text-muted-foreground">
@@ -710,19 +711,19 @@ export function TrajectoryVisualizer({
             </div>
 
             {/* Core Pace States */}
-            <div className="p-3 rounded-lg border border-border/80 bg-muted/20 space-y-1.5">
+            <div className="p-3 rounded-[12px] border border-border bg-muted/40 space-y-1.5">
               <span className="font-semibold text-foreground block">Trajectory States</span>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5 text-[11px]">
-                <div className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-medium">
-                  <span className="size-1.5 rounded-full bg-emerald-500" />
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5 text-[12px]">
+                <div className="flex items-center gap-1 text-kinetic-ink font-medium">
+                  <span className="size-1.5 rounded-full bg-primary" />
                   <span>On Track</span>
                 </div>
-                <div className="flex items-center gap-1 text-amber-600 dark:text-amber-400 font-medium">
-                  <span className="size-1.5 rounded-full bg-amber-500" />
+                <div className="flex items-center gap-1 text-muted-foreground font-medium">
+                  <span className="size-1.5 rounded-full bg-muted-foreground" />
                   <span>Buffer Active</span>
                 </div>
-                <div className="flex items-center gap-1 text-rose-600 dark:text-rose-400 font-medium">
-                  <span className="size-1.5 rounded-full bg-rose-500" />
+                <div className="flex items-center gap-1 text-foreground font-medium">
+                  <span className="size-1.5 rounded-full bg-foreground" />
                   <span>Adjust Needed</span>
                 </div>
               </div>

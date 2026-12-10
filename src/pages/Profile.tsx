@@ -18,19 +18,23 @@ import { useAuth } from "@/hooks/useAuth";
 import { useDashboardDataContext } from "@/providers/DashboardDataProvider";
 import { useSoundEffects } from "@/hooks/useSoundEffects";
 import {
+  addDaysToDateKey,
   deriveFollowThroughStats,
   deriveFollowThroughRate,
   deriveGoalStats,
   deriveGoalPace,
   isLinkedToActiveGoal,
+  resolveGoalDates,
   resolveGoalHorizonDays,
+  toLocalDateKey,
 } from "@/lib/trajectory";
+import { deriveGoalCompletionEvents } from "@/lib/completionsSync";
 import { loadSystemPreferences, saveSystemPreferences } from "@/lib/onboardingPreferences";
 import { getEffectiveEntitlements, getSubscriptionState } from "@/services/monetizationService";
 
 export default function Profile() {
   const { profile, updateProfile } = useAuth();
-  const { state, todayStr } = useDashboardDataContext();
+  const { state, todayStr, serverNowMs, completions } = useDashboardDataContext();
   const { playTap, playSuccess, playError } = useSoundEffects();
   const [editingGoal, setEditingGoal] = useState(false);
   const [goal, setGoal] = useState(profile?.primary_goal ?? "");
@@ -93,13 +97,28 @@ export default function Profile() {
 
     const systemPrefs = loadSystemPreferences();
     const entitlements = getEffectiveEntitlements(getSubscriptionState());
+    const tz = profile?.timezone || "UTC";
+    const startKey =
+      profile?.primary_goal_start_date ||
+      systemPrefs?.goalStartDate ||
+      (profile?.created_at ? toLocalDateKey(profile.created_at, tz) : todayStr) ||
+      toLocalDateKey(new Date(), tz);
+    const resolvedDates = resolveGoalDates({
+      startDate: startKey,
+      targetDate: trimmedDate || null,
+      horizonDays: entitlements.horizonDays,
+      fallbackStartDate: startKey,
+      timezone: tz,
+    });
+    const effectiveTargetDate = trimmedDate || resolvedDates.targetKey;
 
     setGoalRenameWarning(null);
     setSaving(true);
 
     const { error, profile: saved } = await updateProfile({
       primary_goal: trimmedGoal || null,
-      primary_goal_target_date: trimmedDate || null,
+      primary_goal_start_date: resolvedDates.startKey,
+      primary_goal_target_date: effectiveTargetDate,
     });
     setSaving(false);
     if (error || !saved) {
@@ -110,24 +129,13 @@ export default function Profile() {
       return;
     }
 
-    if (trimmedDate) {
-      const todayIso = todayStr || new Date().toLocaleDateString("en-CA");
-      const startMs = new Date(`${todayIso}T00:00:00Z`).getTime();
-      const endMs = new Date(`${trimmedDate}T00:00:00Z`).getTime();
-      if (!isNaN(startMs) && !isNaN(endMs) && endMs > startMs) {
-        const chosenDays = Math.min(365, Math.max(1, Math.round((endMs - startMs) / (1000 * 60 * 60 * 24))));
-        saveSystemPreferences({
-          horizonDays: chosenDays,
-          bufferDays: Math.max(1, Math.round(chosenDays * 0.1)),
-        });
-      }
-    } else {
-      const fallbackHorizon = entitlements.horizonDays;
-      saveSystemPreferences({
-        horizonDays: fallbackHorizon,
-        bufferDays: Math.max(1, Math.round(fallbackHorizon * 0.1)),
-      });
-    }
+    const chosenDays = Math.min(365, Math.max(1, resolvedDates.horizonDays));
+    saveSystemPreferences({
+      goalStartDate: resolvedDates.startKey,
+      goalTargetDate: effectiveTargetDate,
+      horizonDays: chosenDays,
+      bufferDays: Math.max(1, Math.round(chosenDays * 0.1)),
+    });
 
     setGoal(saved.primary_goal ?? "");
     setTargetDate(saved.primary_goal_target_date ?? "");
@@ -137,20 +145,26 @@ export default function Profile() {
   };
 
   const setDaysFromToday = (days: number) => {
-    const baseIso = todayStr || new Date().toLocaleDateString("en-CA");
-    const d = new Date(`${baseIso}T12:00:00Z`);
-    d.setUTCDate(d.getUTCDate() + days);
-    setTargetDate(d.toISOString().split("T")[0]);
+    const tz = profile?.timezone || "UTC";
+    const baseIso = todayStr || toLocalDateKey(new Date(), tz);
+    setTargetDate(addDaysToDateKey(baseIso, days));
     playTap();
   };
 
   const systemPrefs = loadSystemPreferences();
+  const tz = profile?.timezone || "UTC";
   const entitlements = getEffectiveEntitlements(getSubscriptionState());
   const activeHorizonDays = resolveGoalHorizonDays({
     preferredHorizonDays: systemPrefs?.horizonDays,
     entitlementHorizonDays: entitlements.horizonDays,
     hasProAccess: entitlements.hasProAccess,
   });
+  const goalStartDate =
+    profile?.primary_goal_start_date ||
+    systemPrefs?.goalStartDate ||
+    (profile?.created_at ? toLocalDateKey(profile.created_at, tz) : todayStr) ||
+    null;
+  const completionEvents = deriveGoalCompletionEvents(safeQuests, completions, profile?.primary_goal);
 
   const followThrough = deriveFollowThroughStats(safeQuests);
   const overallFollowThroughRate = deriveFollowThroughRate(safeQuests);
@@ -165,18 +179,21 @@ export default function Profile() {
     ? deriveGoalPace(
         safeQuests,
         profile.primary_goal_target_date ?? null,
-        undefined,
+        serverNowMs ?? undefined,
         profile.primary_goal,
         {
           horizonDays: activeHorizonDays,
-          timezone: profile?.timezone ?? undefined,
+          timezone: tz,
+          startDate: goalStartDate,
+          pausePeriods: profile?.goal_pauses ?? undefined,
+          completionEvents,
         }
       )
     : null;
   const daysRemaining = profilePace?.daysRemaining ?? null;
 
   return (
-    <div className="w-full px-3 sm:px-6 lg:px-8 pt-2 pb-4 sm:py-6 space-y-7">
+    <div className="w-full px-5 sm:px-6 lg:px-8 pt-2 pb-4 sm:py-6 space-y-7">
       {/* ── 1. Identity Header (UNBOXED DIRECTLY ON CANVAS) ── */}
       <section
         aria-label="Your Profile"
@@ -186,7 +203,7 @@ export default function Profile() {
           <div className="relative">
             <IdentityAvatar
               username={profile?.username ?? ""}
-              className="size-14 text-base font-bold border-2 border-border shadow-xs"
+              className="size-14 text-[15px] font-bold border-2 border-border"
             />
             <span
               className="absolute -bottom-0.5 -right-0.5 size-3.5 rounded-full bg-kinetic border-2 border-background"
@@ -253,7 +270,7 @@ export default function Profile() {
             <div className="shrink-0 whitespace-nowrap text-xs flex items-center gap-2">
               <Link
                 to="/journey"
-                className="font-semibold text-cobalt-ink hover:underline flex items-center gap-1 transition-colors min-h-[44px]"
+                className="font-semibold text-kinetic-ink hover:underline flex items-center gap-1 transition-colors min-h-[44px]"
               >
                 <span>Track on Journey</span>
                 <ArrowRight className="size-3.5" aria-hidden="true" />
@@ -313,7 +330,7 @@ export default function Profile() {
               <Button
                 type="button"
                 size="sm"
-                className="rounded-full min-h-[44px] px-5 bg-cobalt hover:bg-cobalt-hover text-white text-xs font-medium gap-1.5 active:scale-[0.98]"
+                className="rounded-[12px] min-h-[44px] px-5 bg-primary hover:bg-primary-hover text-primary-foreground text-[12px] font-medium gap-1.5 active:scale-[0.98]"
                 onClick={startEditing}
               >
                 <Target className="size-3.5" aria-hidden="true" />
@@ -409,7 +426,7 @@ export default function Profile() {
                 Second Save click confirms and proceeds. */}
             {goalRenameWarning !== null && goalRenameWarning > 0 && (
               <div
-                className="rounded-xl border border-amber-500/30 bg-amber-500/[0.08] px-3.5 py-2.5 text-xs text-amber-700 dark:text-amber-400"
+                className="rounded-[12px] border border-primary/35 bg-primary/10 px-3.5 py-2.5 text-[12px] text-foreground"
                 role="alert"
               >
                 <span className="font-semibold">Heads up:</span> Renaming your goal will detach{" "}
@@ -421,13 +438,13 @@ export default function Profile() {
             )}
 
             <div className="flex gap-2.5 pt-1">
-              <Button type="submit" className="min-h-[44px] rounded-full px-5 text-xs font-medium tracking-tight bg-cobalt hover:bg-cobalt-hover text-white shadow-xs transition-all duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35" disabled={saving}>
+              <Button type="submit" className="min-h-[44px] rounded-[12px] px-5 text-[12px] font-medium tracking-tight bg-primary hover:bg-primary-hover text-primary-foreground transition-colors duration-150 active:scale-[0.98]" disabled={saving}>
                 {saving ? "Saving…" : goalRenameWarning !== null ? "Confirm Rename" : "Save Goal"}
               </Button>
               <Button
                 type="button"
                 variant="outline"
-                className="min-h-[44px] rounded-full px-5 text-xs font-medium tracking-tight border-border/80 transition-all duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35"
+                className="min-h-[44px] rounded-[12px] px-5 text-[12px] font-medium tracking-tight transition-colors duration-150 active:scale-[0.98]"
                 onClick={cancelEditing}
                 disabled={saving}
               >
@@ -471,7 +488,7 @@ export default function Profile() {
             className="rounded-full min-h-[44px] px-4 text-xs font-semibold gap-2 border-border/80 hover:bg-muted/60 self-start sm:self-auto shrink-0 active:scale-[0.98]"
           >
             <Link to="/profile/history">
-              <History className="size-3.5 text-cobalt-ink" aria-hidden="true" />
+              <History className="size-3.5 text-kinetic-ink" aria-hidden="true" />
               <span>View Full History</span>
               <ChevronRight className="size-3.5 ml-0.5" aria-hidden="true" />
             </Link>
@@ -501,7 +518,7 @@ export default function Profile() {
           {/* Metric 2: North Star Goal Steps */}
           <div className="sm:pl-6 space-y-1.5 pt-4 sm:pt-0 border-t sm:border-t-0 border-border/50">
             <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-              <Target className="size-4 text-cobalt-ink shrink-0" aria-hidden="true" />
+              <Target className="size-4 text-kinetic-ink shrink-0" aria-hidden="true" />
               <span>Milestone Steps Completed</span>
             </div>
             <div className="flex items-baseline gap-2">

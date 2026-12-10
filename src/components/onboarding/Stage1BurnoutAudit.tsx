@@ -90,19 +90,19 @@ export function Stage1BurnoutAudit({ selectedReasons, onToggle, onNext }: Stage1
               whileTap={prefersReduced ? undefined : { scale: 0.975 }}
               transition={TIS_SPRINGS.snap}
               className={cn(
-                "relative cursor-pointer rounded-[22px] p-4 transition-[background-color,box-shadow,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cobalt/40 select-none",
+                "relative cursor-pointer rounded-[20px] border p-4 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring select-none",
                 isSelected
-                  ? "bg-kinetic/[0.08] ring-1 ring-kinetic/40 shadow-tactile-selected"
-                  : "bg-card shadow-tactile-sm hover:bg-card/95",
+                  ? "bg-primary/10 border-primary/50"
+                  : "bg-card border-border hover:bg-muted/30",
               )}
             >
               <div className="flex items-center gap-3.5">
                 <div
                   className={cn(
-                    "size-10 rounded-2xl flex items-center justify-center shrink-0 transition-colors",
+                    "size-10 rounded-[12px] flex items-center justify-center shrink-0 transition-colors",
                     isSelected
-                      ? "bg-kinetic/15 text-kinetic-ink"
-                      : "bg-muted/60 text-muted-foreground",
+                      ? "bg-primary/15 text-kinetic-ink"
+                      : "bg-muted text-muted-foreground",
                   )}
                   aria-hidden="true"
                 >
@@ -124,8 +124,8 @@ export function Stage1BurnoutAudit({ selectedReasons, onToggle, onNext }: Stage1
                       className={cn(
                         "size-5 rounded-full flex items-center justify-center shrink-0 transition-[background-color,border-color,transform]",
                         isSelected
-                          ? "bg-kinetic text-white shadow-xs scale-100"
-                          : "bg-muted/80 border border-border/60 scale-95",
+                          ? "bg-primary text-primary-foreground scale-100"
+                          : "bg-muted border border-border scale-95",
                       )}
                     >
                       {isSelected && <Check className="size-3 stroke-[3]" />}

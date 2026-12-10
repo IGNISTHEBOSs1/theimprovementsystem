@@ -97,7 +97,7 @@ export default function PrivacyPolicy() {
       <section className="space-y-2">
         <h2 className="text-base font-semibold text-foreground">7. Open-Source Attribution</h2>
         <p className="text-muted-foreground">
-          Kinetic uses open-source libraries and typography distributed under permissive licenses, including <strong>SIL OFL 1.1</strong> (Inter, Instrument Serif, JetBrains Mono, Orbitron), <strong>Remix Icon License 1.0</strong> / <strong>ISC</strong> (lucide-react), <strong>MPL-2.0</strong>, and <strong>MIT</strong> packages. World map outline coordinates (<code>globeData.json</code>) are generated from <strong>Natural Earth 110m</strong> (Public Domain) and bundled locally for decorative onboarding visualization.
+          Kinetic uses open-source libraries and typography distributed under permissive licenses, including <strong>SIL OFL 1.1</strong> (Inter, JetBrains Mono), <strong>Remix Icon License 1.0</strong> / <strong>ISC</strong> (lucide-react), <strong>MPL-2.0</strong>, and <strong>MIT</strong> packages. World map outline coordinates (<code>globeData.json</code>) are generated from <strong>Natural Earth 110m</strong> (Public Domain) and bundled locally for decorative onboarding visualization.
         </p>
       </section>
     </LegalPageLayout>

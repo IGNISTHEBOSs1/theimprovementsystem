@@ -102,55 +102,45 @@ describe("P0 Fixes Verification Suite", () => {
         { id: "3", title: "A3", priority: "Important", role: "routine", timeFrame: "Daily", createdAt: "2026-11-03T00:00:00.000Z", completed: true, failed: false, linkedToGoal: true, goalName: "Goal" },
       ];
 
-      const pace = deriveGoalPace(mockQuests, "2026-12-31", undefined, "Goal");
+      const nowMs = new Date("2026-11-05T12:00:00.000Z").getTime();
+      const pace = deriveGoalPace(mockQuests, "2026-12-31", nowMs, "Goal", {
+        startDate: "2026-11-01",
+      });
       assert.ok(pace !== null);
       assert.equal(pace.completedGoalQuests, 3);
-      assert.equal(pace.remainingGoalQuests, 87);
-      assert.equal(pace.targetCycleQuests, 90);
+      assert.equal(pace.remainingGoalQuests, 57);
+      assert.equal(pace.targetCycleQuests, 60);
     });
 
-    it("Fix #1: 1+5 tasks completed on 1 day count as +1 day step and 1 missed day burns only 1 flex day", () => {
-      const now = new Date("2026-11-20T12:00:00.000Z").getTime();
-      const dayMs = 24 * 60 * 60 * 1000;
-      const day1Iso = new Date(now - 5 * dayMs).toISOString();
-      const day2Iso = new Date(now - 2 * dayMs).toISOString();
+    it("Fix #1: calendar-day unit cap (3/day) and automatic deficit buffer with no explicit failed marks", () => {
+      const startDate = "2026-11-01";
+      const targetDate = "2027-01-30"; // H = 90
+      const now = new Date("2026-11-06T12:00:00.000Z").getTime(); // Day 6 -> expectedClosed = 5
 
-      // Day 1: 1 Focus + 5 Routines all completed -> +1 day (not +6)
+      // Day 1: 6 goal-linked tasks completed -> capped at 3 units for Day 1, leaving 2 deficit days
       const day1Quests: Quest[] = Array.from({ length: 6 }, (_, i) => ({
         id: `d1-${i}`,
         title: i === 0 ? "Primary Focus" : `Routine ${i}`,
         priority: "Essential",
         role: i === 0 ? "focus" : "routine",
         timeFrame: "Today",
-        createdAt: day1Iso,
-        resolvedAt: day1Iso,
+        createdAt: "2026-11-01T10:00:00.000Z",
+        resolvedAt: "2026-11-01T10:00:00.000Z",
         completed: true,
         failed: false,
         linkedToGoal: true,
         goalName: "Launch Kinetic",
       }));
 
-      // Day 2: All 6 expired/missed -> burns 1 flex day (not 6)
-      const day2Quests: Quest[] = Array.from({ length: 6 }, (_, i) => ({
-        id: `d2-${i}`,
-        title: i === 0 ? "Primary Focus" : `Routine ${i}`,
-        priority: "Essential",
-        role: i === 0 ? "focus" : "routine",
-        timeFrame: "Today",
-        createdAt: day2Iso,
-        resolvedAt: day2Iso,
-        completed: false,
-        failed: true,
-        linkedToGoal: true,
-        goalName: "Launch Kinetic",
-      }));
-
-      const targetDate = new Date(now + 80 * dayMs).toISOString().split("T")[0];
-      const pace = deriveGoalPace([...day1Quests, ...day2Quests], targetDate, now, "Launch Kinetic");
+      const pace = deriveGoalPace(day1Quests, targetDate, now, "Launch Kinetic", {
+        startDate,
+        timezone: "UTC",
+      });
       assert.ok(pace !== null);
-      assert.equal(pace.completedGoalQuests, 1);
-      assert.equal(pace.failedGoalQuests, 1);
-      assert.equal(pace.bufferDaysRemaining, 8);
+      assert.equal(pace.completedGoalQuests, 3);
+      assert.equal(pace.failedGoalQuests, 2);
+      assert.equal(pace.bufferDaysRemaining, 7);
+      assert.equal(pace.usingBuffer, true);
       assert.ok(pace.actualDailyPace <= 1.0);
     });
 
@@ -258,9 +248,11 @@ describe("P0 Fixes Verification Suite", () => {
         remainingGoalQuests: 88,
         requiredDailyPace: 1.0,
         actualDailyPace: 0,
+        recentRhythm: 0,
         paceRatio: 0,
         paceStatus: "establishing",
         isOnTrack: true,
+        usingBuffer: false,
         daysObserved: 7,
         recentGoalCompleted: 0,
         cycleTotalDays: 90,
@@ -293,9 +285,11 @@ describe("P0 Fixes Verification Suite", () => {
         remainingGoalQuests: 80,
         requiredDailyPace: 1.0,
         actualDailyPace: 1.0,
+        recentRhythm: 1.0,
         paceRatio: 1.0,
         paceStatus: "nominal",
         isOnTrack: true,
+        usingBuffer: false,
         daysObserved: 7,
         recentGoalCompleted: 7,
         cycleTotalDays: 90,
@@ -328,9 +322,11 @@ describe("P0 Fixes Verification Suite", () => {
         remainingGoalQuests: 85,
         requiredDailyPace: 1.15,
         actualDailyPace: 0.5,
+        recentRhythm: 0.43,
         paceRatio: 0.5, // Below 0.90
         paceStatus: "behind",
         isOnTrack: true, // buffer intact
+        usingBuffer: true,
         daysObserved: 7,
         recentGoalCompleted: 3,
         cycleTotalDays: 90,
@@ -366,9 +362,11 @@ describe("P0 Fixes Verification Suite", () => {
         remainingGoalQuests: 80,
         requiredDailyPace: 1.25,
         actualDailyPace: 0.4,
+        recentRhythm: 0.29,
         paceRatio: 0.4,
         paceStatus: "critical",
         isOnTrack: false,
+        usingBuffer: true,
         daysObserved: 7,
         recentGoalCompleted: 2,
         cycleTotalDays: 93,
@@ -401,9 +399,11 @@ describe("P0 Fixes Verification Suite", () => {
         remainingGoalQuests: 0, // All 90 done!
         requiredDailyPace: 0,
         actualDailyPace: 1.2,
+        recentRhythm: 1.14,
         paceRatio: 1.2,
         paceStatus: "ahead",
         isOnTrack: true,
+        usingBuffer: false,
         daysObserved: 7,
         recentGoalCompleted: 8,
         cycleTotalDays: 90,
@@ -444,9 +444,11 @@ describe("P0 Fixes Verification Suite", () => {
         remainingGoalQuests: 50,
         requiredDailyPace: 1.0,
         actualDailyPace: 0.9,
+        recentRhythm: 0.86,
         paceRatio: 0.9,
         paceStatus: "nominal",
         isOnTrack: true,
+        usingBuffer: false,
         daysObserved: 7,
         recentGoalCompleted: 6,
         cycleTotalDays: 90,
@@ -487,48 +489,30 @@ describe("P0 Fixes Verification Suite", () => {
       assert.equal(ahead.badgeLabel, "Ahead of Target");
     });
 
-    it("verifies depleted buffer threshold boundary (bufferDaysRemaining = 0) with real deriveGoalPace calculation", () => {
-      // Create real quests where 9 distinct missed calendar days exhaust the 9-day buffer
-      const now = Date.now();
-      const dayMs = 24 * 60 * 60 * 1000;
-      const quests: Quest[] = Array.from({ length: 9 }, (_, i) => ({
-        id: `fail-${i}`,
-        title: `Missed Anchor ${i + 1}`,
+    it("verifies critical horizon-passed state when targetDate arrives with remaining work", () => {
+      const startDate = "2026-01-01";
+      const targetDate = "2026-04-01"; // H = 90
+      const now = new Date("2026-04-02T12:00:00.000Z").getTime(); // Horizon passed with done < 90
+      const quests: Quest[] = Array.from({ length: 10 }, (_, i) => ({
+        id: `done-${i}`,
+        title: `Done Anchor ${i + 1}`,
         priority: "Important" as const,
         role: "routine" as const,
         timeFrame: "Daily",
-        createdAt: new Date(now - (13 - i) * dayMs).toISOString(),
-        completed: false,
-        failed: true,
+        createdAt: `2026-01-${String(i + 1).padStart(2, "0")}T12:00:00.000Z`,
+        completed: true,
+        failed: false,
         linkedToGoal: true,
         goalName: "Launch Kinetic",
-        resolvedAt: new Date(now - (13 - i) * dayMs).toISOString(),
+        resolvedAt: `2026-01-${String(i + 1).padStart(2, "0")}T12:00:00.000Z`,
       }));
 
-      // Add completed goal quests on the most recent 5 distinct days (non-overlapping with misses)
-      for (let i = 0; i < 10; i++) {
-        quests.push({
-          id: `done-${i}`,
-          title: `Done Anchor ${i + 1}`,
-          priority: "Important" as const,
-          role: "routine" as const,
-          timeFrame: "Daily",
-          createdAt: new Date(now - (i % 5) * dayMs).toISOString(),
-          completed: true,
-          failed: false,
-          linkedToGoal: true,
-          goalName: "Launch Kinetic",
-          resolvedAt: new Date(now - (i % 5) * dayMs).toISOString(),
-        });
-      }
-
-      // 40 days elapsed into a 90-day cycle
-      const targetDate = new Date(now + 50 * dayMs).toISOString().split("T")[0];
-      const pace = deriveGoalPace(quests, targetDate, now, "Launch Kinetic");
+      const pace = deriveGoalPace(quests, targetDate, now, "Launch Kinetic", {
+        startDate,
+        timezone: "UTC",
+      });
       assert.ok(pace !== null);
       assert.equal(pace.bufferDaysRemaining, 0);
-      assert.equal(pace.horizonExtensionDays, 0);
-      // Depleted buffer must be critical even if velocity is nominal
       assert.equal(pace.paceStatus, "critical");
       assert.equal(pace.isOnTrack, false);
 

@@ -29,12 +29,12 @@ export function OnboardingProgress({ currentStep, totalSteps = 6 }: OnboardingPr
           return (
             <div
               key={stepNumber}
-              className="relative flex-1 h-full rounded-full bg-muted/85 overflow-hidden shadow-tactile-track"
+              className="relative flex-1 h-full rounded-full bg-muted overflow-hidden"
             >
-              {isCompleted && <div className="h-full w-full bg-kinetic rounded-full" />}
+              {isCompleted && <div className="h-full w-full bg-primary rounded-full" />}
               {isCurrent && (
                 <motion.div
-                  className="h-full bg-kinetic rounded-full"
+                  className="h-full bg-primary rounded-full"
                   initial={prefersReduced ? { width: "100%" } : { width: "0%" }}
                   animate={{ width: "100%" }}
                   transition={prefersReduced ? { duration: 0.01 } : { duration: 0.35, ease: "easeOut" }}

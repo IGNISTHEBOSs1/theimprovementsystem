@@ -85,13 +85,13 @@ export default function Landing() {
   };
 
   return (
-    <div className="min-h-screen bg-background text-foreground selection:bg-cobalt/20">
+    <div className="min-h-screen bg-background text-foreground selection:bg-primary/20">
       {/* ── Top Bar ── */}
       <header className="sticky top-0 z-30 border-b border-border bg-background/95">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+        <div className="mx-auto max-w-6xl px-5 sm:px-6 h-16 flex items-center justify-between gap-3">
           <Link
             to="/"
-            className="inline-flex items-center gap-2.5 min-h-[44px] pr-2 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cobalt"
+            className="inline-flex items-center gap-2.5 min-h-[44px] pr-2 rounded-[12px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <SystemLogo size={26} />
             <span className="font-display font-bold text-base tracking-tight text-foreground">
@@ -135,7 +135,7 @@ export default function Landing() {
               type="button"
               size="sm"
               onClick={goToApp}
-              className="min-h-[44px] px-4 rounded-xl bg-cobalt hover:bg-cobalt-hover text-cobalt-ink text-xs font-semibold active:scale-[0.98]"
+              className="min-h-[44px] px-4 rounded-[12px] bg-primary hover:bg-primary-hover text-primary-foreground text-[12px] font-semibold active:scale-[0.98]"
             >
               <span>Start Free</span>
               <ArrowRight className="size-3.5 ml-1.5" aria-hidden="true" />
@@ -146,19 +146,19 @@ export default function Landing() {
 
       <main>
         {/* ── Hero Section ── */}
-        <section className="mx-auto max-w-6xl px-4 sm:px-6 pt-12 pb-12 sm:pt-20 sm:pb-16">
+        <section className="mx-auto max-w-6xl px-5 sm:px-6 pt-12 pb-12 sm:pt-20 sm:pb-16">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
             <div className="lg:col-span-7 space-y-6">
-              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-border bg-card text-xs font-medium text-muted-foreground">
-                <Database className="size-3.5 text-kinetic shrink-0" aria-hidden="true" />
+              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-[12px] border border-border bg-card text-[12px] font-medium text-muted-foreground">
+                <Database className="size-3.5 text-kinetic-ink shrink-0" aria-hidden="true" />
                 <span>Hybrid Storage · 1 Focus + 5 Routines · ±10% Buffer</span>
               </div>
 
-              <h1 className="text-3xl sm:text-5xl font-display font-bold tracking-tight text-foreground leading-[1.12] text-balance">
+              <h1 className="text-[40px] font-bold tracking-tight text-foreground leading-[1.05] text-balance">
                 Stop faking Day 5 just to save a streak number.
               </h1>
 
-              <p className="text-base sm:text-lg text-muted-foreground leading-relaxed max-w-2xl">
+              <p className="text-[15px] text-muted-foreground leading-relaxed max-w-2xl">
                 Most habit apps break around Day 4 or 5: one busy afternoon creates the pressure to tap a checkbox you didn&apos;t really earn—just to spare yourself the sadness of watching a counter drop to zero. Kinetic replaces fragile streaks with{" "}
                 <strong className="font-semibold text-foreground">
                   1 locked Primary Focus
@@ -179,7 +179,7 @@ export default function Landing() {
                   type="button"
                   size="lg"
                   onClick={goToApp}
-                  className="min-h-[48px] px-6 rounded-xl bg-cobalt hover:bg-cobalt-hover text-cobalt-ink text-sm font-semibold active:scale-[0.98]"
+                  className="min-h-[48px] px-6 rounded-[12px] bg-primary hover:bg-primary-hover text-primary-foreground text-[15px] font-semibold active:scale-[0.98]"
                 >
                   <span>Start 30-Day Core Free</span>
                   <ArrowRight className="size-4 ml-2" aria-hidden="true" />
@@ -298,12 +298,12 @@ export default function Landing() {
         </section>
 
         {/* ── 3 Mechanics Section ── */}
-        <section id="how-it-works" className="mx-auto max-w-6xl px-4 sm:px-6 py-12 sm:py-16">
+        <section id="how-it-works" className="mx-auto max-w-6xl px-5 sm:px-6 py-12 sm:py-16">
           <div className="mb-8 max-w-2xl">
-            <span className="text-xs font-mono font-semibold uppercase tracking-wider text-muted-foreground">
+            <span className="text-[12px] font-mono font-semibold uppercase tracking-wider text-muted-foreground">
               Three Constraints
             </span>
-            <h2 className="mt-2 text-2xl sm:text-3xl font-display font-bold tracking-tight text-foreground">
+            <h2 className="mt-2 text-[20px] font-bold tracking-tight text-foreground">
               Calm mechanics that actually run in the app
             </h2>
           </div>
@@ -314,16 +314,16 @@ export default function Landing() {
               return (
                 <div
                   key={pillar.title}
-                  className="rounded-[24px] border border-border bg-card p-6 space-y-3"
+                  className="rounded-[20px] border border-border bg-card p-6 space-y-3"
                 >
-                  <div className="inline-flex items-center gap-2 text-xs font-mono text-muted-foreground">
-                    <Icon className="size-4 text-kinetic shrink-0" aria-hidden="true" />
+                  <div className="inline-flex items-center gap-2 text-[12px] font-mono text-muted-foreground">
+                    <Icon className="size-4 text-kinetic-ink shrink-0" aria-hidden="true" />
                     <span>{pillar.label}</span>
                   </div>
-                  <h3 className="text-base font-display font-semibold text-foreground">
+                  <h3 className="text-[15px] font-semibold text-foreground">
                     {pillar.title}
                   </h3>
-                  <p className="text-sm text-muted-foreground leading-relaxed">
+                  <p className="text-[15px] text-muted-foreground leading-relaxed">
                     {pillar.description}
                   </p>
                 </div>
@@ -336,17 +336,17 @@ export default function Landing() {
         <ComparisonTable onSelectPlan={goToApp} />
 
         {/* ── Hybrid Storage & Access Clarity ── */}
-        <section className="mx-auto max-w-6xl px-4 sm:px-6 py-12 sm:py-16">
-          <div className="rounded-[24px] border border-border bg-card p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+        <section className="mx-auto max-w-6xl px-5 sm:px-6 py-12 sm:py-16">
+          <div className="rounded-[20px] border border-border bg-card p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             <div className="lg:col-span-8 space-y-3">
-              <div className="inline-flex items-center gap-2 text-xs font-mono text-muted-foreground">
-                <SlidersHorizontal className="size-3.5 text-cobalt" aria-hidden="true" />
+              <div className="inline-flex items-center gap-2 text-[12px] font-mono text-muted-foreground">
+                <SlidersHorizontal className="size-3.5 text-kinetic-ink" aria-hidden="true" />
                 <span>HYBRID STORAGE &amp; TRANSPARENT ACCESS</span>
               </div>
-              <h2 className="text-2xl sm:text-3xl font-display font-bold tracking-tight text-foreground">
+              <h2 className="text-[20px] font-bold tracking-tight text-foreground">
                 Honest about where your data lives.
               </h2>
-              <p className="text-sm text-muted-foreground leading-relaxed max-w-2xl">
+              <p className="text-[15px] text-muted-foreground leading-relaxed max-w-2xl">
                 UI preferences stay cached on your device for instant startup, while signed-in goals and tasks sync over HTTPS to Supabase under per-user Row-Level Security. Export everything in JSON or delete your account permanently in Settings—with zero ad trackers and zero forced lockouts during Early Access.
               </p>
             </div>
@@ -355,7 +355,7 @@ export default function Landing() {
                 type="button"
                 size="lg"
                 onClick={goToApp}
-                className="min-h-[48px] w-full rounded-xl bg-cobalt hover:bg-cobalt-hover text-cobalt-ink text-sm font-semibold active:scale-[0.98]"
+                className="min-h-[48px] w-full rounded-[12px] bg-primary hover:bg-primary-hover text-primary-foreground text-[15px] font-semibold active:scale-[0.98]"
               >
                 <span>Begin Your Cycle</span>
                 <ArrowRight className="size-4 ml-2" aria-hidden="true" />
@@ -378,7 +378,7 @@ export default function Landing() {
       </main>
 
       {/* ── Footer ── */}
-      <footer className="border-t border-border bg-background py-8 px-4 sm:px-6">
+      <footer className="border-t border-border bg-background py-8 px-5 sm:px-6">
         <div className="mx-auto max-w-6xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-muted-foreground">
           <div className="flex items-center gap-2">
             <SystemLogo size={20} />

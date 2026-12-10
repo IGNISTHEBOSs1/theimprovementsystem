@@ -6,9 +6,36 @@
     <title>Kinetic | Personal Trajectory Engine</title>
     <meta name="description" content="Kinetic — Quiet, deterministic personal trajectory engine. Daily anchors, mathematical buffer cone, and local responsiveness with HTTPS cloud sync." />
     <meta name="author" content="Kinetic" />
-    <meta name="theme-color" content="#0E0F10" />
-    <meta name="theme-color" content="#0E0F10" media="(prefers-color-scheme: dark)" />
-    <meta name="theme-color" content="#F7F5F0" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0e0f10" />
+    <meta name="theme-color" content="#0e0f10" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#fafafa" media="(prefers-color-scheme: light)" />
+    <script>
+      (function () {
+        try {
+          var q = new URLSearchParams(window.location.search).get("mode");
+          var stored = localStorage.getItem("kinetic-mode");
+          var mode = (q === "light" || q === "dark" || q === "system")
+            ? q
+            : (stored === "light" || stored === "dark" || stored === "system")
+              ? stored
+              : "dark";
+          var resolved = mode === "system"
+            ? (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")
+            : mode;
+          var root = document.documentElement;
+          root.setAttribute("data-theme", "monarch");
+          if (resolved === "dark") {
+            root.classList.add("dark");
+          } else {
+            root.classList.remove("dark");
+          }
+          root.style.colorScheme = resolved;
+          var metas = document.querySelectorAll('meta[name="theme-color"]');
+          var tc = resolved === "dark" ? "#0e0f10" : "#fafafa";
+          for (var i = 0; i < metas.length; i++) metas[i].setAttribute("content", tc);
+        } catch (e) {}
+      })();
+    </script>
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />

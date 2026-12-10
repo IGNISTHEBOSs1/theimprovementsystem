@@ -149,23 +149,23 @@ export function Stage4Scaffolding({
               transition={TIS_SPRINGS.snap}
               onClick={() => handleToggle(routine)}
               className={cn(
-                "w-full min-h-[48px] flex items-center justify-between rounded-[20px] p-3 sm:p-3.5 text-left text-xs transition-[background-color,box-shadow,transform] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cobalt/40 disabled:opacity-45 disabled:cursor-not-allowed",
+                "w-full min-h-[48px] flex items-center justify-between rounded-[20px] p-3 sm:p-3.5 text-left text-xs transition-[background-color,box-shadow,transform] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-45 disabled:cursor-not-allowed",
                 isSelected
-                  ? "bg-kinetic/[0.08] ring-1 ring-kinetic/40 text-foreground font-semibold shadow-tactile-selected"
+                  ? "bg-primary/10 ring-1 ring-primary/40 text-foreground font-semibold"
                   : isDisabled
-                    ? "bg-muted/30 text-muted-foreground/60"
-                    : "bg-card text-foreground shadow-tactile-sm hover:bg-card/90",
+                    ? "bg-muted/40 text-muted-foreground"
+                    : "bg-card text-foreground border border-border hover:bg-muted/50",
               )}
             >
-              <span className="pr-3 leading-snug text-xs text-pretty">{routine}</span>
+              <span className="pr-3 leading-snug text-[12px] text-pretty">{routine}</span>
               <div
                 className={cn(
-                  "flex size-6 shrink-0 items-center justify-center rounded-full transition-[background-color,color,transform]",
+                  "flex size-6 shrink-0 items-center justify-center rounded-full transition-colors",
                   isSelected
-                    ? "bg-kinetic text-white shadow-xs"
+                    ? "bg-primary text-primary-foreground"
                     : isDisabled
-                      ? "bg-muted/60 text-muted-foreground/50"
-                      : "bg-muted/70 text-muted-foreground",
+                      ? "bg-muted text-muted-foreground"
+                      : "bg-muted text-muted-foreground",
                 )}
               >
                 {isSelected && <Check className="size-3.5 stroke-[3]" />}
@@ -188,7 +188,7 @@ export function Stage4Scaffolding({
             <button
               type="button"
               onClick={() => setShowCustom(true)}
-              className="w-full min-h-[48px] rounded-[20px] bg-muted/45 hover:bg-muted/70 px-4 text-xs text-muted-foreground hover:text-foreground flex items-center justify-center gap-2 font-medium transition-[background-color,color,transform] cursor-pointer active:scale-[0.98] motion-reduce:transform-none disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cobalt/35"
+              className="w-full min-h-[48px] rounded-[20px] bg-muted/45 hover:bg-muted/70 px-4 text-xs text-muted-foreground hover:text-foreground flex items-center justify-center gap-2 font-medium transition-[background-color,color,transform] cursor-pointer active:scale-[0.98] motion-reduce:transform-none disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <Plus className="size-3.5 text-kinetic" aria-hidden="true" />
               <span>Define custom routine</span>
@@ -212,13 +212,13 @@ export function Stage4Scaffolding({
                   }
                 }}
                 placeholder="e.g. 20-min vocal warm-up..."
-                className="flex-1 h-12 rounded-2xl border border-transparent bg-muted/50 px-3.5 text-xs sm:text-sm text-foreground placeholder:text-muted-foreground focus:bg-card focus:border-border/60 focus:outline-none focus:ring-2 focus:ring-cobalt/35 transition-[background-color,border-color,box-shadow]"
+                className="flex-1 h-12 rounded-[12px] border border-border bg-muted/50 px-3.5 text-[15px] text-foreground placeholder:text-muted-foreground focus:bg-card focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring transition-colors"
               />
               <Button
                 type="button"
                 onClick={handleAddCustom}
                 disabled={!customInput.trim()}
-                className="h-12 px-5 rounded-2xl text-xs font-semibold"
+                className="min-h-[48px] px-5 rounded-[12px] text-[12px] font-semibold"
               >
                 Add
               </Button>
@@ -229,7 +229,7 @@ export function Stage4Scaffolding({
                   setCustomInput("");
                   setShowCustom(false);
                 }}
-                className="size-11 shrink-0 rounded-2xl bg-muted/50 hover:bg-muted/80 text-muted-foreground hover:text-foreground flex items-center justify-center cursor-pointer active:scale-[0.97] disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cobalt/35"
+                className="min-h-[44px] min-w-[44px] shrink-0 rounded-[12px] bg-muted hover:bg-muted/80 text-muted-foreground hover:text-foreground flex items-center justify-center cursor-pointer active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <X className="size-4" aria-hidden="true" />
               </button>
@@ -248,7 +248,7 @@ export function Stage4Scaffolding({
             soundEngine.playNavigation();
             onBack();
           }}
-          className="min-h-[48px] px-5 rounded-2xl bg-muted/60 hover:bg-muted/85 text-foreground shadow-none"
+          className="min-h-[48px] px-5 rounded-[12px]"
         >
           Back
         </Button>

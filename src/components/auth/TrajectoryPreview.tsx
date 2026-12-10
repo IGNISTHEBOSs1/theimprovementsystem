@@ -19,13 +19,13 @@ export function TrajectoryPreview() {
   const isDisrupted = scenario === "disrupted";
 
   return (
-    <div className="milled-slab rounded-3xl border border-border/80 bg-card p-5 space-y-4 shadow-[var(--shadow-card)]">
+    <div className="milled-slab rounded-[20px] border border-border bg-card p-5 space-y-4">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <p className="text-sm font-semibold text-foreground tracking-tight">
+          <p className="text-[15px] font-semibold text-foreground tracking-tight">
             90-Day Buffer Cone
           </p>
-          <p className="text-xs text-muted-foreground tabular-nums mt-0.5">
+          <p className="text-[12px] text-muted-foreground tabular-nums mt-0.5">
             {isDisrupted ? "2 off-days, 7 of 9 flex days left" : "Steady pace, 9 flex days ready"}
           </p>
         </div>
@@ -33,7 +33,7 @@ export function TrajectoryPreview() {
         <div
           role="group"
           aria-label="Preview scenario"
-          className="inline-flex rounded-2xl bg-muted/65 p-1 gap-1 shrink-0 border border-border/70"
+          className="inline-flex rounded-[12px] bg-muted p-1 gap-1 shrink-0 border border-border"
         >
           {(
             [
@@ -49,7 +49,7 @@ export function TrajectoryPreview() {
                 aria-pressed={active}
                 onClick={() => setScenario(option.id)}
                 className={cn(
-                  "relative min-h-[40px] px-3.5 rounded-xl text-xs font-medium transition-colors cursor-pointer active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35",
+                  "relative min-h-[44px] px-3.5 rounded-[12px] text-[12px] font-medium transition-colors cursor-pointer active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   active
                     ? "text-foreground font-semibold"
                     : "text-muted-foreground hover:text-foreground",
@@ -58,7 +58,7 @@ export function TrajectoryPreview() {
                 {active && (
                   <motion.div
                     layoutId="preview-scenario-pill"
-                    className="absolute inset-0 rounded-xl bg-card shadow-xs"
+                    className="absolute inset-0 rounded-[12px] bg-card border border-border"
                     transition={prefersReduced ? { duration: 0.01 } : TIS_SPRINGS.snap}
                   />
                 )}

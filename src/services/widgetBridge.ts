@@ -5,7 +5,10 @@ import {
   deriveGoalStats,
   deriveJourneyPaceDetails,
   resolveGoalHorizonDays,
+  type PausePeriod,
 } from "@/lib/trajectory";
+import { deriveGoalCompletionEvents } from "@/lib/completionsSync";
+import type { CompletionRow } from "@/lib/localVault";
 import { loadSystemPreferences } from "@/lib/onboardingPreferences";
 import { isQuestResolvedToday, occupiesActiveSlot } from "@/hooks/useDashboardData";
 import { comparePriorityThenCreatedAt } from "@/lib/priority";
@@ -48,31 +51,54 @@ const KineticWidgetNative = registerPlugin<KineticWidgetNativePlugin>("KineticWi
  */
 export function buildWidgetSnapshot(params: {
   quests: Quest[];
+  completions?: CompletionRow[];
   todayStr: string;
+  nowMs?: number;
   timezone: string;
   primaryGoal?: string | null;
+  startDate?: string | null;
   targetDate?: string | null;
+  horizonDays?: number;
+  pausePeriods?: PausePeriod[];
 }): WidgetSnapshotPayload {
   const safeQuests = Array.isArray(params.quests) ? params.quests.filter(Boolean) : [];
   const tz = params.timezone || "UTC";
 
   const systemPrefs = loadSystemPreferences();
   const entitlements = getEffectiveEntitlements(getSubscriptionState());
-  const horizonDays = resolveGoalHorizonDays({
-    preferredHorizonDays: systemPrefs?.horizonDays,
-    entitlementHorizonDays: entitlements.horizonDays,
-    hasProAccess: entitlements.hasProAccess,
-  });
+  const horizonDays =
+    typeof params.horizonDays === "number"
+      ? params.horizonDays
+      : resolveGoalHorizonDays({
+          preferredHorizonDays: systemPrefs?.horizonDays,
+          entitlementHorizonDays: entitlements.horizonDays,
+          hasProAccess: entitlements.hasProAccess,
+        });
 
-  const pace = deriveGoalPace(safeQuests, params.targetDate, undefined, params.primaryGoal, {
+  const resolvedNow =
+    typeof params.nowMs === "number"
+      ? params.nowMs
+      : params.todayStr
+        ? new Date(`${params.todayStr}T12:00:00Z`).getTime()
+        : undefined;
+
+  const completionEvents =
+    params.completions !== undefined
+      ? deriveGoalCompletionEvents(safeQuests, params.completions, params.primaryGoal)
+      : undefined;
+
+  const pace = deriveGoalPace(safeQuests, params.targetDate, resolvedNow, params.primaryGoal, {
     horizonDays,
     timezone: tz,
+    startDate: params.startDate ?? systemPrefs?.goalStartDate ?? null,
+    pausePeriods: params.pausePeriods,
+    completionEvents,
   });
   const paceDetails = deriveJourneyPaceDetails(pace);
   const goalStats = deriveGoalStats(safeQuests, params.primaryGoal);
 
   const widgetPaceStatus =
-    paceDetails.badgeLabel === "Goal Completed"
+    paceDetails.badgeLabel === "Goal Completed" || pace?.paceStatus === "complete"
       ? "completed"
       : paceDetails.status === "critical"
         ? "needs-adjustment"

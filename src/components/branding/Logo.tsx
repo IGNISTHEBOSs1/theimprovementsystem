@@ -1,5 +1,6 @@
 import React from 'react';
 import { useThemeContext } from '@/providers/ThemeProvider';
+import { WOODSMOKE } from '@/tokens/colors';
 
 /**
  * Kinetic Canonical Brand Mark.
@@ -21,8 +22,8 @@ export const KineticLogo = ({
   const markColor = monochrome
     ? 'currentColor'
     : isDark
-      ? '#FAFAFA'
-      : '#1F2937';
+      ? WOODSMOKE['50']
+      : WOODSMOKE['950'];
 
   return (
     <svg

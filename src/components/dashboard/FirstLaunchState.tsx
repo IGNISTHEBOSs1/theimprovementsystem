@@ -13,6 +13,8 @@ import {
   clearPendingOnboardingStorage,
 } from "@/lib/onboardingPreferences";
 import { startReverseTrial } from "@/services/monetizationService";
+import { getServerLocalDate, toServerLocalDate } from "@/lib/serverTime";
+import { addDaysToDateKey } from "@/lib/paceEngine";
 
 interface FirstLaunchStateProps {
   name: string;
@@ -34,9 +36,12 @@ export function FirstLaunchState({ name }: FirstLaunchStateProps) {
   const handleComplete = useCallback(async (state: OnboardingState, isAutoHydration = false) => {
     setIsFinishing(true);
     try {
-      const targetDate = new Date();
-      targetDate.setDate(targetDate.getDate() + (state.horizonDays || 90));
-      const targetDateStr = targetDate.toISOString().split("T")[0];
+      const serverLocal = await getServerLocalDate(state.timezone).catch(() =>
+        toServerLocalDate(new Date(), state.timezone || "UTC"),
+      );
+      const horizonDays = Math.min(365, Math.max(1, state.horizonDays || 90));
+      const startDateKey = serverLocal.dateStr;
+      const targetDateStr = addDaysToDateKey(startDateKey, horizonDays);
 
       // If user is authenticated, verify whether this account is genuinely new
       // before auto-applying pre-signup onboarding data.
@@ -52,8 +57,10 @@ export function FirstLaunchState({ name }: FirstLaunchStateProps) {
         // Persist execution window, region metadata, and signature name locally
         saveSystemPreferences({
           timeWindow: state.timeWindow,
-          horizonDays: state.horizonDays || 90,
-          bufferDays: state.bufferDays || 9,
+          horizonDays,
+          bufferDays: state.bufferDays || Math.max(1, Math.round(horizonDays * 0.1)),
+          goalStartDate: startDateKey,
+          goalTargetDate: targetDateStr,
           failureReason: state.failureReason,
           country: state.country,
           utcOffset: state.utcOffset,
@@ -74,6 +81,7 @@ export function FirstLaunchState({ name }: FirstLaunchStateProps) {
         await updateProfile({
           ...(trimmedName ? { username: trimmedName } : {}),
           primary_goal: state.primaryGoal,
+          primary_goal_start_date: startDateKey,
           primary_goal_target_date: targetDateStr,
           timezone: state.timezone,
         });
@@ -101,8 +109,10 @@ export function FirstLaunchState({ name }: FirstLaunchStateProps) {
         // Persist local preview calibration and start Model 1 preview timer, then head to signup
         saveSystemPreferences({
           timeWindow: state.timeWindow,
-          horizonDays: state.horizonDays || 90,
-          bufferDays: state.bufferDays || 9,
+          horizonDays,
+          bufferDays: state.bufferDays || Math.max(1, Math.round(horizonDays * 0.1)),
+          goalStartDate: startDateKey,
+          goalTargetDate: targetDateStr,
           failureReason: state.failureReason,
           country: state.country,
           utcOffset: state.utcOffset,
@@ -171,7 +181,7 @@ export function FirstLaunchState({ name }: FirstLaunchStateProps) {
   }, [user, profile, dashboardState?.quests, dashboardLoading, handleComplete]);
 
   return (
-    <div className="relative min-h-[100dvh] w-full bg-background text-foreground flex flex-col items-center justify-start overflow-y-auto overflow-x-hidden pt-[calc(env(safe-area-inset-top,0px)+8px)] pb-[calc(env(safe-area-inset-bottom,0px)+16px)] px-3 sm:px-6">
+    <div className="relative min-h-[100dvh] w-full bg-background text-foreground flex flex-col items-center justify-start overflow-y-auto overflow-x-hidden pt-[calc(env(safe-area-inset-top,0px)+8px)] pb-[calc(env(safe-area-inset-bottom,0px)+16px)] px-5 sm:px-6">
       {/* Environmental light layer matching app shell */}
       <div className="env-light-layer pointer-events-none" aria-hidden="true" />
 

@@ -71,16 +71,16 @@ export function Stage6AlgorithmicCalibration({ state, onComplete }: Stage6Props)
         </div>
 
         {/* Interactive Trajectory & Buffer Cone Card */}
-        <div className="w-full rounded-[28px] bg-card p-5 space-y-4 shadow-tactile-lg">
+        <div className="w-full rounded-[20px] border border-border bg-card p-5 space-y-4">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-foreground text-left">
+            <span className="text-[12px] font-semibold text-foreground text-left">
               Test your ±10% buffer
             </span>
 
             <div
               role="group"
               aria-label="Test buffer scenario"
-              className="inline-flex rounded-2xl bg-muted/65 p-1 gap-1 shrink-0"
+              className="inline-flex rounded-[12px] border border-border bg-muted p-1 gap-1 shrink-0"
             >
               {(
                 [
@@ -100,7 +100,7 @@ export function Stage6AlgorithmicCalibration({ state, onComplete }: Stage6Props)
                       setScenario(option.id);
                     }}
                     className={cn(
-                      "relative min-h-[38px] px-3 rounded-xl text-xs font-medium transition-colors cursor-pointer active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35",
+                      "relative min-h-[44px] px-3 rounded-[12px] text-[12px] font-medium transition-colors cursor-pointer active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                       active
                         ? "text-foreground font-semibold"
                         : "text-muted-foreground hover:text-foreground",
@@ -109,7 +109,7 @@ export function Stage6AlgorithmicCalibration({ state, onComplete }: Stage6Props)
                     {active && (
                       <motion.div
                         layoutId="calibration-scenario-pill"
-                        className="absolute inset-0 rounded-xl bg-card shadow-xs"
+                        className="absolute inset-0 rounded-[12px] bg-card border border-border"
                         transition={prefersReduced ? { duration: 0.01 } : TIS_SPRINGS.snap}
                       />
                     )}

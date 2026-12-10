@@ -14,6 +14,42 @@ export type Database = {
   }
   public: {
     Tables: {
+      completions: {
+        Row: {
+          cancelled_at: string | null
+          client_event_id: string
+          completed_at: string
+          day_key: string
+          id: string
+          quest_id: string
+          units: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          cancelled_at?: string | null
+          client_event_id: string
+          completed_at?: string
+          day_key: string
+          id?: string
+          quest_id: string
+          units?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          cancelled_at?: string | null
+          client_event_id?: string
+          completed_at?: string
+          day_key?: string
+          id?: string
+          quest_id?: string
+          units?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       game_state: {
         Row: {
           created_at: string
@@ -41,9 +77,11 @@ export type Database = {
       profiles: {
         Row: {
           created_at: string
+          goal_pauses: Json
           has_completed_first_launch: boolean
           id: string
           primary_goal: string | null
+          primary_goal_start_date: string | null
           primary_goal_target_date: string | null
           timezone: string | null
           updated_at: string
@@ -52,9 +90,11 @@ export type Database = {
         }
         Insert: {
           created_at?: string
+          goal_pauses?: Json
           has_completed_first_launch?: boolean
           id?: string
           primary_goal?: string | null
+          primary_goal_start_date?: string | null
           primary_goal_target_date?: string | null
           timezone?: string | null
           updated_at?: string
@@ -63,9 +103,11 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          goal_pauses?: Json
           has_completed_first_launch?: boolean
           id?: string
           primary_goal?: string | null
+          primary_goal_start_date?: string | null
           primary_goal_target_date?: string | null
           timezone?: string | null
           updated_at?: string
@@ -82,6 +124,12 @@ export type Database = {
       get_server_time: {
         Args: Record<PropertyKey, never>
         Returns: string
+      }
+      sync_completions: {
+        Args: {
+          p_events: Json
+        }
+        Returns: Database["public"]["Tables"]["completions"]["Row"][]
       }
     }
     Enums: {

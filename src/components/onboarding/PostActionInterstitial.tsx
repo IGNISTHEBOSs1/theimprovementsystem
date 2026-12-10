@@ -95,7 +95,7 @@ export function PostActionInterstitial({
           transition={
             prefersReduced ? { duration: 0.01 } : { duration: 0.35, ease: [0.16, 1, 0.3, 1] }
           }
-          className="w-full max-w-[250px] rounded-3xl bg-card/90 p-4 shadow-tactile-md"
+          className="w-full max-w-[250px] rounded-[20px] border border-border bg-card p-4"
           aria-hidden="true"
         >
           <svg viewBox="0 0 240 84" className="w-full h-auto overflow-visible" aria-hidden="true">
@@ -159,7 +159,7 @@ export function PostActionInterstitial({
         <div className="space-y-3">
           <span
             role="status"
-            className="inline-block text-xs font-semibold text-kinetic-ink px-3.5 py-1 rounded-full bg-kinetic/10"
+            className="inline-block text-[12px] font-semibold text-kinetic-ink px-3.5 py-1 rounded-[12px] bg-primary/10"
           >
             {badgeText}
           </span>
@@ -191,7 +191,7 @@ export function PostActionInterstitial({
             soundEngine.playNavigation();
             onBack();
           }}
-          className="min-h-[48px] px-5 rounded-2xl bg-muted/60 hover:bg-muted/85 text-foreground shadow-none"
+          className="min-h-[48px] px-5 rounded-[12px]"
         >
           Back
         </Button>

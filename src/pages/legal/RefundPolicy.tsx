@@ -7,7 +7,7 @@ export default function RefundPolicy() {
       title="Refund, Cancellation & Subscription Policy"
       subtitle="Policy framework for future paid Kinetic plans (currently inactive during early access)."
     >
-      <div className="rounded-xl border border-emerald-600/30 bg-emerald-500/10 p-4 text-xs sm:text-sm text-foreground">
+      <div className="rounded-[20px] border border-primary/30 bg-primary/10 p-4 text-[12px] sm:text-[15px] text-foreground">
         <strong>Status: Inactive (Pre-Revenue Early Access).</strong> Kinetic is currently free to use with no live billing, no payment collection, and no active subscriptions. The terms below apply only after live paid plans launch.
       </div>
 

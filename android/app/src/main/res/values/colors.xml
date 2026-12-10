@@ -1,14 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="widget_surface">#F4F3EF</color>
-    <color name="widget_surface_stroke">#DDDAD1</color>
+    <!-- Woodsmoke light surfaces + Electric Blue ink (synced with src/tokens/colors.ts) -->
+    <color name="widget_surface">#FAFAFA</color>
+    <color name="widget_surface_stroke">#E5E6E7</color>
     <color name="widget_inner_card">#FFFFFF</color>
-    <color name="widget_inner_stroke">#E5E1D8</color>
-    <color name="widget_text_primary">#121417</color>
-    <color name="widget_text_secondary">#5E6470</color>
-    <color name="widget_emerald">#059669</color>
-    <color name="widget_emerald_soft">#18059669</color>
-    <color name="widget_amber">#B45309</color>
-    <color name="widget_amber_soft">#18B45309</color>
-    <color name="widget_divider">#E6E2D8</color>
+    <color name="widget_inner_stroke">#E5E6E7</color>
+    <color name="widget_text_primary">#0E0F10</color>
+    <color name="widget_text_secondary">#54575A</color>
+    <color name="widget_emerald">#2955D9</color>
+    <color name="widget_emerald_soft">#182955D9</color>
+    <color name="widget_amber">#54575A</color>
+    <color name="widget_amber_soft">#1854575A</color>
+    <color name="widget_divider">#E5E6E7</color>
 </resources>

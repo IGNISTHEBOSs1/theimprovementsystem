@@ -293,7 +293,7 @@ export default function Quests() {
   };
 
   return (
-    <div className="w-full px-3 sm:px-6 lg:px-8 pt-2 pb-2 sm:py-6">
+    <div className="w-full px-5 sm:px-6 lg:px-8 pt-2 pb-2 sm:py-6">
       <PageHeader
         title="Tasks & Routines"
         description="One primary focus and up to five supporting routines to maintain mathematical momentum."
@@ -383,24 +383,24 @@ export default function Quests() {
                         completedGoalQuests={goalStats.completed}
                       />
                     ) : (
-                      <div className="milled-slab rounded-[24px] border border-emerald-500/30 bg-emerald-500/[0.04] p-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left transition-colors">
+                      <div className="milled-slab rounded-[20px] border border-primary/30 bg-primary/[0.04] p-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left transition-colors">
                         <div className="flex items-center gap-3 min-w-0">
-                          <div className="size-8 rounded-full bg-emerald-500/10 text-kinetic-ink border border-emerald-500/20 flex items-center justify-center shrink-0">
+                          <div className="size-8 rounded-[12px] bg-primary/10 text-kinetic-ink border border-primary/25 flex items-center justify-center shrink-0">
                             <CheckSquare className="size-4" aria-hidden="true" />
                           </div>
                           <div className="min-w-0 text-left">
-                            <span className="text-xs font-mono font-medium text-kinetic-ink block">
+                            <span className="text-[12px] font-mono font-medium text-kinetic-ink block">
                               Primary Focus Completed
                             </span>
-                            <p className="text-sm font-semibold text-foreground mt-0.5 truncate">
+                            <p className="text-[15px] font-semibold text-foreground mt-0.5 truncate">
                               {completedFocusToday.title}
                             </p>
-                            <p className="text-xs text-muted-foreground mt-0.5">
+                            <p className="text-[12px] text-muted-foreground mt-0.5">
                               Today&apos;s primary focus commitment is fulfilled.
                             </p>
                           </div>
                         </div>
-                        <span className="text-[11px] font-mono font-semibold px-2.5 py-1 rounded-md border border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 shrink-0">
+                        <span className="text-[12px] font-mono font-semibold px-2.5 py-1 rounded-[12px] border border-primary/30 bg-primary/10 text-kinetic-ink shrink-0">
                           ✓ Done for Today
                         </span>
                       </div>

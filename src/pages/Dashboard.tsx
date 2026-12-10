@@ -22,7 +22,9 @@ import {
   deriveGoalStats,
   deriveWeeklyCadence,
   resolveGoalHorizonDays,
+  toLocalDateKey,
 } from "@/lib/trajectory";
+import { deriveGoalCompletionEvents } from "@/lib/completionsSync";
 import { deriveInsights } from "@/lib/insights";
 import { deriveGuidance } from "@/lib/guidance";
 import { triggerHaptic } from "@/lib/haptics";
@@ -117,10 +119,10 @@ function SecondaryQuestItem({ quest, completing, onComplete, onEdit, onReschedul
             disabled={completing || isCompleted}
             aria-label={`Mark task "${quest.title}" as complete`}
             className={cn(
-              "size-6 shrink-0 rounded-full border-[1.5px] transition-colors duration-150 flex items-center justify-center focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35 active:scale-90 cursor-pointer",
+              "size-6 shrink-0 rounded-full border-[1.5px] transition-colors duration-150 flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-90 cursor-pointer",
               isCompleted
-                ? "border-kinetic bg-kinetic text-white scale-105"
-                : "border-muted-foreground/45 bg-transparent text-transparent hover:border-kinetic hover:text-kinetic-ink/50",
+                ? "border-primary bg-primary text-primary-foreground scale-105"
+                : "border-muted-foreground/45 bg-transparent text-transparent hover:border-primary hover:text-kinetic-ink",
             )}
           >
             {completing && !isCompleted ? (
@@ -162,7 +164,7 @@ function SecondaryQuestItem({ quest, completing, onComplete, onEdit, onReschedul
           disabled={completing || isCompleted}
           aria-label={`Reschedule "${quest.title}" to tomorrow`}
           title="Reschedule to tomorrow"
-          className="size-11 sm:size-9 min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 flex items-center justify-center rounded-xl text-muted-foreground/70 hover:text-foreground hover:bg-muted/60 active:scale-[0.97] transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35"
+          className="size-11 sm:size-9 min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 flex items-center justify-center rounded-xl text-muted-foreground/70 hover:text-foreground hover:bg-muted/60 active:scale-[0.97] transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <CalendarClock className="size-4" aria-hidden="true" />
         </button>
@@ -176,7 +178,7 @@ function SecondaryQuestItem({ quest, completing, onComplete, onEdit, onReschedul
           disabled={completing || isCompleted}
           aria-label={`Edit task "${quest.title}"`}
           title="Edit task"
-          className="size-11 sm:size-9 min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 flex items-center justify-center rounded-xl text-muted-foreground/70 hover:text-foreground hover:bg-muted/60 active:scale-[0.97] transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35"
+          className="size-11 sm:size-9 min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 flex items-center justify-center rounded-xl text-muted-foreground/70 hover:text-foreground hover:bg-muted/60 active:scale-[0.97] transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <Pencil className="size-4" aria-hidden="true" />
         </button>
@@ -186,7 +188,7 @@ function SecondaryQuestItem({ quest, completing, onComplete, onEdit, onReschedul
           variant="ghost"
           className={cn(
             "hidden sm:inline-flex min-h-9 px-3 hover:bg-muted/70 text-xs font-medium transition-colors rounded-md active:scale-[0.98]",
-            isCompleted ? "text-emerald-600 dark:text-emerald-400 font-semibold" : "text-muted-foreground hover:text-foreground",
+            isCompleted ? "text-kinetic-ink font-semibold" : "text-muted-foreground hover:text-foreground",
           )}
           disabled={completing || isCompleted}
           onClick={handleMarkComplete}
@@ -216,6 +218,8 @@ export default function Dashboard() {
     rescheduleQuest,
     reload,
     todayStr,
+    serverNowMs,
+    completions,
   } = useDashboardDataContext();
 
   const name = profile?.username || "there";
@@ -304,8 +308,8 @@ export default function Dashboard() {
 
   if (profileLoading) {
     return (
-      <div className="w-full px-3 sm:px-6 lg:px-8 pt-2 pb-2 sm:py-6">
-        <section className="milled-slab rounded-2xl border border-border/70 bg-card p-7 shadow-xs" aria-label="Loading">
+      <div className="w-full px-5 sm:px-6 lg:px-8 pt-2 pb-2 sm:py-6">
+        <section className="milled-slab rounded-[20px] border border-border bg-card p-7" aria-label="Loading">
           <div className="h-3 w-24 animate-pulse rounded bg-muted" />
           <div className="mt-4 h-7 w-3/5 animate-pulse rounded bg-muted" />
         </section>
@@ -315,9 +319,9 @@ export default function Dashboard() {
 
   if (profileError || !profile) {
     return (
-      <div className="w-full px-3 sm:px-6 lg:px-8 pt-2 pb-2 sm:py-6">
+      <div className="w-full px-5 sm:px-6 lg:px-8 pt-2 pb-2 sm:py-6">
         <section
-          className="milled-slab rounded-2xl border border-border/70 bg-card p-7 shadow-xs"
+          className="milled-slab rounded-[20px] border border-border bg-card p-7"
           aria-label="Profile unavailable"
         >
           <p className="text-label text-muted-foreground">Your system</p>
@@ -329,7 +333,7 @@ export default function Dashboard() {
           </p>
           <Button
             size="lg"
-            className="mt-4 rounded-xl min-h-11 px-5 py-2.5 font-medium tracking-tight bg-cobalt hover:bg-cobalt-hover text-white shadow-xs transition-[background-color,transform] duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35"
+            className="mt-4 rounded-[12px] min-h-[44px] px-5 py-2.5 font-medium tracking-tight bg-primary hover:bg-primary-hover text-primary-foreground transition-colors duration-150 active:scale-[0.98]"
             onClick={() => user && void fetchProfile(user.id)}
           >
             Try again
@@ -345,9 +349,9 @@ export default function Dashboard() {
 
   if (error) {
     return (
-      <div className="w-full px-3 sm:px-6 lg:px-8 pt-2 pb-2 sm:py-6">
+      <div className="w-full px-5 sm:px-6 lg:px-8 pt-2 pb-2 sm:py-6">
         <section
-          className="milled-slab rounded-2xl border border-border/70 bg-card p-7 shadow-xs"
+          className="milled-slab rounded-[20px] border border-border bg-card p-7"
           aria-label="Progress unavailable"
         >
           <p className="text-label text-muted-foreground">Your system</p>
@@ -359,7 +363,7 @@ export default function Dashboard() {
           </p>
           <Button
             size="lg"
-            className="mt-4 rounded-xl min-h-11 px-5 py-2.5 font-medium tracking-tight bg-cobalt hover:bg-cobalt-hover text-white shadow-xs transition-[background-color,transform] duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35"
+            className="mt-4 rounded-[12px] min-h-[44px] px-5 py-2.5 font-medium tracking-tight bg-primary hover:bg-primary-hover text-primary-foreground transition-colors duration-150 active:scale-[0.98]"
             onClick={() => void reload()}
           >
             Try again
@@ -370,10 +374,30 @@ export default function Dashboard() {
   }
 
   const safeQuests = Array.isArray(state?.quests) ? state.quests.filter(Boolean) : [];
+  const systemPrefs = loadSystemPreferences();
+  const tz = profile?.timezone || "UTC";
+  const activeHorizonDays = resolveGoalHorizonDays({
+    preferredHorizonDays: systemPrefs?.horizonDays,
+    entitlementHorizonDays: entitlements.horizonDays,
+    hasProAccess: entitlements.hasProAccess,
+  });
+  const goalStartDate =
+    profile?.primary_goal_start_date ||
+    systemPrefs?.goalStartDate ||
+    (profile?.created_at ? toLocalDateKey(profile.created_at, tz) : todayStr) ||
+    undefined;
+  const completionEvents = deriveGoalCompletionEvents(safeQuests, completions, profile?.primary_goal);
 
   let guidance: ReturnType<typeof deriveGuidance> = [];
   try {
-    guidance = deriveGuidance(safeQuests, profile?.timezone || "UTC");
+    guidance = deriveGuidance(safeQuests, tz, {
+      primaryGoal: profile?.primary_goal,
+      startDate: goalStartDate ?? null,
+      targetDate: profile?.primary_goal_target_date,
+      timeWindow: systemPrefs?.timeWindow,
+      horizonDays: activeHorizonDays,
+      nowMs: serverNowMs ?? undefined,
+    });
   } catch (e) {
     console.warn("deriveGuidance error:", e);
   }
@@ -387,7 +411,7 @@ export default function Dashboard() {
 
   let weeklyCadence: ReturnType<typeof deriveWeeklyCadence> = [];
   try {
-    weeklyCadence = todayStr ? deriveWeeklyCadence(safeQuests, todayStr, profile?.timezone || "UTC") : [];
+    weeklyCadence = todayStr ? deriveWeeklyCadence(safeQuests, todayStr, tz) : [];
   } catch (e) {
     console.warn("deriveWeeklyCadence error:", e);
   }
@@ -401,37 +425,31 @@ export default function Dashboard() {
   const hour = new Date().getHours();
 
   const completedToday = safeQuests.filter((q) =>
-    todayStr ? isQuestResolvedToday(q, todayStr, profile?.timezone || "UTC") : q.completed
+    todayStr ? isQuestResolvedToday(q, todayStr, tz) : q.completed
   ).length;
 
   const followThrough = deriveFollowThroughStats(safeQuests);
   const goalStats = deriveGoalStats(safeQuests, profile?.primary_goal);
-  const pace = deriveGoalPace(safeQuests, profile?.primary_goal_target_date, undefined, profile?.primary_goal);
-  const systemPrefs = loadSystemPreferences();
+  const pace = deriveGoalPace(
+    safeQuests,
+    profile?.primary_goal_target_date,
+    serverNowMs ?? undefined,
+    profile?.primary_goal,
+    {
+      horizonDays: activeHorizonDays,
+      timezone: tz,
+      startDate: goalStartDate ?? null,
+      pausePeriods: profile?.goal_pauses ?? undefined,
+      completionEvents,
+    },
+  );
   const completionRate = deriveFollowThroughRate(safeQuests);
-  const activeHorizonDays = resolveGoalHorizonDays({
-    preferredHorizonDays: systemPrefs?.horizonDays,
-    entitlementHorizonDays: entitlements.horizonDays,
-    hasProAccess: entitlements.hasProAccess,
-  });
 
   const primaryGoal = profile?.primary_goal;
   const elapsedDays = pace?.elapsedDays ?? 1;
-  const bufferDaysRemaining = pace?.bufferDaysRemaining ?? 9;
-  const daysRemaining = pace?.daysRemaining ?? (profile?.primary_goal_target_date
-    ? Math.max(
-        0,
-        Math.ceil(
-          (new Date(
-            profile.primary_goal_target_date.includes("T")
-              ? profile.primary_goal_target_date
-              : `${profile.primary_goal_target_date}T23:59:59`
-          ).getTime() -
-            Date.now()) /
-            (1000 * 60 * 60 * 24)
-        )
-      )
-    : null);
+  const bufferDaysTotal = pace?.bufferDaysTotal ?? Math.max(1, Math.round(activeHorizonDays * 0.1));
+  const bufferDaysRemaining = pace?.bufferDaysRemaining ?? bufferDaysTotal;
+  const daysRemaining = pace?.daysRemaining ?? null;
 
   const activeFocus = primaryFocusQuest;
   const activeRoutines = routineQuests;
@@ -443,7 +461,7 @@ export default function Dashboard() {
       initial={shouldReduceMotion ? false : { opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: shouldReduceMotion ? 0 : 0.35, ease: [0.16, 1, 0.3, 1] }}
-      className="w-full px-3 sm:px-6 lg:px-8 pt-2 pb-2 sm:py-6"
+      className="w-full px-5 sm:px-6 lg:px-8 pt-2 pb-2 sm:py-6"
     >
       <AppTour />
 
@@ -462,11 +480,11 @@ export default function Dashboard() {
 
         {/* Quiet Commitment Capacity Pill + 1-Click Utility Links (3-Click Rule) */}
         <div className="flex items-center gap-2 shrink-0">
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-border/80 bg-card text-xs font-mono font-medium text-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]">
+          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-[12px] border border-border bg-card text-[12px] font-mono font-medium text-foreground">
             <span
               className={cn(
                 "size-2 rounded-full shrink-0",
-                activeFocus ? "bg-primary" : completedFocusToday ? "bg-emerald-500" : "bg-muted-foreground/30",
+                activeFocus ? "bg-primary" : completedFocusToday ? "bg-primary" : "bg-muted-foreground/30",
               )}
               aria-hidden="true"
             />
@@ -481,7 +499,7 @@ export default function Dashboard() {
             to="/profile/history"
             aria-label="Open task history"
             title="Task History"
-            className="size-10 min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full border border-border/80 bg-card text-muted-foreground hover:text-foreground transition-colors active:scale-[0.97] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35"
+            className="size-10 min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full border border-border/80 bg-card text-muted-foreground hover:text-foreground transition-colors active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <History className="size-4" aria-hidden="true" />
           </Link>
@@ -489,7 +507,7 @@ export default function Dashboard() {
             to="/profile/settings"
             aria-label="Open settings"
             title="Settings"
-            className="size-10 min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full border border-border/80 bg-card text-muted-foreground hover:text-foreground transition-colors active:scale-[0.97] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35"
+            className="size-10 min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full border border-border/80 bg-card text-muted-foreground hover:text-foreground transition-colors active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <Settings className="size-4" aria-hidden="true" />
           </Link>
@@ -502,21 +520,21 @@ export default function Dashboard() {
           role="region"
           aria-label="Early Access Pro preview status"
           className={cn(
-            "mt-4 rounded-xl border px-4 py-2.5 flex items-center justify-between gap-3 text-xs",
+            "mt-4 rounded-[12px] border px-4 py-2.5 flex items-center justify-between gap-3 text-[12px]",
             reverseTrial.inReminderWindow
-              ? "border-amber-500/35 bg-amber-500/[0.06] text-foreground"
-              : "border-border/80 bg-card/80 text-muted-foreground"
+              ? "border-primary/40 bg-primary/10 text-foreground"
+              : "border-border bg-card text-muted-foreground"
           )}
         >
           <div className="flex items-center gap-2.5 min-w-0">
-            <Sparkles className="size-4 text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true" />
+            <Sparkles className="size-4 text-kinetic-ink shrink-0" aria-hidden="true" />
             <p className="leading-snug">
               {reverseTrial.isExpired ? (
                 !BILLING_LIVE ? (
                   <>
                     <strong className="text-foreground font-semibold">14-day Pro preview ended.</strong>{" "}
                     Early Access remains unlocked at $0 while live store billing is offline.{" "}
-                    <Link to="/subscription" className="text-cobalt-ink underline underline-offset-2 font-medium">
+                    <Link to="/subscription" className="text-kinetic-ink underline underline-offset-2 font-medium">
                       View plans
                     </Link>
                   </>
@@ -524,7 +542,7 @@ export default function Dashboard() {
                   <>
                     <strong className="text-foreground font-semibold">14-day Pro preview ended.</strong>{" "}
                     Your Free plan includes 1 Focus, 5 Routines, and the ±10% cone on a 30-day cycle.{" "}
-                    <Link to="/subscription" className="text-cobalt-ink underline underline-offset-2 font-medium">
+                    <Link to="/subscription" className="text-kinetic-ink underline underline-offset-2 font-medium">
                       Upgrade
                     </Link>
                   </>
@@ -537,7 +555,7 @@ export default function Dashboard() {
                   {reverseTrial.inReminderWindow
                     ? "Includes 90-day horizons, Mentor auto-rebalance & Pause Mode. Free tier keeps 1 Focus + 5 Routines on a 30-day cycle."
                     : "All Pro features are active with no card required."}{" "}
-                  <Link to="/subscription" className="text-cobalt-ink underline underline-offset-2 font-medium">
+                  <Link to="/subscription" className="text-kinetic-ink underline underline-offset-2 font-medium">
                     Compare plans
                   </Link>
                 </>
@@ -548,7 +566,7 @@ export default function Dashboard() {
             type="button"
             onClick={() => setSubState(dismissTrialBanner())}
             aria-label="Dismiss preview notice"
-            className="min-h-[44px] min-w-[44px] -mr-2 flex items-center justify-center text-muted-foreground hover:text-foreground rounded-lg transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cobalt"
+            className="min-h-[44px] min-w-[44px] -mr-2 flex items-center justify-center text-muted-foreground hover:text-foreground rounded-lg transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <X className="size-4" aria-hidden="true" />
           </button>
@@ -596,10 +614,10 @@ export default function Dashboard() {
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: -6, scale: 0.985 }}
                   transition={TIS_SPRINGS.settle}
-                  className="rounded-[24px] milled-slab p-5 sm:p-7 border border-emerald-500/30 bg-emerald-500/[0.04]"
+                  className="rounded-[20px] milled-slab p-5 sm:p-7 border border-primary/35 bg-primary/[0.04]"
                 >
                   <div className="flex items-center gap-2">
-                    <span className="flex size-7 items-center justify-center rounded-full bg-emerald-500/10 text-kinetic-ink border border-emerald-500/20">
+                    <span className="flex size-7 items-center justify-center rounded-[12px] bg-primary/10 text-kinetic-ink border border-primary/25">
                       <CheckCircle2 className="size-4" aria-hidden="true" />
                     </span>
                     <p className="text-xs font-mono font-medium text-kinetic-ink">
@@ -635,7 +653,7 @@ export default function Dashboard() {
                   </div>
                   <Button
                     onClick={chooseQuest}
-                    className="rounded-xl px-5 py-2.5 min-h-10 text-xs font-medium tracking-tight shrink-0 bg-cobalt hover:bg-cobalt-hover text-white shadow-xs transition-[background-color,transform] duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35"
+                    className="rounded-[12px] px-5 py-2.5 min-h-[44px] text-[12px] font-medium tracking-tight shrink-0 bg-primary hover:bg-primary-hover text-primary-foreground transition-colors duration-150 active:scale-[0.98]"
                   >
                     Commit to Focus
                     <ChevronRight className="size-3.5 ml-1" />
@@ -693,7 +711,7 @@ export default function Dashboard() {
                   <p className="font-medium text-foreground">No supporting routines active today</p>
                   <p className="text-muted-foreground mt-0.5">Add regular routines to reinforce daily habits alongside your focus.</p>
                 </div>
-                <Link to="/quests" className="text-cobalt-ink font-semibold hover:underline shrink-0">
+                <Link to="/quests" className="text-kinetic-ink font-semibold hover:underline shrink-0">
                   Add routine
                 </Link>
               </div>
@@ -743,7 +761,7 @@ export default function Dashboard() {
               <div className="flex items-center justify-between gap-3">
                 <Link
                   to="/journey"
-                  className="text-cobalt-ink text-xs font-medium hover:underline inline-flex items-center gap-0.5 shrink-0"
+                  className="text-kinetic-ink text-xs font-medium hover:underline inline-flex items-center gap-0.5 shrink-0"
                 >
                   <span>View curve ({Math.min(100, Math.round((goalStats.completed / activeHorizonDays) * 100))}%)</span>
                   <ChevronRight className="size-3" aria-hidden="true" />
@@ -762,7 +780,7 @@ export default function Dashboard() {
               <div className="flex items-baseline justify-between">
                 <span className="text-xs font-medium text-muted-foreground">Buffer Reserve</span>
                 <span className="font-mono text-base font-bold text-kinetic-ink tabular-nums">
-                  {bufferDaysRemaining} / 9 flex days
+                  {bufferDaysRemaining} / {bufferDaysTotal} flex days
                 </span>
               </div>
               <div className="flex items-center justify-between gap-2">

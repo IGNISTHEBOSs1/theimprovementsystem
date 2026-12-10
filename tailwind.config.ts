@@ -1,8 +1,12 @@
 import type { Config } from "tailwindcss";
 import tailwindcssAnimate from "tailwindcss-animate";
+import { COLOR_PALETTE } from "./src/tokens/colors";
 
 export default {
   darkMode: ["class"],
+  future: {
+    hoverOnlyWhenSupported: true,
+  },
   content: ["./pages/**/*.{ts,tsx}", "./components/**/*.{ts,tsx}", "./app/**/*.{ts,tsx}", "./src/**/*.{ts,tsx}"],
   prefix: "",
   theme: {
@@ -17,6 +21,13 @@ export default {
       fontFamily: {
         sans: ['Inter', '-apple-system', 'sans-serif'],
         display: ['Inter', '-apple-system', 'sans-serif'],
+        mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
+      },
+      fontSize: {
+        label: ['12px', { lineHeight: '1.35' }],
+        body: ['15px', { lineHeight: '1.5' }],
+        title: ['20px', { lineHeight: '1.25' }],
+        hero: ['40px', { lineHeight: '1.05' }],
       },
       transitionTimingFunction: {
         productive: 'cubic-bezier(0.2, 0, 0, 1)',
@@ -24,6 +35,12 @@ export default {
         smooth: 'cubic-bezier(0.65, 0, 0.35, 1)',
       },
       colors: {
+        woodsmoke: COLOR_PALETTE.woodsmoke,
+        accentColor: {
+          DEFAULT: COLOR_PALETTE.accent.DEFAULT,
+          hover: COLOR_PALETTE.accent.hover,
+          ink: COLOR_PALETTE.accent.inkLight,
+        },
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",
@@ -31,6 +48,7 @@ export default {
         foreground: "hsl(var(--foreground))",
         primary: {
           DEFAULT: "hsl(var(--primary))",
+          hover: "hsl(var(--kinetic-cobalt-hover))",
           foreground: "hsl(var(--primary-foreground))",
           glow: "hsl(var(--primary-glow))",
         },
@@ -93,12 +111,25 @@ export default {
           ring: "hsl(var(--sidebar-ring))",
         },
       },
+      spacing: {
+        "4.5": "1.125rem",
+      },
       borderRadius: {
-        lg: "var(--radius)",
-        md: "calc(var(--radius) - 2px)",
-        sm: "calc(var(--radius) - 4px)",
+        control: "12px",
+        card: "20px",
+        lg: "12px",
+        md: "12px",
+        sm: "12px",
       },
       boxShadow: {
+        "2xs": "none",
+        xs: "none",
+        sm: "none",
+        DEFAULT: "none",
+        md: "none",
+        lg: "none",
+        xl: "none",
+        "2xl": "none",
         "tactile-sm": "var(--shadow-tactile-sm)",
         "tactile-md": "var(--shadow-tactile-md)",
         "tactile-lg": "var(--shadow-tactile-lg)",

@@ -15,7 +15,9 @@ import {
   isLinkedToActiveGoal,
   deriveJourneyPaceDetails,
   resolveGoalHorizonDays,
+  toLocalDateKey,
 } from "@/lib/trajectory";
+import { deriveGoalCompletionEvents } from "@/lib/completionsSync";
 import { loadSystemPreferences } from "@/lib/onboardingPreferences";
 import { getEffectiveEntitlements, getSubscriptionState } from "@/services/monetizationService";
 import { triggerHaptic } from "@/lib/haptics";
@@ -30,35 +32,38 @@ export default function Journey() {
     loading,
     error,
     reload,
+    todayStr,
+    serverNowMs,
+    completions,
   } = useDashboardDataContext();
 
   const [completingId, setCompletingId] = useState<string | null>(null);
 
   if (loading) {
     return (
-      <div className="w-full px-3 sm:px-6 lg:px-8 pt-2 pb-2 sm:py-6 space-y-6 animate-pulse">
-        <div className="h-8 w-48 rounded-xl bg-muted/60" />
-        <div className="h-80 rounded-3xl bg-muted/60" aria-label="Loading trajectory" />
-        <div className="h-44 rounded-2xl bg-muted/60" />
+      <div className="w-full px-5 sm:px-6 lg:px-8 pt-2 pb-2 sm:py-6 space-y-6 animate-pulse">
+        <div className="h-8 w-48 rounded-[12px] bg-muted" />
+        <div className="h-80 rounded-[20px] bg-muted" aria-label="Loading trajectory" />
+        <div className="h-44 rounded-[20px] bg-muted" />
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="w-full px-3 sm:px-6 lg:px-8 pt-2 pb-2 sm:py-6">
+      <div className="w-full px-5 sm:px-6 lg:px-8 pt-2 pb-2 sm:py-6">
         <section
-          className="rounded-[24px] border border-border bg-card p-8 shadow-xs text-center milled-slab"
+          className="rounded-[20px] border border-border bg-card p-8 text-center milled-slab"
           aria-label="Trajectory unavailable"
         >
           <Compass className="size-8 mx-auto text-muted-foreground/60 mb-2" />
-          <h2 className="text-lg font-bold font-sans text-foreground">
+          <h2 className="text-[20px] font-bold font-sans text-foreground">
             We couldn’t load your trajectory.
           </h2>
-          <p className="mt-2 text-sm font-sans text-muted-foreground max-w-md mx-auto">
+          <p className="mt-2 text-[15px] font-sans text-muted-foreground max-w-md mx-auto">
             Unable to compute trajectory from stored commitment history.
           </p>
-          <Button variant="outline" size="sm" className="mt-5 rounded-full min-h-[44px] px-5 font-medium tracking-tight active:scale-[0.97] transition-all duration-150 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35" onClick={() => void reload()}>
+          <Button variant="outline" size="sm" className="mt-5 rounded-[12px] min-h-[44px] px-5 font-medium tracking-tight active:scale-[0.98]" onClick={() => void reload()}>
             Try again
           </Button>
         </section>
@@ -69,7 +74,7 @@ export default function Journey() {
   const hasGoal = Boolean(profile?.primary_goal);
   if (!hasGoal) {
     return (
-      <div className="w-full px-3 sm:px-6 lg:px-8 pt-2 pb-2 sm:py-6">
+      <div className="w-full px-5 sm:px-6 lg:px-8 pt-2 pb-2 sm:py-6">
         <PlaceholderExperience
           icon={Compass}
           title="No 90-Day North Star Set."
@@ -80,23 +85,33 @@ export default function Journey() {
   }
 
   const systemPrefs = loadSystemPreferences();
+  const tz = profile?.timezone || "UTC";
   const entitlements = getEffectiveEntitlements(getSubscriptionState());
   const activeHorizonDays = resolveGoalHorizonDays({
     preferredHorizonDays: systemPrefs?.horizonDays,
     entitlementHorizonDays: entitlements.horizonDays,
     hasProAccess: entitlements.hasProAccess,
   });
+  const goalStartDate =
+    profile?.primary_goal_start_date ||
+    systemPrefs?.goalStartDate ||
+    (profile?.created_at ? toLocalDateKey(profile.created_at, tz) : todayStr) ||
+    null;
+  const completionEvents = deriveGoalCompletionEvents(state.quests, completions, profile?.primary_goal);
 
   const goalStats = deriveGoalStats(state.quests, profile?.primary_goal);
-  const trajectory = deriveTrajectory(state.quests, profile?.primary_goal, profile?.timezone ?? undefined);
+  const trajectory = deriveTrajectory(state.quests, profile?.primary_goal, tz);
   const pace = deriveGoalPace(
     state.quests,
     profile?.primary_goal_target_date ?? null,
-    undefined,
+    serverNowMs ?? undefined,
     profile?.primary_goal,
     {
       horizonDays: activeHorizonDays,
-      timezone: profile?.timezone ?? undefined,
+      timezone: tz,
+      startDate: goalStartDate,
+      pausePeriods: profile?.goal_pauses ?? undefined,
+      completionEvents,
     },
   );
 
@@ -126,7 +141,7 @@ export default function Journey() {
   const daysLeft = pace?.daysRemaining ?? targetTotal;
 
   return (
-    <div className="w-full px-3 sm:px-6 lg:px-8 pt-2 pb-4 sm:py-6 space-y-6">
+    <div className="w-full px-5 sm:px-6 lg:px-8 pt-2 pb-4 sm:py-6 space-y-6">
       {/* ── 1. HEADER & INLINE PACE STATUS (UNBOXED CANVAS SUMMARY) ── */}
       <header className="space-y-2.5 pb-4 border-b border-border/50">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -144,15 +159,15 @@ export default function Journey() {
               className="gap-1.5 py-1 px-2.5 text-xs font-mono font-medium rounded-full"
             >
               {paceDetails.badgeVariant === "success" ? (
-                <ShieldCheck className="size-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true" />
+                <ShieldCheck className="size-3.5 text-kinetic-ink shrink-0" aria-hidden="true" />
               ) : (
                 <AlertCircle
                   className={cn(
                     "size-3.5 shrink-0",
                     paceDetails.badgeVariant === "warning"
-                      ? "text-amber-600 dark:text-amber-400"
+                      ? "text-muted-foreground"
                       : paceDetails.badgeVariant === "destructive"
-                      ? "text-destructive"
+                      ? "text-foreground"
                       : "text-muted-foreground",
                   )}
                   aria-hidden="true"
@@ -172,7 +187,7 @@ export default function Journey() {
             </span>
             <Link
               to="/profile/history"
-              className="text-xs font-medium text-cobalt-ink hover:underline"
+              className="text-xs font-medium text-kinetic-ink hover:underline"
             >
               History →
             </Link>
@@ -257,7 +272,7 @@ export default function Journey() {
               size="sm"
               disabled={completingId === activeGoalQuest.id}
               onClick={() => void handleCompleteAnchor(activeGoalQuest.id)}
-              className="rounded-full min-h-[44px] px-5 font-medium tracking-tight text-xs shrink-0 active:scale-[0.97] bg-cobalt hover:bg-cobalt-hover text-white shadow-xs transition-all duration-150 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35"
+              className="rounded-[12px] min-h-[44px] px-5 font-medium tracking-tight text-[12px] shrink-0 active:scale-[0.98] bg-primary hover:bg-primary-hover text-primary-foreground transition-colors duration-150"
             >
               <Check className="size-4 mr-1.5" />
               {completingId === activeGoalQuest.id ? "Recording..." : "Complete Today's Focus"}
@@ -276,7 +291,7 @@ export default function Journey() {
             <Button
               asChild
               size="sm"
-              className="rounded-full min-h-[44px] px-5 font-medium tracking-tight text-xs shrink-0 active:scale-[0.97] bg-cobalt hover:bg-cobalt-hover text-white shadow-xs transition-all duration-150 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35"
+              className="rounded-[12px] min-h-[44px] px-5 font-medium tracking-tight text-[12px] shrink-0 active:scale-[0.98] bg-primary hover:bg-primary-hover text-primary-foreground transition-colors duration-150"
             >
               <Link to="/quests">
                 <Plus className="size-4 mr-1.5" />
@@ -312,7 +327,7 @@ export default function Journey() {
                     className={cn(
                       "h-2 rounded-full transition-colors",
                       isIntact
-                        ? "bg-kinetic shadow-[0_0_6px_rgba(16,185,129,0.28)]"
+                        ? "bg-primary"
                         : "bg-muted-foreground/20",
                     )}
                     title={`Flex Day ${i + 1}: ${isIntact ? "Intact" : "Used"}`}

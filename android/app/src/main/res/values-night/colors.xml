@@ -1,14 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="widget_surface">#0F1012</color>
-    <color name="widget_surface_stroke">#26282C</color>
-    <color name="widget_inner_card">#16181B</color>
-    <color name="widget_inner_stroke">#2B2E33</color>
-    <color name="widget_text_primary">#ECEEF2</color>
-    <color name="widget_text_secondary">#9095A0</color>
-    <color name="widget_emerald">#4BD2A1</color>
-    <color name="widget_emerald_soft">#204BD2A1</color>
-    <color name="widget_amber">#F09E19</color>
-    <color name="widget_amber_soft">#20F09E19</color>
-    <color name="widget_divider">#2B2E33</color>
+    <!-- Woodsmoke dark surfaces (#0e0f10 / #181a1b) + Electric Blue (#5E8BFF) -->
+    <color name="widget_surface">#0E0F10</color>
+    <color name="widget_surface_stroke">#404245</color>
+    <color name="widget_inner_card">#181A1B</color>
+    <color name="widget_inner_stroke">#404245</color>
+    <color name="widget_text_primary">#FAFAFA</color>
+    <color name="widget_text_secondary">#A3A5A8</color>
+    <color name="widget_emerald">#5E8BFF</color>
+    <color name="widget_emerald_soft">#205E8BFF</color>
+    <color name="widget_amber">#A3A5A8</color>
+    <color name="widget_amber_soft">#20A3A5A8</color>
+    <color name="widget_divider">#404245</color>
 </resources>

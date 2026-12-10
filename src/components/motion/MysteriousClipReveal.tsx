@@ -79,8 +79,8 @@ export function MysteriousClipReveal({
           }}
           className={
             isHorizontal
-              ? "absolute top-0 bottom-0 w-[1.5px] bg-gradient-to-b from-transparent via-white dark:via-zinc-200 to-transparent shadow-[0_0_12px_rgba(255,255,255,0.75)] pointer-events-none z-30"
-              : "absolute left-0 right-0 h-[1.5px] bg-gradient-to-r from-transparent via-white dark:via-zinc-200 to-transparent shadow-[0_0_12px_rgba(255,255,255,0.75)] pointer-events-none z-30"
+              ? "absolute top-0 bottom-0 w-[1.5px] bg-gradient-to-b from-transparent via-foreground to-transparent pointer-events-none z-30"
+              : "absolute left-0 right-0 h-[1.5px] bg-gradient-to-r from-transparent via-foreground to-transparent pointer-events-none z-30"
           }
         />
       )}
@@ -99,7 +99,7 @@ export function MysteriousClipReveal({
               ease: TIS_EASINGS.exitDecel,
               times: [0, 0.12, 0.88, 1],
             }}
-            className="absolute top-0 bottom-0 w-[1.5px] bg-gradient-to-b from-transparent via-white dark:via-zinc-200 to-transparent shadow-[0_0_12px_rgba(255,255,255,0.75)] pointer-events-none z-30"
+            className="absolute top-0 bottom-0 w-[1.5px] bg-gradient-to-b from-transparent via-foreground to-transparent pointer-events-none z-30"
           />
           <motion.div
             aria-hidden="true"
@@ -112,7 +112,7 @@ export function MysteriousClipReveal({
               ease: TIS_EASINGS.exitDecel,
               times: [0, 0.12, 0.88, 1],
             }}
-            className="absolute top-0 bottom-0 w-[1.5px] bg-gradient-to-b from-transparent via-white dark:via-zinc-200 to-transparent shadow-[0_0_12px_rgba(255,255,255,0.75)] pointer-events-none z-30"
+            className="absolute top-0 bottom-0 w-[1.5px] bg-gradient-to-b from-transparent via-foreground to-transparent pointer-events-none z-30"
           />
         </>
       )}

@@ -1,5 +1,6 @@
 // src/components/onboarding/OnboardingGlobe.tsx
 import React, { useEffect, useRef } from "react";
+import { CANVAS_PALETTE, ACCENT, hexToRgba } from "@/tokens/colors";
 import { useSafeReducedMotion } from "@/lib/useSafeReducedMotion";
 import globeData from "./globeData.json";
 
@@ -205,17 +206,13 @@ export function OnboardingGlobe({
         };
       };
 
+      const pal = isDark ? CANVAS_PALETTE.dark : CANVAS_PALETTE.light;
+
       // ── Layer 1: Atmospheric Outer Glow ──
       const atmosphere = ctx.createRadialGradient(cx, cy, radius * 0.8, cx, cy, radius * 1.12);
-      if (isDark) {
-        atmosphere.addColorStop(0, "rgba(16, 185, 129, 0.03)");
-        atmosphere.addColorStop(0.85, "rgba(56, 189, 248, 0.08)");
-        atmosphere.addColorStop(1, "rgba(0, 0, 0, 0)");
-      } else {
-        atmosphere.addColorStop(0, "rgba(15, 23, 42, 0.02)");
-        atmosphere.addColorStop(0.85, "rgba(56, 189, 248, 0.06)");
-        atmosphere.addColorStop(1, "rgba(0, 0, 0, 0)");
-      }
+      atmosphere.addColorStop(0, pal.atmosphereInner);
+      atmosphere.addColorStop(0.85, pal.atmosphereOuter);
+      atmosphere.addColorStop(1, hexToRgba(ACCENT.DEFAULT, 0));
       ctx.fillStyle = atmosphere;
       ctx.beginPath();
       ctx.arc(cx, cy, radius * 1.12, 0, Math.PI * 2);
@@ -230,15 +227,9 @@ export function OnboardingGlobe({
         cy,
         radius
       );
-      if (isDark) {
-        oceanGrad.addColorStop(0, "#131b2e");
-        oceanGrad.addColorStop(0.65, "#0b101c");
-        oceanGrad.addColorStop(1, "#070a12");
-      } else {
-        oceanGrad.addColorStop(0, "#f8fafc");
-        oceanGrad.addColorStop(0.65, "#e2e8f0");
-        oceanGrad.addColorStop(1, "#cbd5e1");
-      }
+      oceanGrad.addColorStop(0, pal.sphereStops[0]);
+      oceanGrad.addColorStop(0.65, pal.sphereStops[1]);
+      oceanGrad.addColorStop(1, pal.sphereStops[2]);
 
       ctx.save();
       ctx.beginPath();
@@ -247,7 +238,7 @@ export function OnboardingGlobe({
       ctx.fill();
 
       // Rim border stroke
-      ctx.strokeStyle = isDark ? "rgba(255, 255, 255, 0.14)" : "rgba(15, 23, 42, 0.14)";
+      ctx.strokeStyle = pal.ringStroke;
       ctx.lineWidth = 1.2;
       ctx.stroke();
 
@@ -255,7 +246,7 @@ export function OnboardingGlobe({
       ctx.clip();
 
       // ── Layer 3: Graticules (Latitude & Longitude grid lines) ──
-      ctx.strokeStyle = isDark ? "rgba(255, 255, 255, 0.06)" : "rgba(15, 23, 42, 0.05)";
+      ctx.strokeStyle = pal.graticuleStroke;
       ctx.lineWidth = 0.75;
       for (const line of GRATICULES) {
         ctx.beginPath();
@@ -278,7 +269,7 @@ export function OnboardingGlobe({
 
       // ── Layer 4: Landmass Continents (Polygons + Outlines) ──
       // First pass: Landmass fills
-      ctx.fillStyle = isDark ? "rgba(255, 255, 255, 0.07)" : "rgba(15, 23, 42, 0.06)";
+      ctx.fillStyle = pal.landFill;
       for (const poly of LAND_PATHS) {
         if (poly.length < 3) continue;
         ctx.beginPath();
@@ -301,7 +292,7 @@ export function OnboardingGlobe({
       }
 
       // Second pass: Crisp Coastlines
-      ctx.strokeStyle = isDark ? "rgba(255, 255, 255, 0.45)" : "rgba(15, 23, 42, 0.45)";
+      ctx.strokeStyle = pal.landStroke;
       ctx.lineWidth = 1.0;
       for (const poly of LAND_PATHS) {
         ctx.beginPath();
@@ -323,7 +314,7 @@ export function OnboardingGlobe({
       }
 
       // ── Layer 5: Country Borders ──
-      ctx.strokeStyle = isDark ? "rgba(255, 255, 255, 0.22)" : "rgba(15, 23, 42, 0.22)";
+      ctx.strokeStyle = pal.rimStroke;
       ctx.lineWidth = 0.8;
       ctx.setLineDash([2, 3]);
       for (const line of BORDER_PATHS) {
@@ -346,7 +337,7 @@ export function OnboardingGlobe({
       }
       ctx.setLineDash([]); // Reset line dash
 
-      // ── Layer 6: Tactile Dropped Pin Location Anchor ──
+      // ── Layer 6: Tactile Dropped Pin Location Anchor (Electric Blue) ──
       const [lat, lng] = targetCoordinatesRef.current;
       const targetUnit = toUnitSphere(lat, lng);
       const targetP = project(targetUnit);
@@ -357,15 +348,15 @@ export function OnboardingGlobe({
         // Ground anchor base
         ctx.beginPath();
         ctx.arc(targetP.px, targetP.py, 3.5, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(16, 185, 129, ${beaconAlpha * 0.35})`;
+        ctx.fillStyle = hexToRgba(ACCENT.DEFAULT, beaconAlpha * 0.35);
         ctx.fill();
-        ctx.strokeStyle = `rgba(16, 185, 129, ${beaconAlpha * 0.7})`;
+        ctx.strokeStyle = hexToRgba(ACCENT.DEFAULT, beaconAlpha * 0.7);
         ctx.lineWidth = 1.0;
         ctx.stroke();
 
         ctx.beginPath();
         ctx.arc(targetP.px, targetP.py, 1.5, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(16, 185, 129, ${beaconAlpha})`;
+        ctx.fillStyle = hexToRgba(ACCENT.DEFAULT, beaconAlpha);
         ctx.fill();
 
         // 3D Physical Pin Needle (rising vertically 16px from surface)
@@ -373,29 +364,29 @@ export function OnboardingGlobe({
         ctx.beginPath();
         ctx.moveTo(targetP.px, targetP.py);
         ctx.lineTo(targetP.px, pinHeadY);
-        ctx.strokeStyle = `rgba(16, 185, 129, ${beaconAlpha})`;
+        ctx.strokeStyle = hexToRgba(ACCENT.DEFAULT, beaconAlpha);
         ctx.lineWidth = 1.6;
         ctx.stroke();
 
         // Pin Head Ambient Halo
         ctx.beginPath();
         ctx.arc(targetP.px, pinHeadY, 6.5, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(16, 185, 129, ${beaconAlpha * 0.22})`;
+        ctx.fillStyle = hexToRgba(ACCENT.DEFAULT, beaconAlpha * 0.22);
         ctx.fill();
 
-        // Pin Head Body (Emerald marker with crisp stroke)
+        // Pin Head Body (Electric Blue marker with crisp stroke)
         ctx.beginPath();
         ctx.arc(targetP.px, pinHeadY, 4.0, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(16, 185, 129, ${beaconAlpha})`;
+        ctx.fillStyle = hexToRgba(ACCENT.DEFAULT, beaconAlpha);
         ctx.fill();
-        ctx.strokeStyle = "#ffffff";
+        ctx.strokeStyle = pal.beaconStroke;
         ctx.lineWidth = 1.2;
         ctx.stroke();
 
-        // Inner specular white center
+        // Inner specular center
         ctx.beginPath();
         ctx.arc(targetP.px - 0.8, pinHeadY - 0.8, 1.2, 0, Math.PI * 2);
-        ctx.fillStyle = "#ffffff";
+        ctx.fillStyle = pal.beaconStroke;
         ctx.fill();
       }
 
@@ -410,8 +401,8 @@ export function OnboardingGlobe({
         cy - radius * 0.45,
         radius * 0.65
       );
-      specular.addColorStop(0, isDark ? "rgba(255, 255, 255, 0.12)" : "rgba(255, 255, 255, 0.5)");
-      specular.addColorStop(1, "rgba(255, 255, 255, 0)");
+      specular.addColorStop(0, pal.specularStart);
+      specular.addColorStop(1, hexToRgba(ACCENT.surfaceWhite, 0));
       ctx.fillStyle = specular;
       ctx.beginPath();
       ctx.arc(cx, cy, radius, 0, Math.PI * 2);

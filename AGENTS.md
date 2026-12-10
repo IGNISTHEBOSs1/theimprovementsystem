@@ -71,9 +71,13 @@ point of asking.
 
 ## 4. Kinetic Visual Language & Brand Invariants
 
-- **Neoskeuomorphism over Flatness**: Use tactile depth, specular highlights (`inset 0 1px 1px 0 rgba(...)` on top edges), and liquid frosted glass (`backdrop-blur-xl`, saturation boost) for elevated cards and navigation docks. Every interactive element must provide a tangible press/hover state (`active:scale-[0.98]`).
+- **Centralized Token Architecture (`src/tokens/colors.ts`)**: Every color in CSS, Tailwind (`tailwind.config.ts`), `ThemeProvider`, Canvas, and SVGs MUST originate from [src/tokens/colors.ts](file:///c:/Users/user/Documents/My%20stuff/theimprovementsystem/src/tokens/colors.ts). Hardcoded hex codes, `rgba(...)` literals, and arbitrary Tailwind palette classes (`emerald-*`, `blue-*`, `red-*`, `amber-*`, `rose-*`) are prohibited in components and stylesheets.
+- **Woodsmoke + Softened Neon Tangerine System (90% / 10%)**:
+  - Primary surface scale (`90%` of viewport): **Woodsmoke** (`50: #fafafa`, `100: #f4f5f5`, `200: #e5e6e7`, `300: #d5d6d7`, `400: #a3a5a8`, `500: #737679`, `600: #54575a`, `700: #404245`, `800: #282929`, `900: #181a1b`, `950: #0e0f10`), defaulting to Dark mode (`#0e0f10` canvas, `#181a1b` cards, `#282929` elevated controls, `#404245` hairline borders).
+  - Accent (`10%` of viewport): **Softened Neon Tangerine** (`#FF7B47`). Filled `#FF7B47` controls MUST use `#0e0f10` (`woodsmoke-950`) text (`7.09:1` contrast — never white text on `#FF7B47`). Light mode uses `woodsmoke-50` (`#fafafa`) canvas, crisp white cards, `woodsmoke-600` (`#54575a`) secondary text, and accessible darkened tangerine ink (`#B83D0E`) for light-background text/buttons (`>= 4.5:1`).
+  - Typography (`Inter` UI + `JetBrains Mono` `tabular-nums` numerals; sizes `12`, `15`, `20`, `40`), radii (`12px` controls, `20px` cards), hairline borders (no drop shadows except the slide card), disabled buttons use flat neutral `bg-muted text-muted-foreground` (never a pale tint of the accent), `px-5` (`20px`) shared left/right mobile margins, `min-h-[44px]` touch targets, and `active:scale-[0.98]`.
 - **Intentional Minimalism & 3-Second Clarity**: Strip noise, never character. The app must communicate its purpose in under 3 seconds using 6th-grade clarity (except core branding terms):
-  1. Deep Obsidian + Emerald kinetic contrast.
+  1. 90% Woodsmoke Dark (`#0e0f10`) + 10% Softened Neon Tangerine (`#FF7B47`) contrast.
   2. The signature ±10% mathematical buffer cone.
   3. Strict constraint: 1 Primary Focus + up to 5 Routines.
   4. Hybrid Storage: unencrypted device cache for UI preferences + HTTPS/TLS Supabase sync with per-user RLS.

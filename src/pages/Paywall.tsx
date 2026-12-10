@@ -95,19 +95,19 @@ export default function Paywall() {
   };
 
   return (
-    <div className="min-h-[100dvh] w-full bg-background text-foreground flex flex-col overflow-y-auto overflow-x-hidden pt-[calc(env(safe-area-inset-top,0px)+12px)] pb-[calc(env(safe-area-inset-bottom,0px)+28px)] px-4 sm:px-6 lg:px-8">
+    <div className="min-h-[100dvh] w-full bg-background text-foreground flex flex-col overflow-y-auto overflow-x-hidden pt-[calc(env(safe-area-inset-top,0px)+12px)] pb-[calc(env(safe-area-inset-bottom,0px)+28px)] px-5 sm:px-6 lg:px-8">
       <div className="w-full max-w-4xl mx-auto flex-1 flex flex-col">
         <div className="min-h-11 flex items-center justify-between mb-3 sm:mb-5">
           <button
             type="button"
             onClick={handleBack}
-            className="inline-flex items-center justify-center -ml-2 min-h-[44px] min-w-[44px] p-2 text-muted-foreground hover:text-foreground transition-all duration-150 active:scale-[0.97] cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35 rounded-xl"
+            className="inline-flex items-center justify-center -ml-2 min-h-[44px] min-w-[44px] p-2 text-muted-foreground hover:text-foreground transition-all duration-150 active:scale-[0.97] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-xl"
             aria-label="Back"
           >
             <ArrowLeft className="h-5 w-5 stroke-[2]" />
           </button>
 
-          <span className="text-xs font-medium text-emerald-700 dark:text-emerald-400">
+          <span className="text-[12px] font-medium text-kinetic-ink">
             {fromOnboarding ? "Setup Ready · Early Access" : "Early Access"}
           </span>
         </div>

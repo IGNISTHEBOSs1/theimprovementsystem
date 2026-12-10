@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" fill="none">
   <style>
-    .kinetic-mark { fill: #1F2937; }
+    .kinetic-mark { fill: #0E0F10; }
     @media (prefers-color-scheme: dark) {
       .kinetic-mark { fill: #FAFAFA; }
     }

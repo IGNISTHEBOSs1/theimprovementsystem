@@ -1,16 +1,19 @@
 import type { Quest } from "@/types/quest";
+import { stripQuestCompletionFields } from "@/lib/completionsSync";
+import { readOfflineQuestVaultRaw, writeOfflineQuestVaultRaw } from "@/lib/localVault";
 
 export type QuestMutationPayload =
-  | { op: "upsert"; quest: Quest }
+  | { op: "upsert"; quest: Quest; clientEventId?: string }
   | {
       op: "patch";
       questId: string;
       updates: Record<string, unknown>;
       syncSeriesId?: string | null;
       syncRecurrenceDays?: number[] | null;
+      clientEventId?: string;
     }
-  | { op: "delete"; questId: string }
-  | { op: "sweep"; expireIds: string[]; createQuests: Quest[] };
+  | { op: "delete"; questId: string; clientEventId?: string }
+  | { op: "sweep"; expireIds: string[]; createQuests: Quest[]; clientEventId?: string };
 
 export interface StorageLike {
   getItem(key: string): string | null;
@@ -22,19 +25,33 @@ const QUEUE_KEY_PREFIX = "kinetic_offline_quest_queue_";
 const MAX_QUEUED_MUTATIONS = 200;
 const memoryQueueStore = new Map<string, string>();
 
+const defaultMemoryStorage: StorageLike = {
+  getItem: (k) => memoryQueueStore.get(k) ?? null,
+  setItem: (k, v) => {
+    memoryQueueStore.set(k, v);
+  },
+  removeItem: (k) => {
+    memoryQueueStore.delete(k);
+  },
+};
+
 function getDefaultStorage(): StorageLike {
-  if (typeof window !== "undefined" && window.localStorage) {
-    return window.localStorage;
+  return defaultMemoryStorage;
+}
+
+export async function hydrateOfflineQuestQueueFromVault(userId: string): Promise<void> {
+  if (!userId) return;
+  const raw = await readOfflineQuestVaultRaw(userId);
+  if (raw) {
+    memoryQueueStore.set(getQueueKey(userId), raw);
   }
-  return {
-    getItem: (k) => memoryQueueStore.get(k) ?? null,
-    setItem: (k, v) => {
-      memoryQueueStore.set(k, v);
-    },
-    removeItem: (k) => {
-      memoryQueueStore.delete(k);
-    },
-  };
+}
+
+function generateEventId(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  return `evt-${Date.now()}-${Math.random().toString(16).slice(2, 10)}`;
 }
 
 function getQueueKey(userId: string): string {
@@ -64,8 +81,15 @@ function writeOfflineQuestQueue(
   try {
     if (queue.length === 0) {
       storage.removeItem(getQueueKey(userId));
+      if (storage === defaultMemoryStorage) {
+        void writeOfflineQuestVaultRaw(userId, null);
+      }
     } else {
-      storage.setItem(getQueueKey(userId), JSON.stringify(queue.slice(-MAX_QUEUED_MUTATIONS)));
+      const serialized = JSON.stringify(queue.slice(-MAX_QUEUED_MUTATIONS));
+      storage.setItem(getQueueKey(userId), serialized);
+      if (storage === defaultMemoryStorage) {
+        void writeOfflineQuestVaultRaw(userId, serialized);
+      }
     }
   } catch {
     // Ignore storage quota errors
@@ -78,7 +102,13 @@ export function enqueueOfflineQuestMutation(
   storage: StorageLike = getDefaultStorage(),
 ): QuestMutationPayload[] {
   const existing = readOfflineQuestQueue(userId, storage);
-  const next = [...existing, mutation];
+  const stamped: QuestMutationPayload = mutation.clientEventId
+    ? mutation
+    : { ...mutation, clientEventId: generateEventId() };
+  if (existing.some((item) => item.clientEventId && item.clientEventId === stamped.clientEventId)) {
+    return existing;
+  }
+  const next = [...existing, stamped];
   writeOfflineQuestQueue(userId, next, storage);
   return next;
 }
@@ -90,6 +120,9 @@ export function clearOfflineQuestQueue(
   if (!userId) return;
   try {
     storage.removeItem(getQueueKey(userId));
+    if (storage === defaultMemoryStorage) {
+      void writeOfflineQuestVaultRaw(userId, null);
+    }
   } catch {
     // Ignore storage errors
   }
@@ -175,7 +208,7 @@ async function invokeQuestMutationRpc(mutation: QuestMutationPayload): Promise<Q
   const args: Record<string, unknown> = { p_op: mutation.op };
 
   if (mutation.op === "upsert") {
-    args.p_quest = mutation.quest;
+    args.p_quest = stripQuestCompletionFields(mutation.quest);
   } else if (mutation.op === "patch") {
     args.p_quest_id = mutation.questId;
     args.p_updates = mutation.updates;
@@ -187,7 +220,7 @@ async function invokeQuestMutationRpc(mutation: QuestMutationPayload): Promise<Q
     args.p_quest_id = mutation.questId;
   } else if (mutation.op === "sweep") {
     args.p_expire_ids = mutation.expireIds;
-    args.p_create_quests = mutation.createQuests;
+    args.p_create_quests = mutation.createQuests.map(stripQuestCompletionFields);
   }
 
   const { data, error } = await (supabase.rpc as unknown as (

@@ -82,14 +82,12 @@ export function QuestCard({ quest, completing, onComplete, onEdit, onReschedule,
               x: 0,
               opacity: 1,
               y: 2,
-              boxShadow: "0 20px 25px -5px rgba(0, 0, 0, 0.22), 0 8px 10px -6px rgba(0, 0, 0, 0.18)",
             }
           : {
               scale: 1,
               x: 0,
               opacity: isDone ? 0.65 : 1,
               y: 0,
-              boxShadow: "0 1px 3px 0 rgba(0, 0, 0, 0.05)",
             }
       }
       exit={
@@ -106,12 +104,12 @@ export function QuestCard({ quest, completing, onComplete, onEdit, onReschedule,
         "group relative flex flex-col justify-between gap-2.5 transition-colors duration-150 sm:flex-row sm:items-center sm:gap-4 overflow-hidden",
         grouped
           ? "px-1 sm:px-2 py-3.5"
-          : "rounded-2xl border border-border/70 bg-card/70 milled-slab p-4 sm:px-5 sm:py-4 shadow-xs",
+          : "rounded-[20px] border border-border bg-card milled-slab p-4 sm:px-5 sm:py-4",
         completionStage !== "idle"
-          ? "bg-kinetic/10 border-kinetic/40"
+          ? "bg-primary/10 border-primary/40"
           : isDone
-          ? "bg-muted/20 opacity-65"
-          : !grouped && "hover:bg-card/90 hover:border-border"
+          ? "bg-muted/30 opacity-65"
+          : !grouped && "hover:border-foreground/25"
       )}
     >
       {/* LEFT AXIS: Tactile check-target & task title */}
@@ -128,12 +126,12 @@ export function QuestCard({ quest, completing, onComplete, onEdit, onReschedule,
                 : `Mark "${quest.title}" as complete`
             }
             className={cn(
-              "relative size-6 shrink-0 rounded-full border-[1.5px] transition-colors duration-150 flex items-center justify-center focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35 active:scale-[0.97] cursor-pointer before:absolute before:-inset-2.5 before:content-['']",
+              "relative size-6 shrink-0 rounded-full border-[1.5px] transition-colors duration-150 flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.98] cursor-pointer before:absolute before:-inset-2.5 before:content-['']",
               isCompleted
-                ? "border-kinetic bg-kinetic text-white scale-105"
+                ? "border-primary bg-primary text-primary-foreground scale-105"
                 : quest.failed
-                ? "border-muted-foreground/30 bg-muted/40 text-muted-foreground cursor-not-allowed"
-                : "border-muted-foreground/45 bg-transparent text-transparent hover:border-kinetic hover:text-kinetic-ink/50"
+                ? "border-border bg-muted text-muted-foreground cursor-not-allowed"
+                : "border-muted-foreground/45 bg-transparent text-transparent hover:border-primary hover:text-kinetic-ink"
             )}
           >
             {completing && !isCompleted ? (
@@ -192,7 +190,7 @@ export function QuestCard({ quest, completing, onComplete, onEdit, onReschedule,
                   onReschedule!(quest.id);
                 }}
                 disabled={cancelling || completing}
-                className="size-11 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-muted-foreground/70 hover:text-foreground hover:bg-muted/60 active:scale-[0.97] transition-colors duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35"
+                className="size-11 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-muted-foreground/70 hover:text-foreground hover:bg-muted/60 active:scale-[0.97] transition-colors duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 title="Reschedule to tomorrow"
                 aria-label={`Reschedule "${quest.title}" to tomorrow`}
               >
@@ -207,7 +205,7 @@ export function QuestCard({ quest, completing, onComplete, onEdit, onReschedule,
                   onEdit!(quest);
                 }}
                 disabled={cancelling || completing}
-                className="size-11 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-muted-foreground/70 hover:text-foreground hover:bg-muted/60 active:scale-[0.97] transition-colors duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35"
+                className="size-11 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-muted-foreground/70 hover:text-foreground hover:bg-muted/60 active:scale-[0.97] transition-colors duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 title="Edit task"
                 aria-label={`Edit task "${quest.title}"`}
               >
@@ -253,7 +251,7 @@ export function QuestCard({ quest, completing, onComplete, onEdit, onReschedule,
 
         {/* Status or Secondary Actions */}
         {isCompleted ? (
-          <div className="flex items-center gap-1.5 font-semibold text-emerald-700 dark:text-emerald-400 text-xs pl-1">
+          <div className="flex items-center gap-1.5 font-semibold text-kinetic-ink text-[12px] pl-1">
             <Check className="size-3.5 stroke-[2.5]" aria-hidden="true" />
             <span>Done</span>
           </div>
@@ -270,7 +268,7 @@ export function QuestCard({ quest, completing, onComplete, onEdit, onReschedule,
                     onReschedule!(quest.id);
                   }}
                   disabled={cancelling || completing || isCompleted}
-                  className="size-9 flex items-center justify-center rounded-xl text-muted-foreground/70 hover:text-foreground hover:bg-muted/60 active:scale-[0.97] transition-colors duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35"
+                  className="size-9 flex items-center justify-center rounded-xl text-muted-foreground/70 hover:text-foreground hover:bg-muted/60 active:scale-[0.97] transition-colors duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   title="Reschedule to tomorrow"
                   aria-label={`Reschedule "${quest.title}" to tomorrow`}
                 >
@@ -285,7 +283,7 @@ export function QuestCard({ quest, completing, onComplete, onEdit, onReschedule,
                     onEdit!(quest);
                   }}
                   disabled={cancelling || completing || isCompleted}
-                  className="size-9 flex items-center justify-center rounded-xl text-muted-foreground/70 hover:text-foreground hover:bg-muted/60 active:scale-[0.97] transition-colors duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35"
+                  className="size-9 flex items-center justify-center rounded-xl text-muted-foreground/70 hover:text-foreground hover:bg-muted/60 active:scale-[0.97] transition-colors duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   title="Edit task"
                   aria-label={`Edit task "${quest.title}"`}
                 >

@@ -47,13 +47,13 @@ export function AppTour() {
     <div
       role="dialog"
       aria-label="Quick tour"
-      className="fixed inset-x-4 bottom-[calc(88px+env(safe-area-inset-bottom))] z-50 mx-auto max-w-sm rounded-2xl border border-border bg-card p-4 shadow-lg sm:bottom-6"
+      className="fixed inset-x-5 bottom-[calc(88px+env(safe-area-inset-bottom))] z-50 mx-auto max-w-sm rounded-[20px] border border-border bg-card p-4 sm:bottom-6"
     >
       <button
         type="button"
         onClick={dismiss}
         aria-label="Skip tour"
-        className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground hover:text-foreground active:scale-[0.98] motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground disabled:opacity-40 disabled:cursor-not-allowed"
+        className="absolute right-2 top-2 flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[12px] text-muted-foreground hover:text-foreground active:scale-[0.98] motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40 disabled:cursor-not-allowed"
       >
         <X className="size-4" aria-hidden="true" />
       </button>

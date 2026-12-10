@@ -12,6 +12,8 @@
  * hand-write throwaway console.log statements during development again.
  */
 
+import { ACCENT } from "@/tokens/colors";
+
 const DEV = Boolean(import.meta.env?.DEV);
 
 const BORDER = '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━';
@@ -198,5 +200,5 @@ export function initGlobalErrorCapture() {
     logError(event.reason, { component: 'unhandledrejection (uncaught async/Promise failure)' });
   });
 
-  console.log('%c[Kinetic Diagnostics] Dev diagnostics active', 'color: #8b5cf6; font-weight: bold;');
+  console.log('%c[Kinetic Diagnostics] Dev diagnostics active', `color: ${ACCENT.DEFAULT}; font-weight: bold;`);
 }

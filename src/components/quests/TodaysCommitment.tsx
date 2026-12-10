@@ -132,14 +132,14 @@ export function TodaysCommitment({
             placeholder="What needs your focus today?"
             aria-label="Task title"
             disabled={committing}
-            className="h-13 bg-background text-base font-medium px-4 rounded-xl border-border/80 focus-visible:ring-4 focus-visible:ring-cobalt/20 focus-visible:border-cobalt shadow-2xs"
+            className="h-12 bg-background text-[15px] font-medium px-4 rounded-[12px] border-border focus-visible:ring-2 focus-visible:ring-ring focus-visible:border-primary"
             autoFocus
           />
         </div>
 
-        {/* 2. APPLE-STYLE ANIMATED SEGMENTED CONTROL */}
+        {/* 2. SEGMENTED CONTROL */}
         <div
-          className="grid grid-cols-2 gap-1 rounded-xl border border-border/80 bg-muted/50 p-1 shadow-2xs"
+          className="grid grid-cols-2 gap-1 rounded-[12px] border border-border bg-muted p-1"
           role="radiogroup"
           aria-label="Task type"
         >
@@ -159,7 +159,7 @@ export function TodaysCommitment({
                 disabled={disabledOption}
                 onClick={() => handleRoleChange(optionRole)}
                 className={cn(
-                  "relative min-h-10 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium tracking-tight transition-colors z-10 flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35 active:scale-[0.98]",
+                  "relative min-h-[44px] px-3 py-2 rounded-[12px] text-[12px] sm:text-[15px] font-medium tracking-tight transition-colors z-10 flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.98]",
                   isSelected ? "text-foreground font-semibold" : "text-muted-foreground hover:text-foreground",
                   disabledOption && "opacity-45 cursor-not-allowed",
                 )}
@@ -168,10 +168,10 @@ export function TodaysCommitment({
                   <motion.div
                     layoutId="newTaskRoleSegment"
                     transition={TIS_SPRINGS.settle}
-                    className="absolute inset-0 rounded-lg bg-card border border-border/80 shadow-xs z-[-1]"
+                    className="absolute inset-0 rounded-[12px] bg-card border border-border z-[-1]"
                   />
                 )}
-                <Icon className={cn("size-4 shrink-0", isSelected ? "text-emerald-500" : "text-muted-foreground")} aria-hidden="true" />
+                <Icon className={cn("size-4 shrink-0", isSelected ? "text-kinetic-ink" : "text-muted-foreground")} aria-hidden="true" />
                 <span className="truncate">{title}</span>
               </button>
             );
@@ -179,7 +179,7 @@ export function TodaysCommitment({
         </div>
 
         {roleUnavailable && (
-          <p className="text-[11px] font-medium text-amber-600 dark:text-amber-400 px-1">
+          <p className="text-[12px] font-medium text-muted-foreground px-1">
             {role === "focus"
               ? "Today's focus slot is already set."
               : "All 5 daily routine slots are full."}
@@ -191,10 +191,10 @@ export function TodaysCommitment({
           <label
             htmlFor="linked-to-goal"
             className={cn(
-              "flex items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-xl border cursor-pointer transition-colors select-none",
+              "flex items-center justify-between gap-2.5 px-3.5 py-2.5 min-h-[44px] rounded-[12px] border cursor-pointer transition-colors select-none",
               linkedToGoal
-                ? "border-emerald-500/40 bg-emerald-500/[0.06]"
-                : "border-border/70 bg-muted/20 hover:bg-muted/35",
+                ? "border-primary/40 bg-primary/10"
+                : "border-border bg-muted/40 hover:bg-muted",
             )}
           >
             <div className="flex items-center gap-2.5 min-w-0 flex-1">
@@ -205,12 +205,12 @@ export function TodaysCommitment({
                 disabled={committing}
                 className="size-4.5 shrink-0"
               />
-              <span className="text-xs text-foreground font-medium truncate">
+              <span className="text-[12px] text-foreground font-medium truncate">
                 {goalLabel}
               </span>
             </div>
             {linkedToGoal && (
-              <span className="text-[11px] font-mono font-semibold text-emerald-600 dark:text-emerald-400 shrink-0 tabular-nums">
+              <span className="text-[12px] font-mono font-semibold text-kinetic-ink shrink-0 tabular-nums">
                 Step #{completedGoalQuests + 1}/90
               </span>
             )}
@@ -230,7 +230,7 @@ export function TodaysCommitment({
               <Settings2 className="size-3.5" aria-hidden="true" />
               <span>{priority} · {cadence}</span>
             </span>
-            <span className="font-medium text-cobalt-ink">
+            <span className="font-medium text-kinetic-ink">
               {showOptions ? "Done" : "Customize"}
             </span>
           </button>
@@ -262,7 +262,7 @@ export function TodaysCommitment({
                           key={level}
                           value={level}
                           size="sm"
-                          className="h-8 px-3 text-xs data-[state=on]:bg-emerald-500/15 data-[state=on]:text-emerald-700 dark:data-[state=on]:text-emerald-400 data-[state=on]:border-emerald-500/40 font-medium active:scale-95"
+                          className="min-h-[44px] px-3 text-[12px] rounded-[12px] data-[state=on]:bg-primary/15 data-[state=on]:text-kinetic-ink data-[state=on]:border-primary/40 font-medium active:scale-[0.98]"
                         >
                           {level}
                         </ToggleGroupItem>
@@ -287,7 +287,7 @@ export function TodaysCommitment({
                           key={preset}
                           value={preset}
                           size="sm"
-                          className="h-8 px-3 text-xs data-[state=on]:bg-emerald-500/15 data-[state=on]:text-emerald-700 dark:data-[state=on]:text-emerald-400 data-[state=on]:border-emerald-500/40 font-medium active:scale-95"
+                          className="min-h-[44px] px-3 text-[12px] rounded-[12px] data-[state=on]:bg-primary/15 data-[state=on]:text-kinetic-ink data-[state=on]:border-primary/40 font-medium active:scale-[0.98]"
                         >
                           {preset}
                         </ToggleGroupItem>
@@ -311,7 +311,7 @@ export function TodaysCommitment({
                             key={i}
                             value={String(i)}
                             size="sm"
-                            className="h-8 w-10 px-0 text-xs data-[state=on]:bg-emerald-500/15 data-[state=on]:text-emerald-700 dark:data-[state=on]:text-emerald-400 data-[state=on]:border-emerald-500/40 font-medium active:scale-95"
+                            className="min-h-[44px] min-w-[44px] px-0 text-[12px] rounded-[12px] data-[state=on]:bg-primary/15 data-[state=on]:text-kinetic-ink data-[state=on]:border-primary/40 font-medium active:scale-[0.98]"
                           >
                             {label}
                           </ToggleGroupItem>
@@ -333,14 +333,14 @@ export function TodaysCommitment({
               variant="outline"
               onClick={onCancel}
               disabled={committing}
-              className="min-h-11 px-5 py-2.5 font-medium tracking-tight rounded-xl text-xs sm:text-sm border-border/80 transition-all duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35"
+              className="min-h-[44px] px-5 py-2.5 font-medium tracking-tight rounded-[12px] text-[12px] sm:text-[15px] transition-colors duration-150 active:scale-[0.98]"
             >
               Cancel
             </Button>
           )}
           <Button
             type="submit"
-            className="flex-1 min-h-11 px-5 py-2.5 font-medium tracking-tight rounded-xl text-xs sm:text-sm bg-cobalt hover:bg-cobalt-hover text-white shadow-xs transition-all duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35"
+            className="flex-1 min-h-[44px] px-5 py-2.5 font-medium tracking-tight rounded-[12px] text-[12px] sm:text-[15px] bg-primary hover:bg-primary-hover text-primary-foreground transition-colors duration-150 active:scale-[0.98]"
             disabled={committing || !commitment.trim() || cadenceInvalid || roleUnavailable}
           >
             {committing ? "Saving…" : role === "focus" ? "Set Primary Focus" : "Add Routine"}

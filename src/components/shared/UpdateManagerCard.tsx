@@ -100,15 +100,15 @@ export function UpdateManagerCard() {
       <div className="apple-grouped-card divide-y divide-border/40">
         <div className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="apple-icon-badge bg-gradient-to-b from-[#5856D6] to-[#4338CA]">
-              <RefreshCw className="size-4 text-white" aria-hidden="true" />
+            <div className="apple-icon-badge bg-primary/15 border border-primary/30 text-kinetic-ink">
+              <RefreshCw className="size-4" aria-hidden="true" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-[14px] font-semibold text-foreground tracking-tight block">
+                <span className="text-[15px] font-semibold text-foreground tracking-tight block">
                   Kinetic System Releases
                 </span>
-                <Badge variant="outline" className="text-[10px] px-2 py-0.5 font-mono">
+                <Badge variant="outline" className="text-[12px] px-2 py-0.5 font-mono">
                   v{BASE_WEB_VERSION}
                 </Badge>
               </div>
@@ -118,14 +118,14 @@ export function UpdateManagerCard() {
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 text-xs text-muted-foreground font-mono self-start sm:self-auto">
+          <div className="flex items-center gap-1.5 text-[12px] text-muted-foreground font-mono self-start sm:self-auto">
             {isNative ? (
-              <span className="flex items-center gap-1.5 text-[12px] text-emerald-600 dark:text-emerald-400 font-medium px-2.5 py-0.5 rounded-full bg-emerald-500/10">
+              <span className="flex items-center gap-1.5 text-[12px] text-kinetic-ink font-medium px-2.5 py-0.5 rounded-[12px] bg-primary/10">
                 <Smartphone className="size-3.5" aria-hidden="true" />
                 <span>Android Native</span>
               </span>
             ) : (
-              <span className="flex items-center gap-1.5 text-[12px] text-primary font-medium px-2.5 py-0.5 rounded-full bg-primary/10">
+              <span className="flex items-center gap-1.5 text-[12px] text-kinetic-ink font-medium px-2.5 py-0.5 rounded-[12px] bg-primary/10">
                 <Globe className="size-3.5" aria-hidden="true" />
                 <span>Web Canvas</span>
               </span>
@@ -135,10 +135,10 @@ export function UpdateManagerCard() {
 
         <div className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-0.5">
-            <p className="text-[13px] text-foreground font-medium">
+            <p className="text-[15px] text-foreground font-medium">
               {statusMessage ?? "Check for web updates or native APK updates."}
             </p>
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-[12px] text-muted-foreground">
               Updates are checked over HTTPS and staged cleanly without interrupting active sessions.
             </p>
           </div>
@@ -152,7 +152,7 @@ export function UpdateManagerCard() {
                 size="sm"
                 disabled={checking}
                 onClick={() => void handleCheck()}
-                className="h-9 px-4 rounded-xl text-[12px] font-medium gap-2 border-border/80 active:scale-[0.98]"
+                className="min-h-[44px] px-4 rounded-[12px] text-[12px] font-medium gap-2 active:scale-[0.98]"
               >
                 <RefreshCw className={`size-3.5 ${checking ? "animate-spin" : ""}`} aria-hidden="true" />
                 <span>{checking ? "Checking…" : "Check for updates"}</span>
@@ -166,7 +166,7 @@ export function UpdateManagerCard() {
                 size="sm"
                 disabled={stagingOta}
                 onClick={() => void handleStageOta()}
-                className="h-9 px-4 rounded-xl text-[12px] font-medium gap-2 bg-cobalt hover:bg-cobalt-hover text-cobalt-ink active:scale-[0.98]"
+                className="min-h-[44px] px-4 rounded-[12px] text-[12px] font-medium gap-2 bg-primary hover:bg-primary-hover text-primary-foreground active:scale-[0.98]"
               >
                 <Download className={`size-3.5 ${stagingOta ? "animate-bounce" : ""}`} aria-hidden="true" />
                 <span>{stagingOta ? "Downloading update…" : `Download v${otaAvailable.version}`}</span>
@@ -179,7 +179,7 @@ export function UpdateManagerCard() {
                 type="button"
                 size="sm"
                 onClick={handleReloadNow}
-                className="h-9 px-4 rounded-xl text-[12px] font-medium gap-2 bg-[#34C759] hover:bg-[#28A745] text-white active:scale-[0.98]"
+                className="min-h-[44px] px-4 rounded-[12px] text-[12px] font-medium gap-2 bg-primary hover:bg-primary-hover text-primary-foreground active:scale-[0.98]"
               >
                 <CheckCircle2 className="size-3.5" aria-hidden="true" />
                 <span>Apply & Reload Now</span>
@@ -192,7 +192,7 @@ export function UpdateManagerCard() {
                 type="button"
                 size="sm"
                 onClick={() => void handleInstallApk()}
-                className="h-9 px-4 rounded-xl text-[12px] font-medium gap-2 bg-[#34C759] hover:bg-[#28A745] text-white active:scale-[0.98]"
+                className="min-h-[44px] px-4 rounded-[12px] text-[12px] font-medium gap-2 bg-primary hover:bg-primary-hover text-primary-foreground active:scale-[0.98]"
               >
                 <Download className="size-3.5" aria-hidden="true" />
                 <span>Install APK v{nativeAvailable.version}</span>

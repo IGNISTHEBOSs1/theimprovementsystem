@@ -27,7 +27,7 @@ export function LegalPageLayout({
   const navigate = useNavigate();
 
   return (
-    <div className="min-h-[100dvh] w-full bg-background text-foreground flex flex-col pt-[calc(env(safe-area-inset-top,0px)+12px)] pb-[calc(env(safe-area-inset-bottom,0px)+32px)] px-4 sm:px-6 lg:px-8">
+    <div className="min-h-[100dvh] w-full bg-background text-foreground flex flex-col pt-[calc(env(safe-area-inset-top,0px)+12px)] pb-[calc(env(safe-area-inset-bottom,0px)+32px)] px-5 sm:px-6 lg:px-8">
       <div className="w-full max-w-3xl mx-auto flex-1 flex flex-col space-y-6">
         <header className="flex items-center justify-between gap-3 border-b border-border/60 pb-4">
           <button
@@ -39,7 +39,7 @@ export function LegalPageLayout({
                 navigate("/");
               }
             }}
-            className="inline-flex items-center gap-1.5 -ml-2 min-h-[44px] px-2.5 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors rounded-xl focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35 cursor-pointer"
+            className="inline-flex items-center gap-1.5 -ml-2 min-h-[44px] px-2.5 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             <span>Back</span>
@@ -47,7 +47,7 @@ export function LegalPageLayout({
 
           <Link
             to="/"
-            className="inline-flex items-center gap-2 text-xs font-semibold text-foreground hover:opacity-80 rounded-lg px-2 py-1 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35"
+            className="inline-flex items-center gap-2 text-xs font-semibold text-foreground hover:opacity-80 rounded-lg px-2 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <SystemLogo size={20} />
             <span>Kinetic</span>

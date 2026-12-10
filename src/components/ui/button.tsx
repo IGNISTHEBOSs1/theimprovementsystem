@@ -7,34 +7,34 @@ import { triggerHaptic } from "@/lib/haptics";
 import { soundEngine } from "@/hooks/useSoundEffects";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap text-sm font-medium tracking-tight select-none transition-all duration-150 ease-out outline-none focus:outline-none focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40 disabled:cursor-not-allowed [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap text-[15px] font-medium tracking-tight select-none transition-colors duration-150 ease-out outline-none focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.98] disabled:pointer-events-none disabled:bg-muted disabled:text-muted-foreground disabled:border-border disabled:opacity-100 disabled:shadow-none disabled:cursor-not-allowed [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
         default:
-          "bg-cobalt hover:bg-cobalt-hover text-cobalt-ink shadow-xs shadow-cobalt/25",
+          "bg-primary hover:bg-primary-hover text-primary-foreground",
         neon:
-          "bg-cobalt hover:bg-cobalt-hover text-cobalt-ink shadow-xs shadow-cobalt/30 border border-cobalt/50",
+          "bg-primary hover:bg-primary-hover text-primary-foreground border border-primary/50",
         "ghost-primary":
-          "border border-cobalt/35 text-cobalt dark:text-sky-400 bg-transparent hover:bg-cobalt/10 hover:border-cobalt/50",
+          "border border-border text-kinetic-ink bg-transparent hover:bg-muted",
         glass:
-          "bg-card/90 border border-border/80 text-foreground backdrop-blur-md hover:bg-muted/80 shadow-xs",
+          "bg-card border border-border text-foreground hover:bg-muted",
         destructive:
-          "bg-destructive text-destructive-foreground hover:bg-destructive/90 shadow-xs border border-destructive/20",
+          "bg-card border border-border text-foreground hover:bg-muted",
         outline:
-          "border border-border/80 bg-card/60 text-foreground hover:bg-cobalt/10 hover:text-cobalt dark:hover:text-sky-400 hover:border-cobalt/40 shadow-xs",
+          "border border-border bg-card text-foreground hover:bg-muted hover:border-foreground/30",
         secondary:
-          "bg-secondary/90 text-secondary-foreground hover:bg-secondary shadow-xs",
-        ghost: "hover:bg-accent/10 hover:text-accent-foreground",
-        link: "text-cobalt dark:text-sky-400 underline-offset-4 hover:underline",
+          "bg-secondary text-secondary-foreground hover:bg-muted",
+        ghost: "hover:bg-muted hover:text-foreground",
+        link: "text-kinetic-ink underline-offset-4 hover:underline",
       },
       size: {
-        default: "px-5 py-2.5 rounded-xl text-sm font-medium tracking-tight",
-        pill: "px-5 py-2.5 rounded-full text-sm font-medium tracking-tight",
-        sm: "px-3.5 py-1.5 rounded-xl text-xs font-medium tracking-tight",
-        lg: "px-6 py-3 rounded-xl text-base font-medium tracking-tight",
-        icon: "h-10 w-10 rounded-xl p-0",
-        "icon-pill": "h-10 w-10 rounded-full p-0",
+        default: "min-h-[44px] px-5 py-2.5 rounded-[12px] text-[15px] font-medium tracking-tight",
+        pill: "min-h-[44px] px-5 py-2.5 rounded-[12px] text-[15px] font-medium tracking-tight",
+        sm: "min-h-[44px] px-3.5 py-2 rounded-[12px] text-[12px] font-medium tracking-tight",
+        lg: "min-h-[44px] px-6 py-3 rounded-[12px] text-[15px] font-medium tracking-tight",
+        icon: "min-h-[44px] min-w-[44px] h-11 w-11 rounded-[12px] p-0",
+        "icon-pill": "min-h-[44px] min-w-[44px] h-11 w-11 rounded-[12px] p-0",
       },
     },
     defaultVariants: {

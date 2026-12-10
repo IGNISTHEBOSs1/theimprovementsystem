@@ -5,6 +5,8 @@ import { detectDeviceTimezone } from '@/lib/serverTime';
 import { setupAuthDeepLinkListener } from '@/services/authDeepLinkService';
 import { isCapacitorNative } from '@/services/otaUpdateService';
 import { purgeAllAppStorage } from '@/lib/onboardingPreferences';
+import { clearUserVaultCache } from '@/lib/localVault';
+import { addDaysToDateKey, toLocalDateKey, type PausePeriod } from '@/lib/paceEngine';
 import { clearWidgetSnapshot } from '@/services/widgetBridge';
 import { syncServerEntitlements } from '@/services/monetizationService';
 import {
@@ -21,9 +23,10 @@ export interface Profile {
   username: string;
   // The account's single primary goal. Nullable — free text, not a referenced entity.
   primary_goal: string | null;
-  // Optional ISO date string (e.g. '2026-10-15') representing the target date
-  // for achieving the primary goal. Nullable — optional target date.
+  // Date anchors (YYYY-MM-DD in user's stored timezone) and pause intervals stored server-side.
+  primary_goal_start_date?: string | null;
   primary_goal_target_date: string | null;
+  goal_pauses?: PausePeriod[] | null;
   // IANA timezone (e.g. 'Asia/Kolkata'), detected from the device once on
   // first authenticated use and stored server-side.
   timezone: string | null;
@@ -42,7 +45,7 @@ interface AuthContextValue {
   signUp: (email: string, password: string, username: string) => Promise<{ error: Error | null }>;
   signOut: () => Promise<void>;
   resetPassword: (email: string) => Promise<{ error: Error | null }>;
-  updateProfile: (updates: Partial<Pick<Profile, 'username' | 'primary_goal' | 'primary_goal_target_date' | 'timezone'>>) => Promise<{ error: Error | null; profile: Profile | null }>;
+  updateProfile: (updates: Partial<Pick<Profile, 'username' | 'primary_goal' | 'primary_goal_start_date' | 'primary_goal_target_date' | 'goal_pauses' | 'timezone'>>) => Promise<{ error: Error | null; profile: Profile | null }>;
   completeFirstLaunch: () => Promise<{ error: Error | null }>;
   resetGameProgress: () => Promise<void>;
   deleteAccount: () => Promise<void>;
@@ -90,7 +93,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     user_id: 'dev-mock-user',
     username: 'Alex',
     primary_goal: 'Build consistent daily discipline & master systems',
-    primary_goal_target_date: new Date(Date.now() + 75 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
+    primary_goal_start_date: '2026-01-01',
+    primary_goal_target_date: '2026-04-01',
+    goal_pauses: [],
     timezone: 'UTC',
     has_completed_first_launch: true,
     created_at: '2026-01-01T00:00:00Z',
@@ -358,16 +363,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return { error };
     });
 
-  const updateProfile = async (updates: Partial<Pick<Profile, 'username' | 'primary_goal' | 'primary_goal_target_date' | 'timezone'>>) => {
+  const updateProfile = async (updates: Partial<Pick<Profile, 'username' | 'primary_goal' | 'primary_goal_start_date' | 'primary_goal_target_date' | 'goal_pauses' | 'timezone'>>) => {
     if (!user) return { error: new Error('Not authenticated'), profile: null };
+    const nextUpdates = { ...updates };
+    if (nextUpdates.primary_goal && !nextUpdates.primary_goal_start_date) {
+      const tz = nextUpdates.timezone ?? profile?.timezone ?? 'UTC';
+      const existingStart =
+        profile?.primary_goal &&
+        profile.primary_goal.trim().toLowerCase() === nextUpdates.primary_goal.trim().toLowerCase()
+          ? profile.primary_goal_start_date
+          : null;
+      const startKey = existingStart || toLocalDateKey(new Date(), tz);
+      nextUpdates.primary_goal_start_date = startKey;
+      if (!nextUpdates.primary_goal_target_date && (!profile?.primary_goal_target_date || !existingStart)) {
+        nextUpdates.primary_goal_target_date = addDaysToDateKey(startKey, 90);
+      }
+    }
     const { data, error } = await supabase
       .from('profiles')
-      .update(updates)
+      .update(nextUpdates as unknown as never)
       .eq('user_id', user.id)
       .select()
       .single();
-    if (!error && data) setProfile(data as Profile);
-    return { error, profile: !error && data ? (data as Profile) : null };
+    if (!error && data) setProfile(data as unknown as Profile);
+    return { error, profile: !error && data ? (data as unknown as Profile) : null };
   };
 
   // Marks the first-launch experience's primary action as completed.
@@ -382,7 +401,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .eq('user_id', user.id)
       .select()
       .single();
-    if (!error && data) setProfile(data as Profile);
+    if (!error && data) setProfile(data as unknown as Profile);
     return { error };
   };
 
@@ -402,6 +421,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       args: Record<string, unknown>,
     ) => Promise<{ error: Error | null }>)('apply_quest_mutation', { p_op: 'reset' });
     if (error) throw error;
+    await clearUserVaultCache(user.id);
   };
 
   // Founder Decision (Profile controls chunk): previously signed the user
@@ -444,8 +464,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (profileDeleteError) throw profileDeleteError;
     }
 
-    // Clear all Kinetic, legacy, and Supabase keys from localStorage and sessionStorage
+    // Clear all Kinetic, legacy, and Supabase keys from localStorage, sessionStorage, and Capacitor vault
     purgeAllAppStorage();
+    await clearUserVaultCache(user.id);
     void clearWidgetSnapshot();
 
     await supabase.auth.signOut({ scope: 'local' }).catch(() => {});

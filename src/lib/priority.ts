@@ -19,8 +19,8 @@ import type { QuestPriority } from "@/types/quest";
 // semantic token at reduced opacity, per the Design System's rule.
 export const PRIORITY_BADGE_CLASSES: Record<QuestPriority, string> = {
   Essential: "border-foreground/20 bg-foreground/10 text-foreground font-semibold",
-  Important: "bg-neutral-100 text-neutral-800 border-neutral-200 dark:bg-neutral-800 dark:text-neutral-200 dark:border-neutral-700 font-medium",
-  Optional: "bg-neutral-50 text-neutral-600 border-neutral-200/60 dark:bg-neutral-900 dark:text-neutral-400 dark:border-neutral-800 font-medium",
+  Important: "bg-muted text-foreground border-border font-medium",
+  Optional: "bg-card text-muted-foreground border-border font-medium",
 };
 
 // Founder Decision (multi-active Quest chunk): with multiple concurrently

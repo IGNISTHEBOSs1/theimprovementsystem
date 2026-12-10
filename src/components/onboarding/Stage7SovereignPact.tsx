@@ -59,16 +59,16 @@ export function Stage7SovereignPact({ state, onCommit, onBack }: Stage7Props) {
       </div>
 
       {/* Personal Agreement Document Card */}
-      <div className="rounded-[28px] bg-card overflow-hidden shadow-tactile-lg">
+      <div className="rounded-[20px] bg-card border border-border overflow-hidden">
         {/* Document Masthead */}
-        <div className="px-5 py-3.5 bg-muted/30 border-b border-border/50 flex items-center justify-between gap-2">
+        <div className="px-5 py-3.5 bg-muted/30 border-b border-border flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             <FileText className="size-4 text-kinetic-ink shrink-0" aria-hidden="true" />
-            <span className="font-serif text-sm font-semibold text-foreground truncate">
+            <span className="text-[15px] font-semibold text-foreground truncate">
               Personal Focus Agreement
             </span>
           </div>
-          <span className="text-[11px] font-mono text-muted-foreground tabular-nums shrink-0">
+          <span className="text-[12px] font-mono text-muted-foreground tabular-nums shrink-0">
             {formattedDate}
           </span>
         </div>
@@ -169,20 +169,20 @@ export function Stage7SovereignPact({ state, onCommit, onBack }: Stage7Props) {
                 }
               }}
               placeholder="Type your full name…"
-              className="w-full h-12 rounded-2xl border border-transparent bg-muted/50 px-4 text-sm text-foreground placeholder:text-muted-foreground focus:bg-background focus:border-border/60 focus:outline-none focus:ring-2 focus:ring-cobalt/35 transition-[background-color,border-color,box-shadow]"
+              className="w-full min-h-[44px] h-12 rounded-[12px] border border-input bg-muted/50 px-4 text-[15px] text-foreground placeholder:text-muted-foreground focus:bg-background focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring transition-colors"
             />
 
             {signatureName.trim().length === 1 && (
-              <p id="signature-hint" className="text-[11px] text-muted-foreground">
+              <p id="signature-hint" className="text-[12px] text-muted-foreground">
                 Enter at least 2 characters to sign.
               </p>
             )}
 
             {/* Formal Signature Line Preview */}
             <div className="pt-2 space-y-1.5">
-              <div className="border-b border-foreground/30 pb-1 min-h-[34px] flex items-end justify-between gap-2">
+              <div className="border-b border-border pb-1 min-h-[34px] flex items-end justify-between gap-2">
                 <div className="flex items-baseline gap-2 min-w-0">
-                  <span className="font-serif italic text-sm text-muted-foreground/70 select-none shrink-0">
+                  <span className="italic text-[15px] text-muted-foreground select-none shrink-0">
                     X
                   </span>
                   {trimmedName ? (
@@ -190,21 +190,21 @@ export function Stage7SovereignPact({ state, onCommit, onBack }: Stage7Props) {
                       key={trimmedName.length === 1 ? "sig-start" : "sig-live"}
                       initial={prefersReduced ? false : { opacity: 0.5, y: 2 }}
                       animate={{ opacity: 1, y: 0 }}
-                      className="font-serif italic text-xl tracking-wide text-foreground truncate"
+                      className="font-medium italic text-[20px] tracking-tight text-foreground truncate"
                     >
                       {trimmedName}
                     </motion.span>
                   ) : (
-                    <span className="text-xs italic text-muted-foreground/55">
+                    <span className="text-[12px] italic text-muted-foreground">
                       Signature appears here
                     </span>
                   )}
                 </div>
-                <span className="text-[10px] font-mono text-muted-foreground tabular-nums shrink-0">
+                <span className="text-[12px] font-mono text-muted-foreground tabular-nums shrink-0">
                   {formattedDate}
                 </span>
               </div>
-              <div className="flex items-center justify-between text-[10px] text-muted-foreground">
+              <div className="flex items-center justify-between text-[12px] text-muted-foreground">
                 <span>Participant Signature</span>
                 <span>90-Day Horizon</span>
               </div>
@@ -213,8 +213,8 @@ export function Stage7SovereignPact({ state, onCommit, onBack }: Stage7Props) {
         </div>
 
         {/* Non-Legal / Plain-Truth Disclosure */}
-        <div className="px-5 py-3 bg-muted/25 border-t border-border/45 text-center">
-          <p className="text-[11px] text-muted-foreground leading-snug text-pretty">
+        <div className="px-5 py-3 bg-muted/25 border-t border-border text-center">
+          <p className="text-[12px] text-muted-foreground leading-snug text-pretty">
             Personal focus plan only, not a binding contract. Includes a zero-card 14-day Pro preview
             (90-day horizon, Mentor rebalance &amp; Pause Mode); Free tier keeps 1 Focus + 5 Routines
             on a 30-day cycle (3 flex days).
@@ -234,7 +234,7 @@ export function Stage7SovereignPact({ state, onCommit, onBack }: Stage7Props) {
             soundEngine.playNavigation();
             onBack();
           }}
-          className="min-h-[48px] px-5 rounded-2xl bg-muted/60 hover:bg-muted/85 text-foreground shadow-none"
+          className="min-h-[48px] px-5 rounded-[12px]"
         >
           Back
         </Button>
@@ -244,7 +244,7 @@ export function Stage7SovereignPact({ state, onCommit, onBack }: Stage7Props) {
           loading={isSubmitting}
           disabled={!isSigned || isSubmitting}
           onClick={() => void handleConfirm()}
-          className="flex-1 min-h-[48px] rounded-2xl text-sm font-semibold"
+          className="flex-1 min-h-[48px] rounded-[12px] text-[15px] font-semibold"
         >
           {isSubmitting ? "Saving Setup…" : "Sign & Continue"}
         </Button>

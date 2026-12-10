@@ -37,15 +37,15 @@ export function PrimaryActionPanel({ quest, completing, onComplete, onChooseQues
 
   if (!quest) {
     return (
-      <section className="rounded-[24px] border border-dashed border-border/80 p-5 sm:p-7" aria-labelledby="focus-heading">
-        <p className="text-xs font-semibold text-primary">Today&apos;s focus</p>
-        <h2 id="focus-heading" className="mt-2 text-2xl font-semibold tracking-tight text-foreground">
+      <section className="rounded-[20px] border border-dashed border-border p-5 sm:p-7" aria-labelledby="focus-heading">
+        <p className="text-[12px] font-semibold text-kinetic-ink">Today&apos;s focus</p>
+        <h2 id="focus-heading" className="mt-2 text-[20px] font-semibold tracking-tight text-foreground">
           Begin with one meaningful action.
         </h2>
-        <p className="mt-2 max-w-xl text-body-md text-muted-foreground">
+        <p className="mt-2 max-w-xl text-[15px] text-muted-foreground">
           Your next commitment starts here.
         </p>
-        <Button className="mt-6 min-h-11 px-5 py-2.5 rounded-xl bg-cobalt hover:bg-cobalt-hover text-white font-medium tracking-tight shadow-xs transition-all duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35" onClick={onChooseQuest}>
+        <Button className="mt-6 min-h-[44px] px-5 py-2.5 rounded-[12px] bg-primary hover:bg-primary-hover text-primary-foreground font-medium tracking-tight transition-colors duration-150 active:scale-[0.98]" onClick={onChooseQuest}>
           Set Today&apos;s Focus <ChevronRight className="size-4 ml-1.5" aria-hidden="true" />
         </Button>
       </section>
@@ -85,17 +85,17 @@ export function PrimaryActionPanel({ quest, completing, onComplete, onChooseQues
         layout: TIS_SPRINGS.settle,
       }}
       className={cn(
-        "relative overflow-hidden rounded-[24px] glass-hero p-5 sm:p-7 transition-colors duration-250",
-        isComplete && "bg-emerald-500/[0.08] border-emerald-500/40"
+        "relative overflow-hidden rounded-[20px] glass-hero p-5 sm:p-7 transition-colors duration-150",
+        isComplete && "bg-primary/10 border-primary/40"
       )}
       aria-labelledby="focus-heading"
     >
 
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-xs font-semibold text-primary">
-          <CircleDot className="size-3.5 text-primary shrink-0" aria-hidden="true" />
+        <div className="flex items-center gap-2 text-[12px] font-semibold text-kinetic-ink">
+          <CircleDot className="size-3.5 text-kinetic-ink shrink-0" aria-hidden="true" />
           <span>Today&apos;s Focus {quest.timeFrame ? `/ ${quest.timeFrame}` : ""}</span>
-          <span className="inline-flex items-center gap-1 text-[11px] font-mono font-medium text-muted-foreground">
+          <span className="inline-flex items-center gap-1 text-[12px] font-mono font-medium text-muted-foreground">
             <Lock className="size-3" aria-hidden="true" />
             <span>Locked</span>
           </span>
@@ -110,7 +110,7 @@ export function PrimaryActionPanel({ quest, completing, onComplete, onChooseQues
             disabled={completing}
             aria-label={`Edit focus "${quest.title}"`}
             title="Edit task"
-            className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] -my-2 -mr-2 rounded-xl text-muted-foreground hover:text-foreground transition-colors active:scale-[0.97] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35"
+            className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] -my-2 -mr-2 rounded-[12px] text-muted-foreground hover:text-foreground transition-colors active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <Pencil className="size-4" aria-hidden="true" />
           </button>
@@ -461,9 +461,9 @@ function SwipeToComplete({
       onPointerCancel={handlePointerCancel}
       onLostPointerCapture={handlePointerCancel}
       className={cn(
-        "relative flex h-12 w-full sm:w-64 sm:shrink-0 items-center overflow-hidden rounded-full px-1 text-left touch-none select-none border glass-slider-track focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35",
+        "relative flex h-12 w-full sm:w-64 sm:shrink-0 items-center overflow-hidden rounded-full px-1 text-left touch-none select-none border glass-slider-track focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
         thresholdMet && !isDone && "glass-slider-track-ready",
-        isDone && "border-emerald-500/60 bg-emerald-500/15 shadow-[inset_0_1px_2px_rgba(0,0,0,0.08)]"
+        isDone && "border-primary/60 bg-primary/15"
       )}
       aria-label={
         isDone
@@ -502,7 +502,7 @@ function SwipeToComplete({
       {/* Threshold prompt ("Release to lock in") — smooth crossfade when crossing 65% */}
       <div
         className={cn(
-          "pointer-events-none absolute inset-0 flex items-center justify-center pl-4 pr-12 select-none text-sm font-semibold text-emerald-600 dark:text-emerald-400 transition-all duration-200 ease-out",
+          "pointer-events-none absolute inset-0 flex items-center justify-center pl-4 pr-12 select-none text-[15px] font-semibold text-kinetic-ink transition-all duration-150 ease-out",
           thresholdMet && !isDone ? "opacity-100 translate-y-0" : "opacity-0 translate-y-1"
         )}
         aria-hidden={!thresholdMet || isDone}
@@ -513,7 +513,7 @@ function SwipeToComplete({
       {/* Final docked confirmation — smoothly reveals the exact moment puck reaches 100% */}
       <div
         className={cn(
-          "pointer-events-none absolute inset-0 flex items-center justify-center pl-4 pr-12 select-none text-sm font-semibold text-emerald-700 dark:text-emerald-400 transition-all duration-200 ease-out",
+          "pointer-events-none absolute inset-0 flex items-center justify-center pl-4 pr-12 select-none text-[15px] font-semibold text-kinetic-ink transition-all duration-150 ease-out",
           isDone ? "opacity-100 scale-100" : "opacity-0 scale-95"
         )}
         aria-hidden={!isDone}
@@ -540,14 +540,14 @@ function SwipeToComplete({
             isDone
               ? "opacity-0 scale-75 rotate-12"
               : thresholdMet
-              ? "opacity-100 scale-105 text-emerald-600 dark:text-emerald-400 stroke-[2.5]"
+              ? "opacity-100 scale-105 text-kinetic-ink stroke-[2.5]"
               : "opacity-100 scale-100 text-foreground"
           )}
           aria-hidden="true"
         />
         <Check
           className={cn(
-            "absolute size-4 stroke-[3] text-white transition-all duration-200 ease-out",
+            "absolute size-4 stroke-[3] text-primary-foreground transition-all duration-150 ease-out",
             isDone ? "opacity-100 scale-100" : "opacity-0 scale-50"
           )}
           aria-hidden="true"

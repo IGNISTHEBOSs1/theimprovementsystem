@@ -1,5 +1,5 @@
 // src/components/onboarding/OnboardingFlow.tsx
-import React, { useState, useEffect, useLayoutEffect } from "react";
+import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft } from "lucide-react";
@@ -18,7 +18,7 @@ import { classifyGoalDomain, getTailoredRoutines } from "@/lib/goalDomain";
 import { pageTransitionVariants } from "@/lib/motion-tokens";
 import { triggerHaptic } from "@/lib/haptics";
 import { soundEngine } from "@/hooks/useSoundEffects";
-import { applyTheme, useThemeContext } from "@/providers/ThemeProvider";
+import { useThemeContext } from "@/providers/ThemeProvider";
 import { useAndroidBackNavigation } from "@/hooks/useAndroidBackNavigation";
 import { parseFailureReasons, serializeFailureReasons } from "@/lib/onboardingPreferences";
 
@@ -29,7 +29,7 @@ interface OnboardingFlowProps {
 export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
   const navigate = useNavigate();
   useAndroidBackNavigation();
-  const { theme, resolvedMode } = useThemeContext();
+  const { resolvedMode } = useThemeContext();
   const queryStep = typeof window !== "undefined"
     ? parseInt(new URLSearchParams(window.location.search).get("step") || "1", 10)
     : 1;
@@ -38,23 +38,17 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
   const [interstitial, setInterstitial] = useState<"obstacle" | "goal" | null>(null);
   const [direction, setDirection] = useState(1);
 
-  // Force light mode exclusively throughout onboarding, restoring user's theme on exit
-  useLayoutEffect(() => {
-    applyTheme(theme, "light");
-    return () => {
-      applyTheme(theme, resolvedMode);
-    };
-  }, [theme, resolvedMode]);
-
-  // Keep native status bar in light mode during onboarding
+  // Keep native status bar matched to the active theme mode during onboarding
   useEffect(() => {
     if (!isCapacitorNative()) return;
     try {
-      StatusBar.setStyle({ style: Style.Light }).catch(() => {});
+      StatusBar.setStyle({
+        style: resolvedMode === "dark" ? Style.Dark : Style.Light,
+      }).catch(() => {});
     } catch {
       // Graceful fallback
     }
-  }, []);
+  }, [resolvedMode]);
 
   const [state, setState] = useState<OnboardingState>(() => {
     try {
@@ -210,7 +204,7 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
             type="button"
             data-onboarding-back="true"
             onClick={handleBack}
-            className="inline-flex items-center justify-center -ml-2 min-h-[44px] min-w-[44px] p-2 text-muted-foreground hover:text-foreground transition-[color,transform] duration-150 active:scale-[0.97] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35 rounded-xl"
+            className="inline-flex items-center justify-center -ml-2 min-h-[44px] min-w-[44px] p-2 text-muted-foreground hover:text-foreground transition-[color,transform] duration-150 active:scale-[0.97] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-xl"
             aria-label="Previous step"
             title="Previous step"
           >

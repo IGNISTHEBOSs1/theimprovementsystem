@@ -11,7 +11,13 @@ import { useAuth } from "@/hooks/useAuth";
 import { useDashboardDataContext } from "@/providers/DashboardDataProvider";
 import { deriveGuidance } from "@/lib/guidance";
 import { deriveInsights } from "@/lib/insights";
-import { deriveFollowThroughStats, deriveGoalPace, resolveGoalHorizonDays } from "@/lib/trajectory";
+import {
+  deriveFollowThroughStats,
+  deriveGoalPace,
+  resolveGoalHorizonDays,
+  toLocalDateKey,
+} from "@/lib/trajectory";
+import { deriveGoalCompletionEvents } from "@/lib/completionsSync";
 import { getEffectiveEntitlements, getSubscriptionState } from "@/services/monetizationService";
 import { computeRebalanceProposal } from "@/lib/rebalance";
 import { TIS_SPRINGS } from "@/lib/motion-tokens";
@@ -86,6 +92,9 @@ export default function Mentor() {
     reload,
     updateSeriesRecurrence,
     pauseSeries,
+    todayStr,
+    serverNowMs,
+    completions,
   } = useDashboardDataContext();
 
   const [rebalanceOpen, setRebalanceOpen] = useState(false);
@@ -95,24 +104,24 @@ export default function Mentor() {
 
   if (loading) {
     return (
-      <div className="w-full max-w-full min-w-0 px-3.5 sm:px-6 lg:px-8 pt-2 pb-6 sm:py-6 space-y-4">
-        <div className="h-20 animate-pulse rounded-2xl bg-muted" aria-label="Loading your mentor" />
-        <div className="h-44 animate-pulse rounded-2xl bg-muted" />
+      <div className="w-full max-w-full min-w-0 px-5 sm:px-6 lg:px-8 pt-2 pb-6 sm:py-6 space-y-4">
+        <div className="h-20 animate-pulse rounded-[20px] bg-muted" aria-label="Loading your mentor" />
+        <div className="h-44 animate-pulse rounded-[20px] bg-muted" />
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="w-full max-w-full min-w-0 px-3.5 sm:px-6 lg:px-8 pt-2 pb-6 sm:py-6">
-        <section className="milled-slab rounded-[24px] border border-border/70 bg-card p-6 shadow-xs" aria-label="Mentor unavailable">
+      <div className="w-full max-w-full min-w-0 px-5 sm:px-6 lg:px-8 pt-2 pb-6 sm:py-6">
+        <section className="milled-slab rounded-[20px] border border-border bg-card p-6" aria-label="Mentor unavailable">
           <p className="text-xs font-medium text-muted-foreground">Mentor</p>
           <h2 className="mt-2 text-lg font-semibold text-foreground">We couldn&apos;t load your history.</h2>
           <p className="mt-2 text-sm text-muted-foreground">This is usually temporary. You can try again now.</p>
           <Button
             size="lg"
             onClick={() => void reload()}
-            className="mt-4 min-h-[44px] px-5 rounded-full bg-cobalt hover:bg-cobalt-hover text-white font-medium tracking-tight shadow-xs transition-all duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35"
+            className="mt-4 min-h-[44px] px-5 rounded-[12px] bg-primary hover:bg-primary-hover text-primary-foreground font-medium tracking-tight transition-colors duration-150 active:scale-[0.98]"
           >
             Try again
           </Button>
@@ -123,31 +132,44 @@ export default function Mentor() {
 
   const safeQuests = Array.isArray(state?.quests) ? state.quests.filter(Boolean) : [];
   const systemPrefs = loadSystemPreferences();
+  const tz = profile?.timezone || "UTC";
   const entitlements = getEffectiveEntitlements(getSubscriptionState());
   const activeHorizonDays = resolveGoalHorizonDays({
     preferredHorizonDays: systemPrefs?.horizonDays,
     entitlementHorizonDays: entitlements.horizonDays,
     hasProAccess: entitlements.hasProAccess,
   });
+  const goalStartDate =
+    profile?.primary_goal_start_date ||
+    systemPrefs?.goalStartDate ||
+    (profile?.created_at ? toLocalDateKey(profile.created_at, tz) : todayStr) ||
+    null;
+  const completionEvents = deriveGoalCompletionEvents(safeQuests, completions, profile?.primary_goal);
 
-  const guidance = deriveGuidance(safeQuests, profile?.timezone || "UTC", {
+  const guidance = deriveGuidance(safeQuests, tz, {
     primaryGoal: profile?.primary_goal,
+    startDate: goalStartDate,
     targetDate: profile?.primary_goal_target_date,
     timeWindow: systemPrefs?.timeWindow,
     horizonDays: activeHorizonDays,
+    nowMs: serverNowMs ?? undefined,
   });
   const insights = deriveInsights(safeQuests);
   const followThrough = deriveFollowThroughStats(safeQuests);
   const pace = deriveGoalPace(
     safeQuests,
     profile?.primary_goal_target_date,
-    undefined,
+    serverNowMs ?? undefined,
     profile?.primary_goal,
     {
       horizonDays: activeHorizonDays,
-      timezone: profile?.timezone || "UTC",
+      timezone: tz,
+      startDate: goalStartDate,
+      pausePeriods: profile?.goal_pauses ?? undefined,
+      completionEvents,
     }
   );
+  const bufferTotalFallback = pace?.bufferDaysTotal ?? Math.max(1, Math.round(activeHorizonDays * 0.1));
 
   const recurring = insights.find((i) => i.id === "recurring-friction");
   const momentum = insights.find((i) => i.id === "momentum");
@@ -328,7 +350,7 @@ export default function Mentor() {
 
   if (!heroItem && secondaryItems.length === 0) {
     return (
-      <div className="w-full max-w-full min-w-0 px-3.5 sm:px-6 lg:px-8 pt-2 pb-6 sm:py-6">
+      <div className="w-full max-w-full min-w-0 px-5 sm:px-6 lg:px-8 pt-2 pb-6 sm:py-6">
         <PlaceholderExperience
           icon={MessageSquare}
           title="No clear pattern yet"
@@ -388,7 +410,7 @@ export default function Mentor() {
       variants={shouldReduceMotion ? undefined : containerVariants}
       initial={shouldReduceMotion ? false : "hidden"}
       animate="visible"
-      className="w-full max-w-full min-w-0 overflow-x-hidden px-3.5 sm:px-6 lg:px-8 pt-2 pb-8 sm:py-6 space-y-5"
+      className="w-full max-w-full min-w-0 overflow-x-hidden px-5 sm:px-6 lg:px-8 pt-2 pb-8 sm:py-6 space-y-5"
     >
       <PageHeader
         title="Mentor"
@@ -419,7 +441,7 @@ export default function Mentor() {
             Flex Days
           </span>
           <span className="text-lg sm:text-2xl font-bold font-mono tabular-nums text-kinetic-ink mt-1 block">
-            {pace ? `${pace.bufferDaysRemaining} of 9` : "9 of 9"}
+            {pace ? `${pace.bufferDaysRemaining} of ${pace.bufferDaysTotal}` : `${bufferTotalFallback} of ${bufferTotalFallback}`}
           </span>
           <span className="text-[11px] text-muted-foreground mt-0.5 block leading-tight truncate">
             ±10% margin
@@ -449,10 +471,10 @@ export default function Mentor() {
           <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
             <span
               className={cn(
-                "text-xs font-semibold px-2.5 py-0.5 rounded-full",
+                "text-[12px] font-semibold px-2.5 py-0.5 rounded-[12px]",
                 heroItem.accent === "emerald"
-                  ? "bg-emerald-500/10 text-kinetic-ink"
-                  : "bg-muted text-foreground/85"
+                  ? "bg-primary/10 text-kinetic-ink"
+                  : "bg-muted text-foreground"
               )}
             >
               {heroItem.categoryLabel}
@@ -503,9 +525,9 @@ export default function Mentor() {
                     {Math.round(heroItem.comparison.recentRate * 100)}%
                   </span>
                 </div>
-                <div className="h-1.5 w-full rounded-full bg-emerald-500/15 overflow-hidden">
+                <div className="h-1.5 w-full rounded-full bg-primary/15 overflow-hidden">
                   <div
-                    className="h-full rounded-full bg-kinetic"
+                    className="h-full rounded-full bg-primary"
                     style={{ width: `${Math.round(heroItem.comparison.recentRate * 100)}%` }}
                   />
                 </div>
@@ -529,7 +551,7 @@ export default function Mentor() {
                   <Button
                     size="sm"
                     onClick={() => setRebalanceOpen(true)}
-                    className="min-h-[44px] px-5 text-xs font-medium tracking-tight gap-1.5 rounded-full bg-cobalt hover:bg-cobalt-hover text-white shadow-xs transition-all duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35"
+                    className="min-h-[44px] px-5 text-[12px] font-medium tracking-tight gap-1.5 rounded-[12px] bg-primary hover:bg-primary-hover text-primary-foreground transition-colors duration-150 active:scale-[0.98]"
                   >
                     <RotateCcw className="size-3.5 shrink-0" aria-hidden="true" />
                     <span>
@@ -544,7 +566,7 @@ export default function Mentor() {
                     variant="outline"
                     disabled={pausingSeriesId === rebalanceProposal.seriesId}
                     onClick={() => void handlePauseRoutine(rebalanceProposal.seriesId)}
-                    className="min-h-[44px] px-4 text-xs font-medium tracking-tight gap-1.5 rounded-full border-border/80 transition-all duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35"
+                    className="min-h-[44px] px-4 text-[12px] font-medium tracking-tight gap-1.5 rounded-[12px] transition-colors duration-150 active:scale-[0.98]"
                   >
                     <Pause className="size-3.5 shrink-0" aria-hidden="true" />
                     <span>{pausingSeriesId === rebalanceProposal.seriesId ? "Pausing…" : "Pause Routine"}</span>
@@ -557,7 +579,7 @@ export default function Mentor() {
                     soundEngine.playTap();
                     heroItem.onAction?.();
                   }}
-                  className="min-h-[44px] px-5 text-xs font-medium tracking-tight gap-1.5 rounded-full bg-cobalt hover:bg-cobalt-hover text-white shadow-xs transition-all duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35"
+                  className="min-h-[44px] px-5 text-[12px] font-medium tracking-tight gap-1.5 rounded-[12px] bg-primary hover:bg-primary-hover text-primary-foreground transition-colors duration-150 active:scale-[0.98]"
                 >
                   <span>{heroItem.actionLabel}</span>
                   <ArrowRight className="size-3.5 shrink-0" aria-hidden="true" />
@@ -566,7 +588,7 @@ export default function Mentor() {
                 <Button
                   asChild
                   size="sm"
-                  className="min-h-[44px] px-5 text-xs font-medium tracking-tight gap-1.5 rounded-full bg-cobalt hover:bg-cobalt-hover text-white shadow-xs transition-all duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35"
+                  className="min-h-[44px] px-5 text-[12px] font-medium tracking-tight gap-1.5 rounded-[12px] bg-primary hover:bg-primary-hover text-primary-foreground transition-colors duration-150 active:scale-[0.98]"
                 >
                   <Link to={heroItem.actionDestination || "/quests"}>
                     <span>{heroItem.actionLabel}</span>
@@ -644,7 +666,7 @@ export default function Mentor() {
                         navigate(item.actionDestination);
                       }
                     }}
-                    className="w-full sm:w-auto min-h-[44px] px-4 text-xs shrink-0 gap-1.5 rounded-full border-border/80 font-medium transition-all duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35"
+                    className="w-full sm:w-auto min-h-[44px] px-4 text-xs shrink-0 gap-1.5 rounded-full border-border/80 font-medium transition-all duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <span>{item.actionLabel}</span>
                     <ArrowRight className="size-3 shrink-0" aria-hidden="true" />
@@ -660,7 +682,7 @@ export default function Mentor() {
               variant="ghost"
               size="sm"
               onClick={() => setShowAllPatterns((prev) => !prev)}
-              className="w-full min-h-[44px] rounded-full text-xs font-medium text-cobalt-ink hover:bg-muted/25 flex items-center justify-center gap-1.5 transition-colors active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35"
+              className="w-full min-h-[44px] rounded-full text-xs font-medium text-kinetic-ink hover:bg-muted/25 flex items-center justify-center gap-1.5 transition-colors active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               aria-expanded={showAllPatterns}
             >
               <span>

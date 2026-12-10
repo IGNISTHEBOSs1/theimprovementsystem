@@ -59,8 +59,8 @@ class InnerRouteErrorBoundary extends Component<InnerProps, State> {
       const isChunk = isChunkLoadError(this.state.error);
 
       return (
-        <div className="flex min-h-[60vh] w-full items-center justify-center px-4 py-12">
-          <div className="w-full max-w-md rounded-2xl border border-border/50 bg-card/80 p-8 text-center shadow-xl backdrop-blur-xl animate-fade-in">
+        <div className="flex min-h-[60vh] w-full items-center justify-center px-5 py-12">
+          <div className="w-full max-w-md rounded-[20px] border border-border bg-card p-8 text-center animate-fade-in">
             <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-warning/10 text-warning">
               <AlertTriangle className="h-6 w-6" />
             </div>

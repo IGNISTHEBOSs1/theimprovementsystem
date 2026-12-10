@@ -119,7 +119,7 @@ const VALUE_PILLARS = [
 ] as const;
 
 const INPUT_CLASS =
-  "pl-10 h-12 rounded-2xl border border-input bg-background/90 dark:bg-muted/30 text-sm text-foreground placeholder:text-muted-foreground shadow-2xs transition-[border-color,box-shadow,background-color] focus-visible:border-cobalt focus-visible:ring-4 focus-visible:ring-cobalt/20 focus-visible:ring-offset-0";
+  "pl-10 h-12 rounded-2xl border border-input bg-background/90 dark:bg-muted/30 text-sm text-foreground placeholder:text-muted-foreground shadow-2xs transition-[border-color,box-shadow,background-color] focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0";
 
 const Auth = () => {
   const [searchParams] = useSearchParams();
@@ -332,7 +332,7 @@ const Auth = () => {
   const showBackButton = mode !== "welcome" || !isNative;
 
   return (
-    <div className="min-h-dvh w-full bg-background relative overflow-y-auto overflow-x-clip flex flex-col justify-start sm:justify-center p-4 sm:p-6 lg:p-8 pt-[calc(env(safe-area-inset-top,0px)+14px)] pb-[calc(env(safe-area-inset-bottom,0px)+28px)]">
+    <div className="min-h-dvh w-full bg-background relative overflow-y-auto overflow-x-clip flex flex-col justify-start sm:justify-center p-5 sm:p-6 lg:p-8 pt-[calc(env(safe-area-inset-top,0px)+14px)] pb-[calc(env(safe-area-inset-bottom,0px)+28px)]">
       {/* Subtle Architectural Grid Backdrop */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden z-0" aria-hidden="true">
         <div
@@ -342,9 +342,9 @@ const Auth = () => {
               "linear-gradient(currentColor 1.25px, transparent 1.25px), linear-gradient(90deg, currentColor 1.25px, transparent 1.25px)",
             backgroundSize: "40px 40px",
             maskImage:
-              "radial-gradient(ellipse at center, rgba(0,0,0,1) 60%, rgba(0,0,0,0.25) 95%)",
+              "radial-gradient(ellipse at center, currentColor 60%, transparent 100%)",
             WebkitMaskImage:
-              "radial-gradient(ellipse at center, rgba(0,0,0,1) 60%, rgba(0,0,0,0.25) 95%)",
+              "radial-gradient(ellipse at center, currentColor 60%, transparent 100%)",
           }}
         />
       </div>
@@ -465,7 +465,7 @@ const Auth = () => {
                     aria-pressed={active}
                     title={label}
                     className={cn(
-                      "relative min-h-[36px] min-w-[38px] flex items-center justify-center rounded-xl text-xs transition-colors cursor-pointer active:scale-[0.97] disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35",
+                      "relative min-h-[36px] min-w-[38px] flex items-center justify-center rounded-xl text-xs transition-colors cursor-pointer active:scale-[0.97] disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                       active
                         ? "text-background"
                         : "text-muted-foreground hover:text-foreground",
@@ -485,35 +485,35 @@ const Auth = () => {
             </div>
           </div>
 
-          {/* Main Card Surface — Neoskeuomorphic Milled Card */}
-          <div className="w-full milled-slab rounded-[28px] border border-border/80 bg-card shadow-[var(--shadow-card)] overflow-hidden">
+          {/* Main Card Surface — Hairline Woodsmoke Card */}
+          <div className="w-full milled-slab rounded-[20px] border border-border bg-card overflow-hidden">
             {mode === "welcome" ? (
               /* ── 1. WELCOME ENTRY ── */
               <div className="p-6 sm:p-8 space-y-6">
                 <div className="flex flex-col items-center text-center space-y-2.5">
                   <div className="lg:hidden flex flex-col items-center space-y-1.5">
-                    <div className="p-2.5 rounded-2xl bg-muted/60 border border-border shadow-xs">
+                    <div className="p-2.5 rounded-[12px] bg-muted border border-border">
                       <SystemLogo size={38} />
                     </div>
-                    <span className="font-bold text-base text-foreground block">Kinetic</span>
+                    <span className="font-bold text-[15px] text-foreground block">Kinetic</span>
                   </div>
 
-                  <h2 className="font-extrabold text-xl sm:text-2xl text-foreground leading-snug text-balance">
+                  <h2 className="font-extrabold text-[20px] text-foreground leading-snug text-balance">
                     Deterministic momentum.{" "}
                     <span className="text-muted-foreground font-normal">Zero noise.</span>
                   </h2>
-                  <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed max-w-xs mx-auto text-pretty">
+                  <p className="text-[12px] sm:text-[15px] text-muted-foreground leading-relaxed max-w-xs mx-auto text-pretty">
                     One focus, up to five daily routines, and a ±10% buffer so off-days never erase
                     your progress.
                   </p>
                 </div>
 
-                {/* 3 Value Pillars with Emerald Kinetic Accents */}
+                {/* 3 Value Pillars with Tangerine Accents */}
                 <div className="divide-y divide-border/50 border-y border-border/50">
                   {VALUE_PILLARS.map(({ icon: Icon, title, detail }) => (
                     <div key={title} className="flex items-center gap-3.5 py-3">
-                      <div className="size-9 rounded-xl bg-kinetic/12 flex items-center justify-center shrink-0">
-                        <Icon className="size-4 text-kinetic" aria-hidden="true" />
+                      <div className="size-9 rounded-[12px] bg-primary/10 flex items-center justify-center shrink-0">
+                        <Icon className="size-4 text-kinetic-ink" aria-hidden="true" />
                       </div>
                       <div className="min-w-0">
                         <h3 className="font-semibold text-xs sm:text-sm text-foreground leading-tight">
@@ -535,7 +535,7 @@ const Auth = () => {
                       playClick();
                       navigate("/onboarding");
                     }}
-                    className="w-full min-h-[50px] rounded-2xl text-sm font-semibold"
+                    className="w-full min-h-[48px] rounded-[12px] text-[15px] font-semibold"
                   >
                     Get Started
                   </Button>
@@ -548,7 +548,7 @@ const Auth = () => {
                       playClick();
                       switchMode("signin");
                     }}
-                    className="w-full min-h-[50px] rounded-2xl text-sm font-medium"
+                    className="w-full min-h-[48px] rounded-[12px] text-[15px] font-medium"
                   >
                     Log in to existing account
                   </Button>
@@ -557,12 +557,12 @@ const Auth = () => {
             ) : (
               /* ── 2. CREDENTIAL AUTHENTICATION TERMINAL ── */
               <>
-                <div className="px-6 py-5 text-center bg-muted/40 dark:bg-muted/20 border-b border-border/80 space-y-1.5">
+                <div className="px-6 py-5 text-center bg-muted/40 border-b border-border space-y-1.5">
                   <div className="flex flex-col items-center justify-center mb-1.5 lg:hidden">
-                    <div className="p-2 rounded-2xl bg-muted/70 border border-border/80 shadow-xs mb-1.5">
+                    <div className="p-2 rounded-[12px] bg-muted border border-border mb-1.5">
                       <SystemLogo size={30} />
                     </div>
-                    <span className="font-bold text-sm text-foreground block">Kinetic</span>
+                    <span className="font-bold text-[15px] text-foreground block">Kinetic</span>
                   </div>
 
                   <h2 className="font-bold text-lg sm:text-xl text-foreground text-balance">
@@ -614,7 +614,7 @@ const Auth = () => {
                               switchMode(m);
                             }}
                             className={cn(
-                              "flex-1 min-h-[42px] px-3 rounded-xl text-xs font-medium transition-colors relative cursor-pointer active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35",
+                              "flex-1 min-h-[44px] px-3 rounded-[12px] text-[12px] font-medium transition-colors relative cursor-pointer active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                               active
                                 ? "text-foreground font-semibold"
                                 : "text-muted-foreground hover:text-foreground",
@@ -623,7 +623,7 @@ const Auth = () => {
                             {active && (
                               <motion.div
                                 layoutId="auth-tab"
-                                className="absolute inset-0 rounded-xl bg-card shadow-xs"
+                                className="absolute inset-0 rounded-[12px] bg-card"
                                 transition={
                                   prefersReduced ? { duration: 0.01 } : TIS_SPRINGS.snap
                                 }
@@ -850,7 +850,7 @@ const Auth = () => {
                             size="sm"
                             onClick={handleGeneratePassword}
                             title="Generate a strong random password"
-                            className="h-auto min-h-[36px] px-2.5 py-1 -mr-2 rounded-xl text-xs text-cobalt-ink hover:bg-cobalt/10"
+                            className="h-auto min-h-[44px] px-2.5 py-1 -mr-2 rounded-[12px] text-[12px] text-kinetic-ink hover:bg-muted"
                           >
                             <KeyRound className="size-3.5" aria-hidden="true" />
                             <span>Generate password</span>
@@ -865,7 +865,7 @@ const Auth = () => {
                               playClick();
                               switchMode("reset");
                             }}
-                            className="h-auto min-h-[36px] px-2.5 py-1 -mr-2 rounded-xl text-xs text-cobalt-ink hover:bg-cobalt/10"
+                            className="h-auto min-h-[44px] px-2.5 py-1 -mr-2 rounded-[12px] text-[12px] text-kinetic-ink hover:bg-muted"
                           >
                             Forgot password?
                           </Button>
@@ -902,7 +902,7 @@ const Auth = () => {
                           type="button"
                           onClick={() => setShowPassword(!showPassword)}
                           aria-label={showPassword ? "Hide password" : "Show password"}
-                          className="absolute right-1 top-1/2 -translate-y-1/2 size-10 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors cursor-pointer rounded-xl active:scale-[0.97] disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35"
+                          className="absolute right-1 top-1/2 -translate-y-1/2 size-10 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors cursor-pointer rounded-xl active:scale-[0.97] disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         >
                           {showPassword ? (
                             <EyeOff className="size-4" aria-hidden="true" />

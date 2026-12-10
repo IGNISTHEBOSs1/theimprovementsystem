@@ -1,50 +1,57 @@
 # Color Tokens
 
-Canonical semantic color system. Every color in the product should resolve
-to one of these names — never a raw hex/rgb value or a Tailwind palette
-utility (`red-500`, `bg-[#...]`, etc).
+Canonical single-source-of-truth color architecture for **Kinetic**.
 
-Tokens are CSS custom properties defined once in `src/index.css`
-(`:root, [data-accent="purple"]`), registered in `tailwind.config.ts`, and
-consumed as ordinary Tailwind utilities (`bg-primary`, `text-foreground`,
-`border-border`, ...).
+Every color in CSS variables (`src/index.css`), Tailwind utilities (`tailwind.config.ts`), `ThemeProvider`, HTML Canvas (`OnboardingGlobe`), SVGs, error boundaries, PWA manifest (`public/site.webmanifest`), and native Android widgets originates from **[src/tokens/colors.ts](file:///c:/Users/user/Documents/My%20stuff/theimprovementsystem/src/tokens/colors.ts)**.
 
-| Semantic name | Tailwind utility | CSS variable | Notes |
-|---|---|---|---|
-| background | `bg-background` | `--background` | App canvas. |
-| surface | `bg-card` / `bg-popover` | `--card` / `--popover` | Raised/content surfaces. Elevation itself is governed separately by the Material System (see Environmental Constitution, Phase II) — this token is color only. |
-| border | `border-border` | `--border` | All dividers and outlines. |
-| text | `text-foreground` | `--foreground` | Primary text. Secondary/dim text uses `text-muted-foreground`. |
-| primary | `bg-primary` / `text-primary` | `--primary` | Primary structural emphasis. |
-| cobalt | `bg-cobalt` / `text-cobalt` | `--cobalt` | Quiet action & CTA emphasis (`cobalt-hover`, `cobalt-ink`). |
-| kinetic | `bg-kinetic` / `text-kinetic` | `--kinetic` | Trajectory progress / execution state (`kinetic-ink`). |
-| success | `bg-success` / `text-success` | `--success` | Positive state. |
-| warning | `bg-warning` / `text-warning` | `--warning` | Caution state. **Added by this pass — did not previously exist.** |
-| danger | `bg-destructive` / `text-destructive` | `--destructive` | Destructive/error state. Named `destructive` in code for shadcn/ui convention continuity; `danger` is the semantic name. |
+---
 
-Supporting tokens that already existed and remain as-is: `secondary`,
-`accent`, `muted`, `input`, `ring`, `glass`, `sidebar-*`.
+## Palette (90% Woodsmoke / 10% Softened Neon Tangerine)
 
-## Rule
+### Primary Scale (`90%` of surfaces) — `WOODSMOKE`
+| Stop | Hex | Role |
+|---|---|---|
+| `woodsmoke-50` | `#fafafa` | Light canvas / Dark primary text |
+| `woodsmoke-100` | `#f4f5f5` | Light secondary / muted surface |
+| `woodsmoke-200` | `#e5e6e7` | Light hairline border |
+| `woodsmoke-300` | `#d5d6d7` | Light input border / Dark neutral destructive ink |
+| `woodsmoke-400` | `#a3a5a8` | Dark secondary (`muted-foreground`) text |
+| `woodsmoke-500` | `#737679` | Neutral stroke / mid-grey stop |
+| `woodsmoke-600` | `#54575a` | Light secondary (`muted-foreground`) text |
+| `woodsmoke-700` | `#404245` | Dark hairline border (`border`) |
+| `woodsmoke-800` | `#282929` | Dark elevated control / muted surface |
+| `woodsmoke-900` | `#181a1b` | Dark card surface (`card`, `popover`) |
+| `woodsmoke-950` | `#0e0f10` | **Primary App Ground** (`background` dark) & text on `#FF7B47` |
 
-New code must not introduce a hex/rgb literal or a raw Tailwind palette
-class (`red-500`, `slate-400`, etc.) for anything that represents product
-UI color. If a needed semantic category doesn't exist yet, add the CSS
-variable + Tailwind mapping following the pattern above — don't reach for
-a one-off literal.
+### Accent (`10%` of viewport) — `TANGERINE`
+| Token | Hex | Role |
+|---|---|---|
+| `tangerine.DEFAULT` | `#FF7B47` | Softened Neon Tangerine accent (dark primary buttons, active dots, progress fills, rings) |
+| `tangerine.hover` | `#F26932` | Hover stop for filled Tangerine controls |
+| `tangerine.inkLight` | `#B83D0E` | Light-mode primary CTA & text link ink (`>= 4.5:1` on `#fafafa`/`#ffffff` with `#fafafa` text) |
+| `tangerine.inkLightHover` | `#9A310A` | Light-mode hover stop |
+| `tangerine.surfaceWhite` | `#ffffff` | Light-mode card surface |
 
-## Known exceptions (not touched in this pass)
+---
 
-Found during audit, intentionally left as-is to avoid visual regression or
-component redesign outside this task's scope:
+## Semantic Role Mapping
 
-- `src/components/ui/toast.tsx` — a handful of raw `red-*` utilities on the
-  destructive toast's close button (unmodified shadcn/ui boilerplate).
-- `src/pages/Landing.tsx` — marketing page category colors (orange/red/
-  purple/green/blue used decoratively per feature card). These are
-  thematic, not status colors, and don't map cleanly onto the 8 semantic
-  names without changing appearance or inventing new tokens.
-- `src/components/diagnostics/DevErrorBoundary.tsx` — dev-only crash
-  overlay, not a production UI surface.
+| Semantic name | Tailwind utility | CSS variable | Dark (`#0e0f10` default) | Light (`#fafafa`) |
+|---|---|---|---|---|
+| background | `bg-background` | `--background` | `#0e0f10` (`woodsmoke-950`) | `#fafafa` (`woodsmoke-50`) |
+| card / popover | `bg-card` / `bg-popover` | `--card` / `--popover` | `#181a1b` (`woodsmoke-900`) | `#ffffff` |
+| card-elevated | `bg-card-elevated` | `--card-elevated` | `#282929` (`woodsmoke-800`) | `#ffffff` |
+| border | `border-border` | `--border` | `#404245` (`woodsmoke-700`) | `#e5e6e7` (`woodsmoke-200`) |
+| foreground | `text-foreground` | `--foreground` | `#fafafa` (`woodsmoke-50`) | `#0e0f10` (`woodsmoke-950`) |
+| muted / secondary | `bg-muted` / `text-muted-foreground` | `--muted` / `--muted-foreground` | `#282929` / `#a3a5a8` | `#f4f5f5` / `#54575a` |
+| primary | `bg-primary` / `text-primary` | `--primary` | `#FF7B47` (text `#0e0f10`) | `#B83D0E` (text `#fafafa`) |
+| success | `bg-success` / `text-success` | `--success` | `#FF7B47` | `#B83D0E` |
+| warning | `bg-warning` / `text-warning` | `--warning` | `#a3a5a8` (neutral) | `#54575a` (neutral) |
+| destructive | `bg-destructive` / `text-destructive` | `--destructive` | `#d5d6d7` (neutral) | `#404245` (neutral) |
 
-These should be revisited in a follow-up pass, not patched opportunistically.
+---
+
+## Non-Negotiable Rules
+1. **Single Source of Truth:** Edit `src/tokens/colors.ts` to test or change any color globally. Never hardcode hex literals, `rgba(...)`, or arbitrary Tailwind color classes (`emerald-*`, `blue-*`, `red-*`, `amber-*`, `rose-*`, `zinc-*`, `slate-*`, `gray-*`, `purple-*`) in components or stylesheets.
+2. **Contrast & 90/10 Balance:** Keep ~90% of every screen in Woodsmoke surfaces and reserve Softened Neon Tangerine (`#FF7B47`) for <=10% high-signal actions/progress. Filled `#FF7B47` buttons MUST use `#0e0f10` (`text-primary-foreground`) text (`7.09:1` contrast) — never white text on `#FF7B47`. Disabled buttons use flat neutral `bg-muted text-muted-foreground`.
+3. **Verification:** Enforced by `src/lib/__tests__/colorTokens.test.ts` (run via `npm test`).

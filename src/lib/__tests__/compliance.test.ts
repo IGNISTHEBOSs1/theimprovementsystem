@@ -350,7 +350,29 @@ describe("Compliance & Data Sovereignty Verification", () => {
     assert.equal(snapshot.horizonDays, 30);
     assert.equal(snapshot.elapsedDays, 1);
     assert.equal(snapshot.bufferDaysRemaining, 3);
-    assert.equal(snapshot.completedAnchors, 1);
+    assert.equal(snapshot.completedAnchors, 2); // 1 unit per goal task (capped at DAILY_UNIT_CAP = 3/day)
+  });
+
+  it("buildWidgetSnapshot forwards startDate and pausePeriods identically to Dashboard", () => {
+    const start = "2026-01-01";
+    const target = "2026-01-31"; // 30-day cycle -> buffer = 3
+    const nowMs = new Date("2026-01-11T12:00:00Z").getTime(); // 10 elapsed days before today (5 expected with 5 paused)
+    const snapshot = buildWidgetSnapshot({
+      quests: [],
+      todayStr: "2026-01-11",
+      nowMs,
+      timezone: "UTC",
+      primaryGoal: "Launch Kinetic",
+      startDate: start,
+      targetDate: target,
+      horizonDays: 30,
+      pausePeriods: [{ startDate: "2026-01-05", endDate: "2026-01-09" }],
+    });
+
+    assert.equal(snapshot.horizonDays, 30);
+    assert.equal(snapshot.elapsedDays, 11);
+    assert.equal(snapshot.bufferDaysRemaining, 0);
+    assert.equal(snapshot.paceStatus, "buffer-active");
   });
 
   it("enforces client auth rate limits, cooldown recovery, and bot submission checks", () => {

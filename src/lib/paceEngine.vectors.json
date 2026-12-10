@@ -1,0 +1,173 @@
+{
+  "description": "Shared canonical test vectors between client paceEngine and server calendar-day/slot invariants",
+  "vectors": [
+    {
+      "name": "perfect_4_days",
+      "input": {
+        "startDate": "2026-01-01",
+        "targetDate": "2026-04-01",
+        "timezone": "UTC",
+        "now": "2026-01-05T12:00:00Z",
+        "completionEvents": [
+          { "questId": "q-0", "dayKey": "2026-01-01", "units": 1 },
+          { "questId": "q-1", "dayKey": "2026-01-02", "units": 1 },
+          { "questId": "q-2", "dayKey": "2026-01-03", "units": 1 },
+          { "questId": "q-3", "dayKey": "2026-01-04", "units": 1 }
+        ],
+        "pausePeriods": []
+      },
+      "expected": {
+        "targetCycleQuests": 90,
+        "completedGoalQuests": 4,
+        "failedGoalQuests": 0,
+        "bufferDaysTotal": 9,
+        "bufferDaysRemaining": 9,
+        "horizonExtensionDays": 0,
+        "paceStatus": "nominal",
+        "usingBuffer": false,
+        "paceRatio": 1,
+        "elapsedDays": 5
+      }
+    },
+    {
+      "name": "single_miss_inside_buffer",
+      "input": {
+        "startDate": "2026-01-01",
+        "targetDate": "2026-04-01",
+        "timezone": "UTC",
+        "now": "2026-01-10T12:00:00Z",
+        "completionEvents": [
+          { "questId": "q-0", "dayKey": "2026-01-01", "units": 1 },
+          { "questId": "q-1", "dayKey": "2026-01-02", "units": 1 },
+          { "questId": "q-2", "dayKey": "2026-01-03", "units": 1 },
+          { "questId": "q-3", "dayKey": "2026-01-04", "units": 1 },
+          { "questId": "q-5", "dayKey": "2026-01-06", "units": 1 },
+          { "questId": "q-6", "dayKey": "2026-01-07", "units": 1 },
+          { "questId": "q-7", "dayKey": "2026-01-08", "units": 1 },
+          { "questId": "q-8", "dayKey": "2026-01-09", "units": 1 }
+        ],
+        "pausePeriods": []
+      },
+      "expected": {
+        "targetCycleQuests": 90,
+        "completedGoalQuests": 8,
+        "failedGoalQuests": 1,
+        "bufferDaysTotal": 9,
+        "bufferDaysRemaining": 8,
+        "horizonExtensionDays": 0,
+        "paceStatus": "nominal",
+        "usingBuffer": true,
+        "elapsedDays": 10
+      }
+    },
+    {
+      "name": "overflow_12_misses",
+      "input": {
+        "startDate": "2026-01-01",
+        "targetDate": "2026-04-01",
+        "timezone": "UTC",
+        "now": "2026-01-13T12:00:00Z",
+        "completionEvents": [],
+        "pausePeriods": []
+      },
+      "expected": {
+        "targetCycleQuests": 90,
+        "completedGoalQuests": 0,
+        "failedGoalQuests": 12,
+        "bufferDaysTotal": 9,
+        "bufferDaysRemaining": 0,
+        "horizonExtensionDays": 3,
+        "paceStatus": "behind",
+        "usingBuffer": true,
+        "elapsedDays": 13
+      }
+    },
+    {
+      "name": "dst_late_night_ny_boundary",
+      "input": {
+        "startDate": "2026-03-01",
+        "targetDate": "2026-05-30",
+        "timezone": "America/New_York",
+        "now": "2026-03-09T16:00:00.000Z",
+        "completionEvents": [
+          { "questId": "ny-0", "dayKey": "2026-03-01" },
+          { "questId": "ny-1", "dayKey": "2026-03-02" },
+          { "questId": "ny-2", "dayKey": "2026-03-03" },
+          { "questId": "ny-3", "dayKey": "2026-03-04" },
+          { "questId": "ny-4", "dayKey": "2026-03-05" },
+          { "questId": "ny-5", "dayKey": "2026-03-06" },
+          { "questId": "ny-6", "dayKey": "2026-03-07" },
+          { "questId": "ny-dst", "completedAt": "2026-03-09T03:50:00.000Z" },
+          { "questId": "ny-dst", "completedAt": "2026-03-09T03:50:00.000Z" }
+        ],
+        "pausePeriods": []
+      },
+      "expected": {
+        "targetCycleQuests": 90,
+        "completedGoalQuests": 8,
+        "failedGoalQuests": 0,
+        "bufferDaysTotal": 9,
+        "bufferDaysRemaining": 9,
+        "horizonExtensionDays": 0,
+        "paceStatus": "nominal",
+        "usingBuffer": false,
+        "elapsedDays": 9
+      }
+    },
+    {
+      "name": "daily_cap_and_catchup_repay",
+      "input": {
+        "startDate": "2026-01-01",
+        "targetDate": "2026-04-01",
+        "timezone": "UTC",
+        "now": "2026-01-04T20:00:00Z",
+        "completionEvents": [
+          { "questId": "c1", "dayKey": "2026-01-04" },
+          { "questId": "c2", "dayKey": "2026-01-04" },
+          { "questId": "c3", "dayKey": "2026-01-04" },
+          { "questId": "c4", "dayKey": "2026-01-04" },
+          { "questId": "c5", "dayKey": "2026-01-04" }
+        ],
+        "pausePeriods": []
+      },
+      "expected": {
+        "targetCycleQuests": 90,
+        "completedGoalQuests": 3,
+        "failedGoalQuests": 0,
+        "bufferDaysTotal": 9,
+        "bufferDaysRemaining": 9,
+        "horizonExtensionDays": 0,
+        "paceStatus": "nominal",
+        "usingBuffer": false,
+        "elapsedDays": 4
+      }
+    },
+    {
+      "name": "complete_90_units",
+      "input": {
+        "startDate": "2026-01-01",
+        "targetDate": "2026-01-11",
+        "timezone": "UTC",
+        "now": "2026-01-06T12:00:00Z",
+        "completionEvents": [
+          { "questId": "f1", "dayKey": "2026-01-01", "units": 3 },
+          { "questId": "f2", "dayKey": "2026-01-02", "units": 3 },
+          { "questId": "f3", "dayKey": "2026-01-03", "units": 3 },
+          { "questId": "f4", "dayKey": "2026-01-04", "units": 1 }
+        ],
+        "pausePeriods": []
+      },
+      "expected": {
+        "targetCycleQuests": 10,
+        "completedGoalQuests": 10,
+        "failedGoalQuests": 0,
+        "bufferDaysTotal": 1,
+        "bufferDaysRemaining": 1,
+        "horizonExtensionDays": 0,
+        "paceStatus": "complete",
+        "usingBuffer": false,
+        "elapsedDays": 6
+      }
+    }
+  ]
+}

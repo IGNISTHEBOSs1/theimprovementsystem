@@ -38,6 +38,8 @@ export interface KineticSystemPreferences {
   timeWindow: TimeWindowId;
   horizonDays: number;
   bufferDays: number;
+  goalStartDate?: string | null;
+  goalTargetDate?: string | null;
   failureReason: string | null;
   country: string;
   utcOffset: string;
@@ -90,6 +92,14 @@ export function saveSystemPreferences(
       timeWindow: prefs.timeWindow ?? existing?.timeWindow ?? "dawn",
       horizonDays: prefs.horizonDays ?? existing?.horizonDays ?? 90,
       bufferDays: prefs.bufferDays ?? existing?.bufferDays ?? 9,
+      goalStartDate:
+        prefs.goalStartDate !== undefined
+          ? prefs.goalStartDate
+          : existing?.goalStartDate ?? null,
+      goalTargetDate:
+        prefs.goalTargetDate !== undefined
+          ? prefs.goalTargetDate
+          : existing?.goalTargetDate ?? null,
       failureReason:
         prefs.failureReason !== undefined
           ? prefs.failureReason
@@ -124,6 +134,10 @@ export function loadSystemPreferences(): KineticSystemPreferences | null {
           : "dawn",
       horizonDays: typeof parsed.horizonDays === "number" ? parsed.horizonDays : 90,
       bufferDays: typeof parsed.bufferDays === "number" ? parsed.bufferDays : 9,
+      goalStartDate:
+        typeof parsed.goalStartDate === "string" ? parsed.goalStartDate : null,
+      goalTargetDate:
+        typeof parsed.goalTargetDate === "string" ? parsed.goalTargetDate : null,
       failureReason:
         typeof parsed.failureReason === "string" ? parsed.failureReason : null,
       country: typeof parsed.country === "string" ? parsed.country : "",

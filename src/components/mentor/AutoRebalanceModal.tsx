@@ -122,28 +122,28 @@ export function AutoRebalanceModal({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="recessed-track rounded-xl border border-border/70 p-4 space-y-3">
-          <p className="text-sm font-semibold text-foreground">{proposal.questTitle}</p>
+        <div className="recessed-track rounded-[12px] border border-border p-4 space-y-3">
+          <p className="text-[15px] font-semibold text-foreground">{proposal.questTitle}</p>
 
-          <div className="flex items-center justify-center gap-4 py-2 text-xs">
-            <div className="text-center p-2.5 rounded-lg bg-card/60 border border-border/60 min-w-[95px] shadow-2xs">
+          <div className="flex items-center justify-center gap-4 py-2 text-[12px]">
+            <div className="text-center p-2.5 rounded-[12px] bg-card border border-border min-w-[95px]">
               <div className="font-semibold text-foreground font-mono">{proposal.fromDayLabel}</div>
-              <div className="text-muted-foreground font-mono text-[11px] mt-0.5">
+              <div className="text-muted-foreground font-mono text-[12px] mt-0.5">
                 {Math.round(proposal.fromDayRate * 100)}% finish
               </div>
             </div>
 
-            <ArrowRight className="size-4 shrink-0 text-primary" aria-hidden="true" />
+            <ArrowRight className="size-4 shrink-0 text-kinetic-ink" aria-hidden="true" />
 
-            <div className="text-center p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 min-w-[95px] shadow-2xs">
-              <div className="font-semibold text-emerald-700 dark:text-emerald-400 font-mono">{proposal.toDayLabel}</div>
-              <div className="text-emerald-700/80 dark:text-emerald-400/80 font-mono text-[11px] mt-0.5">
+            <div className="text-center p-2.5 rounded-[12px] bg-primary/10 border border-primary/30 min-w-[95px]">
+              <div className="font-semibold text-kinetic-ink font-mono">{proposal.toDayLabel}</div>
+              <div className="text-kinetic-ink font-mono text-[12px] mt-0.5">
                 {proposal.toDayRate >= 0 ? `${Math.round(proposal.toDayRate * 100)}% usual` : "Recommended"}
               </div>
             </div>
           </div>
 
-          <p className="text-xs text-muted-foreground leading-relaxed">
+          <p className="text-[12px] text-muted-foreground leading-relaxed">
             {isTrimMode ? (
               <>
                 You frequently miss on <strong className="text-foreground font-mono">{proposal.fromDayLabel}</strong> ({Math.round(proposal.fromDayRate * 100)}% follow-through across {proposal.fromDaySample} checks). Dropping {proposal.fromDayLabel} reduces daily overload while keeping your {targetDays.length}-day rhythm intact.
@@ -160,7 +160,7 @@ export function AutoRebalanceModal({
           <div
             role="status"
             aria-live="polite"
-            className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-700 dark:text-emerald-400 flex items-center gap-2 font-medium"
+            className="p-3 rounded-[12px] bg-primary/10 border border-primary/30 text-[12px] text-kinetic-ink flex items-center gap-2 font-medium"
           >
             <Check className="size-4 shrink-0" />
             <span>{appliedMessage}</span>
@@ -195,7 +195,7 @@ export function AutoRebalanceModal({
             size="sm"
             onClick={() => void handleApply()}
             disabled={applying || pausing || reducing || Boolean(appliedMessage)}
-            className="min-h-10 text-xs font-medium tracking-tight rounded-xl bg-cobalt hover:bg-cobalt-hover text-cobalt-ink active:scale-[0.97] transition-all duration-150 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35"
+            className="min-h-[44px] text-[12px] font-medium tracking-tight rounded-[12px] bg-primary hover:bg-primary-hover text-primary-foreground active:scale-[0.98]"
           >
             {applying
               ? "Applying…"

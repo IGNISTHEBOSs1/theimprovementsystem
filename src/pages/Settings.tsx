@@ -291,7 +291,7 @@ export default function Settings() {
   };
 
   return (
-    <div className="w-full max-w-3xl mx-auto px-3 sm:px-6 lg:px-8 pt-2 pb-6 sm:py-8 space-y-6">
+    <div className="w-full max-w-3xl mx-auto px-5 sm:px-6 lg:px-8 pt-2 pb-6 sm:py-8 space-y-6">
       <PageHeader
         eyebrow="Preferences"
         title="Settings."
@@ -315,7 +315,7 @@ export default function Settings() {
             {/* Row 1: Appearance Mode */}
             <div className="p-4 sm:p-5 space-y-3">
               <div className="flex items-center gap-3">
-                <div className="apple-icon-badge bg-cobalt/15 border border-cobalt/30 text-cobalt">
+                <div className="apple-icon-badge bg-primary/15 border border-primary/30 text-kinetic-ink">
                   <Palette className="size-4" aria-hidden="true" />
                 </div>
                 <div className="flex-1 min-w-0">
@@ -340,24 +340,24 @@ export default function Settings() {
                   }}
                   className="w-full"
                 >
-                  <TabsList className="grid grid-cols-3 w-full h-9 p-[2px] rounded-[9px] bg-black/[0.06] dark:bg-white/[0.12]">
+                  <TabsList className="grid grid-cols-3 w-full">
                     <TabsTrigger
                       value="light"
-                      className="flex items-center justify-center gap-1.5 h-7 rounded-[7px] text-[13px] font-medium transition-all text-muted-foreground data-[state=active]:bg-white dark:data-[state=active]:bg-[#636366] data-[state=active]:text-foreground data-[state=active]:shadow-xs active:scale-[0.98]"
+                      className="flex items-center justify-center gap-1.5"
                     >
                       <Sun className="size-3.5" aria-hidden="true" />
                       <span>Light</span>
                     </TabsTrigger>
                     <TabsTrigger
                       value="dark"
-                      className="flex items-center justify-center gap-1.5 h-7 rounded-[7px] text-[13px] font-medium transition-all text-muted-foreground data-[state=active]:bg-white dark:data-[state=active]:bg-[#636366] data-[state=active]:text-foreground data-[state=active]:shadow-xs active:scale-[0.98]"
+                      className="flex items-center justify-center gap-1.5"
                     >
                       <Moon className="size-3.5" aria-hidden="true" />
                       <span>Dark</span>
                     </TabsTrigger>
                     <TabsTrigger
                       value="system"
-                      className="flex items-center justify-center gap-1.5 h-7 rounded-[7px] text-[13px] font-medium transition-all text-muted-foreground data-[state=active]:bg-white dark:data-[state=active]:bg-[#636366] data-[state=active]:text-foreground data-[state=active]:shadow-xs active:scale-[0.98]"
+                      className="flex items-center justify-center gap-1.5"
                     >
                       <Monitor className="size-3.5" aria-hidden="true" />
                       <span>Auto</span>
@@ -455,7 +455,7 @@ export default function Settings() {
                   <span>Sync to Browser</span>
                 </Button>
               ) : (
-                <span className="text-[12px] text-emerald-600 dark:text-emerald-400 font-medium flex items-center gap-1.5 self-start sm:self-auto px-2.5 py-1 rounded-full bg-emerald-500/10">
+                <span className="text-[12px] text-kinetic-ink font-medium flex items-center gap-1.5 self-start sm:self-auto px-2.5 py-1 rounded-[12px] bg-primary/10">
                   <CheckCircle2 className="size-3.5" />
                   Synchronized
                 </span>
@@ -480,7 +480,7 @@ export default function Settings() {
                 </div>
                 <Button
                   type="submit"
-                  className="h-10 px-5 shrink-0 font-medium tracking-tight text-[13px] bg-cobalt hover:bg-cobalt-hover text-cobalt-ink shadow-xs transition-all duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35 rounded-xl"
+                  className="min-h-[44px] px-5 shrink-0 font-medium tracking-tight text-[12px] bg-primary hover:bg-primary-hover text-primary-foreground transition-colors duration-150 active:scale-[0.98] rounded-[12px]"
                   disabled={tzSaving || !timezone}
                 >
                   {tzSaving ? "Saving…" : "Save Region"}
@@ -494,7 +494,7 @@ export default function Settings() {
                 </div>
               )}
               {tzSuccess && !tzError && (
-                <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-700 dark:text-emerald-400 flex items-center gap-2" role="status">
+                <div className="p-3.5 rounded-[12px] bg-primary/10 border border-primary/30 text-[12px] text-kinetic-ink flex items-center gap-2" role="status">
                   <CheckCircle2 className="size-3.5 shrink-0" />
                   <span>Timezone updated. Daily commitments will reset at midnight in this zone.</span>
                 </div>
@@ -514,7 +514,7 @@ export default function Settings() {
           <div className="apple-grouped-card divide-y divide-border/40">
             <div className="p-4 sm:p-5 flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <div className="apple-icon-badge bg-kinetic/15 border border-kinetic/30 text-kinetic">
+                <div className="apple-icon-badge bg-primary/15 border border-primary/30 text-kinetic-ink">
                   <Lock className="size-4" aria-hidden="true" />
                 </div>
                 <div>
@@ -526,14 +526,14 @@ export default function Settings() {
                   </p>
                 </div>
               </div>
-              <span className="text-[12px] text-emerald-600 dark:text-emerald-400 font-medium px-2.5 py-0.5 rounded-full bg-emerald-500/10 shrink-0">
+              <span className="text-[12px] text-kinetic-ink font-medium px-2.5 py-0.5 rounded-[12px] bg-primary/10 shrink-0">
                 Active
               </span>
             </div>
 
             <div className="p-4 sm:p-5 flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <div className="apple-icon-badge bg-kinetic/15 border border-kinetic/30 text-kinetic">
+                <div className="apple-icon-badge bg-primary/15 border border-primary/30 text-kinetic-ink">
                   <ShieldCheck className="size-4" aria-hidden="true" />
                 </div>
                 <div>
@@ -545,7 +545,7 @@ export default function Settings() {
                   </p>
                 </div>
               </div>
-              <span className="text-[12px] text-emerald-600 dark:text-emerald-400 font-medium px-2.5 py-0.5 rounded-full bg-emerald-500/10 shrink-0">
+              <span className="text-[12px] text-kinetic-ink font-medium px-2.5 py-0.5 rounded-[12px] bg-primary/10 shrink-0">
                 Enforced
               </span>
             </div>
@@ -629,7 +629,7 @@ export default function Settings() {
           <div className="apple-grouped-card divide-y divide-border/40">
             <div className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <div className="apple-icon-badge bg-kinetic/15 border border-kinetic/30 text-kinetic">
+                <div className="apple-icon-badge bg-primary/15 border border-primary/30 text-kinetic-ink">
                   <ShieldCheck className="size-4" aria-hidden="true" />
                 </div>
                 <div>
@@ -644,7 +644,7 @@ export default function Settings() {
 
               <Badge
                 variant="outline"
-                className="border-emerald-500/40 text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 text-xs font-mono self-start sm:self-auto"
+                className="border-primary/40 text-kinetic-ink bg-primary/10 text-[12px] font-mono self-start sm:self-auto"
               >
                 Early Access · Free
               </Badge>
@@ -653,7 +653,7 @@ export default function Settings() {
             <div className="p-4 sm:p-5 flex flex-col sm:flex-row gap-2.5">
               <Button
                 type="button"
-                className="h-10 px-5 text-[13px] font-medium tracking-tight rounded-xl bg-cobalt hover:bg-cobalt-hover text-cobalt-ink shadow-xs transition-all duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35 cursor-pointer"
+                className="min-h-[44px] px-5 text-[12px] font-medium tracking-tight rounded-[12px] bg-primary hover:bg-primary-hover text-primary-foreground transition-colors duration-150 active:scale-[0.98] cursor-pointer"
                 onClick={() => navigate("/subscription")}
               >
                 <span>View Early Access &amp; Planned Tiers</span>
@@ -672,26 +672,26 @@ export default function Settings() {
           </h2>
           <div className="apple-grouped-card divide-y divide-border/40">
             <div className="p-4 sm:p-5 flex flex-wrap gap-2.5">
-              <Link to="/privacy" className="text-xs font-medium text-cobalt dark:text-sky-400 hover:underline px-2 py-1 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cobalt">
+              <Link to="/privacy" className="min-h-[44px] inline-flex items-center text-[12px] font-medium text-kinetic-ink hover:underline px-2 py-1 rounded-[12px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                 Privacy Policy
               </Link>
-              <Link to="/terms" className="text-xs font-medium text-cobalt dark:text-sky-400 hover:underline px-2 py-1 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cobalt">
+              <Link to="/terms" className="min-h-[44px] inline-flex items-center text-[12px] font-medium text-kinetic-ink hover:underline px-2 py-1 rounded-[12px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                 Terms &amp; Conditions
               </Link>
-              <Link to="/cookies" className="text-xs font-medium text-cobalt dark:text-sky-400 hover:underline px-2 py-1 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cobalt">
+              <Link to="/cookies" className="min-h-[44px] inline-flex items-center text-[12px] font-medium text-kinetic-ink hover:underline px-2 py-1 rounded-[12px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                 Cookie &amp; Hybrid Storage Policy
               </Link>
-              <Link to="/refund-policy" className="text-xs font-medium text-cobalt dark:text-sky-400 hover:underline px-2 py-1 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cobalt">
+              <Link to="/refund-policy" className="min-h-[44px] inline-flex items-center text-[12px] font-medium text-kinetic-ink hover:underline px-2 py-1 rounded-[12px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                 Refund Policy
               </Link>
-              <Link to="/account-deletion" className="text-xs font-medium text-cobalt dark:text-sky-400 hover:underline px-2 py-1 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cobalt">
+              <Link to="/account-deletion" className="min-h-[44px] inline-flex items-center text-[12px] font-medium text-kinetic-ink hover:underline px-2 py-1 rounded-[12px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                 Account Deletion Guide
               </Link>
             </div>
             <div className="p-4 sm:p-5 space-y-1.5 text-[12px] text-muted-foreground leading-relaxed">
-              <p className="font-semibold text-foreground text-[13px]">Open-Source Software &amp; Font Notices</p>
+              <p className="font-semibold text-foreground text-[15px]">Open-Source Software &amp; Font Notices</p>
               <p>
-                Built with React, Vite, Tailwind CSS, Radix UI, Framer Motion, and Lucide Icons (MIT / ISC), Supabase JS SDK (MIT), Remix Icon (Remix Icon License v1.0), Cuelume (MIT), DOMPurify / bundled dependencies (MPL-2.0 / Apache-2.0), self-hosted Inter, Instrument Serif, JetBrains Mono, and Orbitron typefaces (SIL Open Font License 1.1), and Natural Earth 110m map geometry (Public Domain).
+                Built with React, Vite, Tailwind CSS, Radix UI, Framer Motion, and Lucide Icons (MIT / ISC), Supabase JS SDK (MIT), Remix Icon (Remix Icon License v1.0), Cuelume (MIT), DOMPurify / bundled dependencies (MPL-2.0 / Apache-2.0), self-hosted Inter and JetBrains Mono typefaces (SIL Open Font License 1.1), and Natural Earth 110m map geometry (Public Domain).
               </p>
             </div>
           </div>
@@ -699,22 +699,22 @@ export default function Settings() {
 
         {/* ── 7. DATA RESET & ACCOUNT MANAGEMENT ── */}
         <div>
-          <h2 id="account-management-heading" className="apple-section-header text-destructive">
-            Danger Zone & Account Management
+          <h2 id="account-management-heading" className="apple-section-header text-foreground">
+            Account &amp; Data Reset
           </h2>
           <div className="apple-grouped-card divide-y divide-border/40">
             {/* Level 1: Reset Trajectory Progress */}
             <div className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
               <div className="flex items-start gap-3 max-w-xl">
-                <div className="apple-icon-badge bg-warning/15 border border-warning/30 text-warning shrink-0 mt-0.5">
+                <div className="apple-icon-badge bg-muted border border-border text-foreground shrink-0 mt-0.5">
                   <AlertTriangle className="size-4" aria-hidden="true" />
                 </div>
                 <div className="space-y-0.5">
                   <div className="flex items-center gap-2">
-                    <span className="text-[14px] font-semibold text-foreground tracking-tight">
+                    <span className="text-[15px] font-semibold text-foreground tracking-tight">
                       Reset Trajectory Progress
                     </span>
-                    <Badge variant="outline" className="border-amber-500/40 text-amber-700 dark:text-amber-400 text-[10px] px-1.5 py-0 font-medium">
+                    <Badge variant="outline" className="border-border text-muted-foreground text-[12px] px-2 py-0 font-medium">
                       Data Reset
                     </Badge>
                   </div>
@@ -726,7 +726,7 @@ export default function Settings() {
 
               <Button
                 variant="outline"
-                className="h-9 px-4 shrink-0 border-amber-500/40 text-amber-700 dark:text-amber-400 hover:bg-amber-500/10 font-medium tracking-tight text-[12px] transition-all duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-500/35 rounded-xl self-start sm:self-auto"
+                className="min-h-[44px] px-4 shrink-0 border-border text-foreground hover:bg-muted font-medium tracking-tight text-[12px] transition-colors duration-150 active:scale-[0.98] rounded-[12px] self-start sm:self-auto"
                 onClick={() => setResetDialogOpen(true)}
                 disabled={resetting}
               >
@@ -756,8 +756,8 @@ export default function Settings() {
               </div>
 
               <Button
-                variant="destructive"
-                className="h-9 px-4 shrink-0 bg-red-600 hover:bg-red-700 text-white font-medium tracking-tight text-[12px] transition-all duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-destructive/35 rounded-xl self-start sm:self-auto"
+                variant="outline"
+                className="min-h-[44px] px-4 shrink-0 border-foreground/30 text-foreground hover:bg-muted font-medium tracking-tight text-[12px] transition-colors duration-150 active:scale-[0.98] rounded-[12px] self-start sm:self-auto"
                 onClick={() => setDeleteDialogOpen(true)}
                 disabled={deleting}
               >
@@ -766,25 +766,25 @@ export default function Settings() {
             </div>
           </div>
           {resetError && (
-            <p className="text-xs text-destructive flex items-center gap-1.5 px-4 pt-2" role="alert">
+            <p className="text-[12px] text-foreground flex items-center gap-1.5 px-4 pt-2" role="alert">
               <AlertTriangle className="size-3.5" />
               <span>Unable to reset progress. Please try again.</span>
             </p>
           )}
           {resetSuccess && !resetError && (
-            <p className="text-xs text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5 px-4 pt-2" role="status">
+            <p className="text-[12px] text-kinetic-ink flex items-center gap-1.5 px-4 pt-2" role="status">
               <CheckCircle2 className="size-3.5" />
               <span>Trajectory progress has been reset.</span>
             </p>
           )}
           {deleteError && (
-            <p className="text-xs text-destructive flex items-center gap-1.5 px-4 pt-2" role="alert">
+            <p className="text-[12px] text-foreground flex items-center gap-1.5 px-4 pt-2" role="alert">
               <AlertTriangle className="size-3.5 shrink-0" />
               <span>
                 Unable to delete account. Please try again or email{" "}
                 <a
                   href="mailto:kineticusersupport@gmail.com?subject=Kinetic%20Account%20Deletion%20Support"
-                  className="underline underline-offset-2 font-medium text-foreground hover:text-cobalt"
+                  className="underline underline-offset-2 font-medium text-foreground hover:text-kinetic-ink"
                 >
                   kineticusersupport@gmail.com
                 </a>
@@ -802,18 +802,18 @@ export default function Settings() {
       <AlertDialog open={resetDialogOpen} onOpenChange={setResetDialogOpen}>
         <AlertDialogContent className="max-w-md">
           <AlertDialogHeader>
-            <div className="flex items-center gap-2 text-amber-600 dark:text-amber-400">
+            <div className="flex items-center gap-2 text-foreground">
               <AlertTriangle className="size-5" aria-hidden="true" />
               <AlertDialogTitle>Reset trajectory progress?</AlertDialogTitle>
             </div>
-            <AlertDialogDescription className="text-xs sm:text-sm">
+            <AlertDialogDescription className="text-[12px] sm:text-[15px]">
               Your login credentials and primary goal remain safe and intact. Only active and historical task records will be cleared. This action cannot be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="mt-4 gap-2">
-            <AlertDialogCancel className="min-h-10 text-xs sm:text-sm">Keep my progress</AlertDialogCancel>
+            <AlertDialogCancel className="min-h-[44px] text-[12px] sm:text-[15px]">Keep my progress</AlertDialogCancel>
             <AlertDialogAction
-              className="min-h-10 bg-amber-600 text-white hover:bg-amber-700 text-xs sm:text-sm font-semibold"
+              className="min-h-[44px] bg-primary text-primary-foreground hover:bg-primary-hover text-[12px] sm:text-[15px] font-semibold"
               onClick={() => void executeReset()}
             >
               Reset progress data
@@ -826,18 +826,18 @@ export default function Settings() {
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <AlertDialogContent className="max-w-md">
           <AlertDialogHeader>
-            <div className="flex items-center gap-2 text-destructive">
+            <div className="flex items-center gap-2 text-foreground">
               <AlertTriangle className="size-5" aria-hidden="true" />
               <AlertDialogTitle>Permanently delete account?</AlertDialogTitle>
             </div>
-            <AlertDialogDescription className="text-xs sm:text-sm">
+            <AlertDialogDescription className="text-[12px] sm:text-[15px]">
               This will permanently remove your goal, profile, and all trajectory history. You will be signed out immediately. This cannot be reversed.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="mt-4 gap-2">
-            <AlertDialogCancel className="min-h-11 text-xs sm:text-sm">Cancel</AlertDialogCancel>
+            <AlertDialogCancel className="min-h-[44px] text-[12px] sm:text-[15px]">Cancel</AlertDialogCancel>
             <AlertDialogAction
-              className="min-h-11 bg-red-600 text-white hover:bg-red-700 text-xs sm:text-sm font-medium"
+              className="min-h-[44px] border border-foreground/40 bg-card text-foreground hover:bg-muted text-[12px] sm:text-[15px] font-medium"
               onClick={() => void executeDelete()}
             >
               Delete account

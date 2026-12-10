@@ -5,6 +5,7 @@ export interface DataExportProfileInput {
   username?: string | null;
   timezone?: string | null;
   primary_goal?: string | null;
+  primary_goal_start_date?: string | null;
   primary_goal_target_date?: string | null;
   created_at?: string | null;
 }
@@ -38,6 +39,7 @@ export function buildDataExportPayload({
       username: profile?.username ?? null,
       timezone: profile?.timezone ?? null,
       primary_goal: profile?.primary_goal ?? null,
+      primary_goal_start_date: profile?.primary_goal_start_date ?? null,
       primary_goal_target_date: profile?.primary_goal_target_date ?? null,
       created_at: profile?.created_at ?? null,
     },

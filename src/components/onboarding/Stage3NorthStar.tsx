@@ -56,14 +56,14 @@ export function Stage3NorthStar({ goal, category, onChange, onNext, onBack }: St
       </div>
 
       {/* Soft Elevated Goal Input Card */}
-      <div className="relative rounded-[24px] bg-card p-4 shadow-tactile-md space-y-3">
+      <div className="relative rounded-[20px] border border-border bg-card p-4 space-y-3">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
-            <Target className="size-3.5 text-kinetic" aria-hidden="true" /> Primary Focus
+          <span className="text-[12px] font-semibold text-muted-foreground flex items-center gap-1.5">
+            <Target className="size-3.5 text-kinetic-ink" aria-hidden="true" /> Primary Focus
           </span>
           <div className="flex items-center gap-2">
             {detectedDomain && detectedDomain !== "general" && (
-              <span className="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-kinetic/10 text-kinetic-ink">
+              <span className="text-[12px] font-medium px-2.5 py-0.5 rounded-[12px] bg-primary/10 text-kinetic-ink">
                 {DOMAIN_LABELS[detectedDomain]}
               </span>
             )}
@@ -106,7 +106,7 @@ export function Stage3NorthStar({ goal, category, onChange, onNext, onBack }: St
           }}
           placeholder="e.g. Study consistently for finals or Run a 5K..."
           className={cn(
-            "w-full resize-none rounded-2xl border border-transparent bg-muted/45 p-3.5 text-xs sm:text-sm text-foreground placeholder:text-muted-foreground focus:bg-background focus:border-border/60 focus:outline-none focus:ring-2 focus:ring-cobalt/35 transition-[background-color,border-color,box-shadow] leading-relaxed",
+            "w-full resize-none rounded-2xl border border-transparent bg-muted/45 p-3.5 text-xs sm:text-sm text-foreground placeholder:text-muted-foreground focus:bg-background focus:border-border/60 focus:outline-none focus:ring-2 focus:ring-ring transition-[background-color,border-color,box-shadow] leading-relaxed",
             isOverLimit && "border-destructive focus:ring-destructive/30",
           )}
         />
@@ -149,10 +149,10 @@ export function Stage3NorthStar({ goal, category, onChange, onNext, onBack }: St
                 transition={TIS_SPRINGS.snap}
                 onClick={() => handleChipClick(chip.text, chip.domain)}
                 className={cn(
-                  "text-left rounded-[20px] p-3 sm:p-3.5 min-h-[48px] text-xs transition-[background-color,box-shadow,transform] flex items-center justify-between gap-2.5 group cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cobalt/40",
+                  "text-left rounded-[20px] p-3 sm:p-3.5 min-h-[48px] text-xs transition-[background-color,box-shadow,transform] flex items-center justify-between gap-2.5 group cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   isSelected
-                    ? "bg-kinetic/[0.08] ring-1 ring-kinetic/40 text-foreground font-semibold shadow-tactile-selected"
-                    : "bg-card text-foreground shadow-tactile-sm hover:bg-card/90",
+                    ? "bg-primary/10 ring-1 ring-primary/40 text-foreground font-semibold"
+                    : "bg-card border border-border text-foreground hover:bg-muted/30",
                 )}
               >
                 <span className="text-foreground/90 group-hover:text-foreground transition-colors leading-snug flex-1 min-w-0 text-pretty text-xs">
@@ -170,7 +170,7 @@ export function Stage3NorthStar({ goal, category, onChange, onNext, onBack }: St
                     {chip.label}
                   </span>
                   {isSelected && (
-                    <span className="size-4 rounded-full bg-kinetic text-white flex items-center justify-center">
+                    <span className="size-4 rounded-full bg-primary text-primary-foreground flex items-center justify-center">
                       <Check className="size-2.5 stroke-[3]" />
                     </span>
                   )}
@@ -191,7 +191,7 @@ export function Stage3NorthStar({ goal, category, onChange, onNext, onBack }: St
             soundEngine.playNavigation();
             onBack();
           }}
-          className="min-h-[48px] px-5 rounded-2xl bg-muted/60 hover:bg-muted/85 text-foreground shadow-none"
+          className="min-h-[48px] px-5 rounded-[12px]"
         >
           Back
         </Button>

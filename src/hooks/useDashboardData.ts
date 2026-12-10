@@ -8,8 +8,30 @@ import {
   applyOfflineQueueLocally,
   executeOrQueueQuestMutation,
   flushOfflineQuestQueue,
+  hydrateOfflineQuestQueueFromVault,
   readOfflineQuestQueue,
 } from "@/lib/offlineSyncQueue";
+import {
+  applyPendingCompletionsLocally,
+  buildCompletionEvent,
+  cancelScheduledCompletionFlush,
+  enqueueCompletionEvent,
+  fetchCompletionDeltas,
+  flushCompletionQueue,
+  hydrateQuestsWithCompletions,
+  mergeCompletionDeltas,
+  scheduleDebouncedCompletionFlush,
+  stripQuestCompletionFields,
+} from "@/lib/completionsSync";
+import {
+  readCachedCompletions,
+  readCachedGameState,
+  readPendingCompletionsQueue,
+  writeCachedCompletions,
+  writeCachedGameState,
+  type CompletionRow,
+} from "@/lib/localVault";
+import { toLocalDateKey } from "@/lib/paceEngine";
 
 // Focus & Cadence Model: allows up to 6 active quests at a time
 // strictly partitioned as: 1 Primary Focus + up to 5 Supporting Routines.
@@ -165,6 +187,38 @@ export function occupiesActiveSlot(quest: Quest, today: string, timezone: string
   return !isQuestExpired(quest, today, timezone);
 }
 
+export function countReservedSlots(
+  quests: Quest[],
+  today: string,
+  timezone: string,
+  excludeQuestId?: string,
+): { focusCount: number; routineCount: number } {
+  let focusCount = 0;
+  let routineCount = 0;
+
+  for (const q of quests) {
+    if (!q || (excludeQuestId && q.id === excludeQuestId)) continue;
+    const role = getQuestRole(q);
+
+    if (role === "focus") {
+      const isActiveToday = occupiesActiveSlot(q, today, timezone);
+      const isCompletedToday = q.completed && isQuestResolvedToday(q, today, timezone);
+      if (isActiveToday || isCompletedToday) {
+        focusCount += 1;
+      }
+    } else {
+      const isActiveToday = occupiesActiveSlot(q, today, timezone);
+      const isScheduledFuture =
+        !q.completed && !q.failed && Boolean(q.scheduledFor && q.scheduledFor > today);
+      if (isActiveToday || isScheduledFuture) {
+        routineCount += 1;
+      }
+    }
+  }
+
+  return { focusCount, routineCount };
+}
+
 // Founder Decision (Quest recurrence chunk): a recurring series survives
 // every occurrence — completing or missing one does not end the series.
 // The next occurrence appears automatically once (a) the series' most
@@ -209,9 +263,11 @@ export function nextOccurrencesToCreate(
   );
 
   const created: Quest[] = [];
-  const active = quests.filter((q) => occupiesActiveSlot(q, todayStr, timezone));
-  let activeFocusCount = active.filter((q) => getQuestRole(q) === "focus").length;
-  let activeRoutineCount = active.filter((q) => getQuestRole(q) === "routine").length;
+  let { focusCount: activeFocusCount, routineCount: activeRoutineCount } = countReservedSlots(
+    quests,
+    todayStr,
+    timezone,
+  );
 
   const mostRecentBySeriesId = new Map<string, Quest>();
   const roleBySeriesId = new Map<string, QuestRole>();
@@ -249,10 +305,13 @@ export function nextOccurrencesToCreate(
     const hasPendingFutureOccurrence = occurrences.some(
       (q) => !q.completed && !q.failed && Boolean(q.scheduledFor && q.scheduledFor > todayStr),
     );
-    const isResolved = mostRecent.completed || mostRecent.failed;
+    const isClosedOrExpired =
+      mostRecent.completed ||
+      mostRecent.failed ||
+      isQuestExpired(mostRecent, todayStr, timezone);
     const isEligibleToday = (mostRecent.recurrenceDays ?? []).includes(todayWeekday);
 
-    if (isResolved && isEligibleToday && !alreadyHasToday && !hasPendingFutureOccurrence) {
+    if (isClosedOrExpired && isEligibleToday && !alreadyHasToday && !hasPendingFutureOccurrence) {
       const next: Quest = {
         ...mostRecent,
         id: crypto.randomUUID(),
@@ -276,6 +335,9 @@ export function nextOccurrencesToCreate(
 
 export function useDashboardData(userId?: string, timezone?: string | null) {
   const [state, setState] = useState<DashboardState>(emptyState);
+  const [completions, setCompletions] = useState<CompletionRow[]>([]);
+  const completionsRef = useRef<CompletionRow[]>([]);
+  const rawQuestsRef = useRef<Quest[]>([]);
   // The user's server-authoritative local calendar date, as of the last
   // successful load() — the same value load()'s own sweep already
   // computes via getServerLocalDate(timezone). `activeQuests` (below) is a
@@ -285,6 +347,7 @@ export function useDashboardData(userId?: string, timezone?: string | null) {
   // default (see occupiesActiveSlot). Null only before the first load
   // resolves, when state.quests is empty anyway.
   const [todayStr, setTodayStr] = useState<string | null>(null);
+  const [serverNowMs, setServerNowMs] = useState<number | null>(null);
   const [loading, setLoading] = useState(Boolean(userId));
   const [saving, setSaving] = useState(false);
   // Synchronous re-entrancy guard for the three write functions below.
@@ -472,8 +535,24 @@ export function useDashboardData(userId?: string, timezone?: string | null) {
         },
       ];
 
+      const mockCompletions: CompletionRow[] = mockQuests
+        .filter((q) => q.completed)
+        .map((q) => ({
+          id: `mock-${q.id}`,
+          quest_id: q.id,
+          day_key: toLocalDateKey(q.resolvedAt ?? q.createdAt, timezone || "UTC"),
+          units: 1,
+          client_event_id: `mock-evt-${q.id}`,
+          completed_at: q.resolvedAt ?? q.createdAt,
+          updated_at: q.resolvedAt ?? q.createdAt,
+          cancelled_at: null,
+        }));
+      rawQuestsRef.current = mockQuests.map(stripQuestCompletionFields);
+      completionsRef.current = mockCompletions;
+      setCompletions(mockCompletions);
       setState({ quests: mockQuests });
       setTodayStr(todayDate);
+      setServerNowMs(now.getTime());
       setLoading(false);
       setError(false);
       return;
@@ -481,67 +560,161 @@ export function useDashboardData(userId?: string, timezone?: string | null) {
 
     setLoading(true);
     try {
+      // 1. Hydrate immediately from Capacitor Preferences vault + offline queues
+      await hydrateOfflineQuestQueueFromVault(userId);
+      const [cachedGameState, cachedCompletions, pendingCompletionEvents] = await Promise.all([
+        readCachedGameState(userId),
+        readCachedCompletions(userId),
+        readPendingCompletionsQueue(userId),
+      ]);
+      const pendingQuestQueue = readOfflineQuestQueue(userId);
+      if (cachedGameState.quests.length > 0 || cachedCompletions.rows.length > 0) {
+        const localRawQuests =
+          pendingQuestQueue.length > 0
+            ? applyOfflineQueueLocally(cachedGameState.quests, pendingQuestQueue)
+            : cachedGameState.quests;
+        const localEffectiveCompletions = applyPendingCompletionsLocally(
+          cachedCompletions.rows,
+          pendingCompletionEvents,
+        );
+        rawQuestsRef.current = localRawQuests;
+        completionsRef.current = localEffectiveCompletions;
+        setCompletions(localEffectiveCompletions);
+        setState({ quests: hydrateQuestsWithCompletions(localRawQuests, localEffectiveCompletions) });
+      }
+
+      // 2. Flush offline quest & completion queues on open before reading deltas
       await flushOfflineQuestQueue(userId);
+      const flushedCompletions = await flushCompletionQueue(userId);
+      let workingCompletions = cachedCompletions.rows;
+      let nextSyncCursor = cachedCompletions.lastSyncAt;
+      if (flushedCompletions.syncedCount > 0 && flushedCompletions.returnedRows.length > 0) {
+        workingCompletions = mergeCompletionDeltas(workingCompletions, flushedCompletions.returnedRows);
+        for (const r of flushedCompletions.returnedRows) {
+          if (r.updated_at && (!nextSyncCursor || r.updated_at > nextSyncCursor)) {
+            nextSyncCursor = r.updated_at;
+          }
+        }
+      }
+
       for (let attempt = 0; attempt < attempts; attempt++) {
-        const { data, error: dbError } = await supabase
-          .from("game_state")
-          .select("quests")
-          .eq("user_id", userId)
-          .maybeSingle();
+        // 3. Delta check on game_state: compare updated_at before fetching full quests JSON
+        let rawQuests = cachedGameState.quests;
+        let nextGameStateUpdatedAt = cachedGameState.updatedAt;
+        let fetchedGameStateOk = false;
 
-        if (!dbError && data) {
-          const serverQuests = Array.isArray(data.quests) ? data.quests as unknown as Quest[] : [];
-          const pendingQueue = readOfflineQuestQueue(userId);
-          const loadedQuests = pendingQueue.length > 0
-            ? applyOfflineQueueLocally(serverQuests, pendingQueue)
-            : serverQuests;
-          // Server-authoritative clock: never the client's own Date(). See
-          // @/lib/serverTime — this fetches the server's real UTC instant
-          // and converts it through the user's stored IANA timezone.
-          const serverLocal = await getServerLocalDate(timezone);
-          setTodayStr(serverLocal.dateStr);
+        if (cachedGameState.updatedAt) {
+          const { data: meta, error: metaErr } = await supabase
+            .from("game_state")
+            .select("updated_at")
+            .eq("user_id", userId)
+            .maybeSingle();
 
-          // Sweep: any quest that is now expired-and-not-yet-marked-failed
-          // gets marked failed exactly once. This is a real, persisted
-          // write, not a derived value — Trajectory itself is derived
-          // separately (see lib/trajectory.ts's deriveTrajectory), directly
-          // from this same `quests` array, so marking a Quest failed here
-          // is the only write this sweep needs to make correct.
-          const toExpire = loadedQuests.filter((quest) => isQuestExpired(quest, serverLocal.dateStr, timezone || "UTC"));
-          const expiredQuests = toExpire.length > 0
-            ? loadedQuests.map((quest) => isQuestExpired(quest, serverLocal.dateStr, timezone || "UTC")
-                ? { ...quest, failed: true, resolvedAt: serverLocal.instant.toISOString() }
-                : quest)
-            : loadedQuests;
+          if (!metaErr && meta && meta.updated_at === cachedGameState.updatedAt) {
+            fetchedGameStateOk = true;
+          } else if (!metaErr) {
+            const { data, error: dbError } = await supabase
+              .from("game_state")
+              .select("quests, updated_at")
+              .eq("user_id", userId)
+              .maybeSingle();
+            if (!dbError && data) {
+              rawQuests = Array.isArray(data.quests) ? (data.quests as unknown as Quest[]) : [];
+              nextGameStateUpdatedAt = data.updated_at ?? null;
+              fetchedGameStateOk = true;
+            }
+          }
+        } else {
+          const { data, error: dbError } = await supabase
+            .from("game_state")
+            .select("quests, updated_at")
+            .eq("user_id", userId)
+            .maybeSingle();
+          if (!dbError && data) {
+            rawQuests = Array.isArray(data.quests) ? (data.quests as unknown as Quest[]) : [];
+            nextGameStateUpdatedAt = data.updated_at ?? null;
+            fetchedGameStateOk = true;
+          }
+        }
 
-          // Continuation runs against the post-expiry quest list — a series
-          // whose occurrence just got swept to failed above is immediately
-          // eligible to continue in this same pass if today is a
-          // recurrence day, rather than waiting for a second load.
-          const toCreate = nextOccurrencesToCreate(expiredQuests, serverLocal.dateStr, serverLocal.weekday, serverLocal.instant, timezone || "UTC");
-          const sweptQuests = toCreate.length > 0 ? [...expiredQuests, ...toCreate] : expiredQuests;
-
-          if (toExpire.length > 0 || toCreate.length > 0) {
-            setState({ quests: sweptQuests });
-            setError(false);
-            setLoading(false);
-            await executeOrQueueQuestMutation(userId, {
-              op: "sweep",
-              expireIds: toExpire.map((q) => q.id),
-              createQuests: toCreate,
-            }).catch((err) => console.warn("[useDashboardData] Sweep mutation warning:", err));
-            return;
+        if (fetchedGameStateOk) {
+          // 4. Delta read on completions (only rows updated since lastSyncAt)
+          try {
+            const deltaRes = await fetchCompletionDeltas(userId, nextSyncCursor);
+            workingCompletions = mergeCompletionDeltas(workingCompletions, deltaRes.rows);
+            if (deltaRes.maxUpdatedAt) {
+              nextSyncCursor = deltaRes.maxUpdatedAt;
+            }
+            await writeCachedCompletions(userId, {
+              rows: workingCompletions,
+              lastSyncAt: nextSyncCursor,
+            });
+          } catch (compErr) {
+            console.warn("[useDashboardData] Completions delta read warning:", compErr);
           }
 
-          setState({ quests: loadedQuests });
+          const remainingPendingCompletions = await readPendingCompletionsQueue(userId);
+          const effectiveCompletions = applyPendingCompletionsLocally(
+            workingCompletions,
+            remainingPendingCompletions,
+          );
+
+          const pendingQueue = readOfflineQuestQueue(userId);
+          const loadedQuests = (pendingQueue.length > 0
+            ? applyOfflineQueueLocally(rawQuests, pendingQueue)
+            : rawQuests
+          ).map(stripQuestCompletionFields);
+
+          await writeCachedGameState(userId, {
+            quests: loadedQuests,
+            updatedAt: nextGameStateUpdatedAt,
+          });
+
+          const serverLocal = await getServerLocalDate(timezone);
+          setTodayStr(serverLocal.dateStr);
+          setServerNowMs(serverLocal.instant.getTime());
+
+          // Phase A/B Rule 5: No explicit "failed" marks and no client-side sweep for misses;
+          // a sweep may only create new recurring quest occurrences for today.
+          const hydratedForSweep = hydrateQuestsWithCompletions(loadedQuests, effectiveCompletions);
+          const toCreateRaw = nextOccurrencesToCreate(
+            hydratedForSweep,
+            serverLocal.dateStr,
+            serverLocal.weekday,
+            serverLocal.instant,
+            timezone || "UTC",
+          );
+          const toCreate = toCreateRaw.map(stripQuestCompletionFields);
+          const sweptRawQuests = toCreate.length > 0 ? [...loadedQuests, ...toCreate] : loadedQuests;
+
+          rawQuestsRef.current = sweptRawQuests;
+          completionsRef.current = effectiveCompletions;
+          setCompletions(effectiveCompletions);
+          setState({ quests: hydrateQuestsWithCompletions(sweptRawQuests, effectiveCompletions) });
           setError(false);
           setLoading(false);
+
+          if (toCreate.length > 0) {
+            await executeOrQueueQuestMutation(userId, {
+              op: "sweep",
+              expireIds: [],
+              createQuests: toCreate,
+            }).catch((err) => console.warn("[useDashboardData] Sweep mutation warning:", err));
+          }
           return;
         }
         if (attempt < attempts - 1) {
           await new Promise((resolve) => setTimeout(resolve, delayMs));
         }
       }
+
+      // Offline fallback: stay operational from Capacitor Preferences cache without erroring if cache exists
+      if (cachedGameState.quests.length > 0) {
+        setError(false);
+        setLoading(false);
+        return;
+      }
+
       const fallbackPending = readOfflineQuestQueue(userId);
       if (fallbackPending.length > 0) {
         setState((prev) => ({
@@ -551,25 +724,72 @@ export function useDashboardData(userId?: string, timezone?: string | null) {
       setError(true);
       setLoading(false);
     } catch {
-      setError(true);
+      setError(rawQuestsRef.current.length > 0 ? false : true);
       setLoading(false);
     }
   }, [userId, timezone]);
+
+  const commitSyncedCompletionRows = useCallback(async (returnedRows: CompletionRow[]) => {
+    if (!userId || returnedRows.length === 0) return;
+    const pendingNow = await readPendingCompletionsQueue(userId);
+    const cachedComp = await readCachedCompletions(userId);
+    const mergedServer = mergeCompletionDeltas(cachedComp.rows, returnedRows);
+    const nextCursor = returnedRows.reduce(
+      (max, r) => (r.updated_at && (!max || r.updated_at > max) ? r.updated_at : max),
+      cachedComp.lastSyncAt,
+    );
+    await writeCachedCompletions(userId, {
+      rows: mergedServer,
+      lastSyncAt: nextCursor,
+    });
+    const effective = applyPendingCompletionsLocally(mergedServer, pendingNow);
+    completionsRef.current = effective;
+    setCompletions(effective);
+    if (rawQuestsRef.current.length > 0) {
+      setState({ quests: hydrateQuestsWithCompletions(rawQuestsRef.current, effective) });
+    }
+  }, [userId]);
+
+  const flushPendingWrites = useCallback(async () => {
+    if (!userId || userId === "dev-mock-user") return { syncedCount: 0, remainingCount: 0 };
+    cancelScheduledCompletionFlush();
+    await flushOfflineQuestQueue(userId);
+    const res = await flushCompletionQueue(userId);
+    if (res.syncedCount > 0 && res.returnedRows.length > 0) {
+      await commitSyncedCompletionRows(res.returnedRows);
+    }
+    return { syncedCount: res.syncedCount, remainingCount: res.remainingCount };
+  }, [userId, commitSyncedCompletionRows]);
 
   useEffect(() => { void load(); }, [load]);
 
   useEffect(() => {
     if (!userId || userId === "dev-mock-user" || typeof window === "undefined") return;
     const handleOnline = () => {
-      void flushOfflineQuestQueue(userId).then((res) => {
+      void flushPendingWrites().then((res) => {
         if (res.syncedCount > 0) {
           void load();
         }
       });
     };
+    const handleVisibilityOrHide = () => {
+      if (document.visibilityState === "hidden") {
+        void flushPendingWrites();
+      }
+    };
+    const handlePageHide = () => {
+      void flushPendingWrites();
+    };
     window.addEventListener("online", handleOnline);
-    return () => window.removeEventListener("online", handleOnline);
-  }, [userId, load]);
+    document.addEventListener("visibilitychange", handleVisibilityOrHide);
+    window.addEventListener("pagehide", handlePageHide);
+    return () => {
+      cancelScheduledCompletionFlush();
+      window.removeEventListener("online", handleOnline);
+      document.removeEventListener("visibilitychange", handleVisibilityOrHide);
+      window.removeEventListener("pagehide", handlePageHide);
+    };
+  }, [userId, load, flushPendingWrites]);
 
   const persistMutations = useCallback(async (mutations: QuestMutationPayload[]) => {
     if (!userId) return { error: null };
@@ -577,7 +797,17 @@ export function useDashboardData(userId?: string, timezone?: string | null) {
       for (const m of mutations) {
         const res = await executeOrQueueQuestMutation(userId, m);
         if (!res.queued && res.quests) {
-          setState({ quests: res.quests });
+          const cleanDefs = res.quests.map(stripQuestCompletionFields);
+          rawQuestsRef.current = cleanDefs;
+          const cached = await readCachedGameState(userId);
+          await writeCachedGameState(userId, { quests: cleanDefs, updatedAt: cached.updatedAt });
+          setState({ quests: hydrateQuestsWithCompletions(cleanDefs, completionsRef.current) });
+        } else if (res.queued) {
+          const updatedDefs = (rawQuestsRef.current.length > 0 ? rawQuestsRef.current : []).map(
+            stripQuestCompletionFields,
+          );
+          const cached = await readCachedGameState(userId);
+          await writeCachedGameState(userId, { quests: updatedDefs, updatedAt: cached.updatedAt });
         }
       }
       return { error: null };
@@ -587,54 +817,95 @@ export function useDashboardData(userId?: string, timezone?: string | null) {
     }
   }, [userId, load]);
 
-  // Completion: the constitutional recognition that reality has changed
-  // (see Completion definition, §4 — "reality has been updated
-  // accordingly... Nothing more is required"). This performs only the
-  // reality change: marking the quest completed and persisting that
-  // fact. It does not touch XP, credits, stats, level, or a trajectory
-  // counter — none of those exist in DashboardState any more (see the
-  // Founder Decision on DashboardState above). Trajectory for a
-  // completed, goal-linked Quest becomes visible the next time
-  // deriveTrajectory(state.quests) runs (Journey/Dashboard), because
-  // `completed: true` on this Quest is now part of its input — no
-  // separate counter to keep in sync.
-  const completeQuests = useCallback(async (questIds: string[]) => {
+  const completeQuests = useCallback(async (
+    questIds: string[],
+    opts?: { flushNow?: boolean; dayKeyOverride?: string },
+  ) => {
     const uniqueIds = Array.from(new Set(questIds.filter(Boolean)));
     if (!userId || writeLockRef.current || uniqueIds.length === 0) return { error: null };
 
     const targetSet = new Set(uniqueIds);
-    const hasPending = state.quests.some(
+    const toComplete = state.quests.filter(
       (item) => targetSet.has(item.id) && !item.completed && !item.failed
     );
-    if (!hasPending) return { error: null };
+    if (toComplete.length === 0) return { error: null };
 
-    const serverLocal = await getServerLocalDate(timezone);
-    const resolvedIso = serverLocal.instant.toISOString();
-    const nextQuests = state.quests.map((item) =>
-      targetSet.has(item.id) && !item.completed && !item.failed
-        ? { ...item, completed: true, resolvedAt: resolvedIso }
-        : item
-    );
-
+    // Phase B.7: Offline/device timestamps come from the device; day_key comes from device time + stored timezone.
+    const deviceIso = new Date().toISOString();
     writeLockRef.current = true;
     setSaving(true);
-    setState((prev) => ({ ...prev, quests: nextQuests }));
-    const mutations: QuestMutationPayload[] = state.quests
-      .filter((item) => targetSet.has(item.id) && !item.completed && !item.failed)
-      .map((item) => ({
-        op: "patch",
+
+    let workingCompletions = completionsRef.current;
+    for (const item of toComplete) {
+      const evt = buildCompletionEvent({
         questId: item.id,
-        updates: { completed: true, resolvedAt: resolvedIso },
-      }));
-    const { error: dbError } = await persistMutations(mutations);
+        timezone: timezone || "UTC",
+        deviceTimestamp: deviceIso,
+        dayKeyOverride: opts?.dayKeyOverride,
+        units: 1,
+        cancelledAt: null,
+      });
+      await enqueueCompletionEvent(userId, evt);
+      workingCompletions = applyPendingCompletionsLocally(workingCompletions, [evt]);
+    }
+
+    completionsRef.current = workingCompletions;
+    setCompletions(workingCompletions);
+
+    const baseDefinitions = rawQuestsRef.current.length > 0
+      ? rawQuestsRef.current
+      : state.quests.map(stripQuestCompletionFields);
+    rawQuestsRef.current = baseDefinitions;
+    setState({ quests: hydrateQuestsWithCompletions(baseDefinitions, workingCompletions) });
+
+    if (opts?.flushNow) {
+      await flushPendingWrites();
+    } else {
+      scheduleDebouncedCompletionFlush(userId, (returnedRows) => {
+        void commitSyncedCompletionRows(returnedRows);
+      });
+    }
+
     writeLockRef.current = false;
     setSaving(false);
-    return { error: dbError };
-  }, [persistMutations, state, userId, timezone]);
+    return { error: null };
+  }, [state.quests, userId, timezone, flushPendingWrites, commitSyncedCompletionRows]);
 
-  const completeQuest = useCallback(async (questId: string) => {
-    return completeQuests([questId]);
+  const completeQuest = useCallback(async (
+    questId: string,
+    opts?: { flushNow?: boolean; dayKeyOverride?: string },
+  ) => {
+    return completeQuests([questId], opts);
   }, [completeQuests]);
+
+  const undoCompletion = useCallback(async (questId: string, dayKey?: string) => {
+    if (!userId || !questId) return { error: null };
+    const cancelledIso = new Date().toISOString();
+    const existing = completionsRef.current.find(
+      (c) => c.quest_id === questId && !c.cancelled_at && (!dayKey || c.day_key === dayKey),
+    );
+    const evt = buildCompletionEvent({
+      questId,
+      timezone: timezone || "UTC",
+      deviceTimestamp: existing?.completed_at ?? cancelledIso,
+      dayKeyOverride: dayKey ?? existing?.day_key,
+      units: existing?.units ?? 1,
+      cancelledAt: cancelledIso,
+    });
+    await enqueueCompletionEvent(userId, evt);
+    const updatedCompletions = applyPendingCompletionsLocally(completionsRef.current, [evt]);
+    completionsRef.current = updatedCompletions;
+    setCompletions(updatedCompletions);
+    const baseDefinitions = rawQuestsRef.current.length > 0
+      ? rawQuestsRef.current
+      : state.quests.map(stripQuestCompletionFields);
+    setState({ quests: hydrateQuestsWithCompletions(baseDefinitions, updatedCompletions) });
+
+    scheduleDebouncedCompletionFlush(userId, (returnedRows) => {
+      void commitSyncedCompletionRows(returnedRows);
+    });
+    return { error: null };
+  }, [userId, timezone, state.quests, commitSyncedCompletionRows]);
 
   // Founder Decision (Cancel/abandon chunk): an honest way to say "I'm
   // not doing this" — distinct from letting a Quest silently expire.
@@ -1206,5 +1477,9 @@ export function useDashboardData(userId?: string, timezone?: string | null) {
     seedOnboardingRoutines,
     reload: load,
     todayStr,
+    serverNowMs,
+    completions,
+    undoCompletion,
+    flushPendingWrites,
   };
 }

@@ -14,7 +14,7 @@ import android.graphics.Typeface;
 
 /**
  * Renders Kinetic's ±10% Buffer Cone trajectory chart into a crisp ARGB_8888 Bitmap
- * styled with Machined Carbon (dark) and Warm Limestone (light) tokens.
+ * styled with Woodsmoke (#0e0f10 dark / #fafafa light) and Electric Blue (#5E8BFF).
  */
 public final class WidgetConeRenderer {
 
@@ -36,15 +36,15 @@ public final class WidgetConeRenderer {
         Canvas canvas = new Canvas(bitmap);
         boolean dark = WidgetStorage.isDarkMode(context);
 
-        int bgFill = dark ? Color.parseColor("#141517") : Color.parseColor("#FFFFFF");
-        int borderStroke = dark ? Color.parseColor("#2B2E33") : Color.parseColor("#E5E1D8");
-        int guideColor = dark ? Color.parseColor("#343840") : Color.parseColor("#D4D8DF");
-        int labelColor = dark ? Color.parseColor("#9095A0") : Color.parseColor("#5E6470");
+        int bgFill = dark ? Color.parseColor("#181A1B") : Color.parseColor("#FFFFFF");
+        int borderStroke = dark ? Color.parseColor("#404245") : Color.parseColor("#E5E6E7");
+        int guideColor = dark ? Color.parseColor("#404245") : Color.parseColor("#D5D6D7");
+        int labelColor = dark ? Color.parseColor("#A3A5A8") : Color.parseColor("#54575A");
 
-        int emerald = dark ? Color.parseColor("#4BD2A1") : Color.parseColor("#059669");
+        int accentBlue = dark ? Color.parseColor("#5E8BFF") : Color.parseColor("#2955D9");
         int accent = isBufferWarning
-                ? (dark ? Color.parseColor("#F09E19") : Color.parseColor("#B45309"))
-                : emerald;
+                ? (dark ? Color.parseColor("#A3A5A8") : Color.parseColor("#54575A"))
+                : accentBlue;
 
         float radius = 26f;
         RectF bounds = new RectF(1.5f, 1.5f, safeW - 1.5f, safeH - 1.5f);
@@ -101,8 +101,8 @@ public final class WidgetConeRenderer {
         conePaint.setStyle(Paint.Style.FILL);
         conePaint.setShader(new LinearGradient(
                 x0, yBase, xEnd, yTargetEnd,
-                dark ? Color.argb(12, 75, 210, 161) : Color.argb(16, 5, 150, 105),
-                dark ? Color.argb(64, 75, 210, 161) : Color.argb(52, 5, 150, 105),
+                dark ? Color.argb(14, 94, 139, 255) : Color.argb(14, 41, 85, 217),
+                dark ? Color.argb(64, 94, 139, 255) : Color.argb(48, 41, 85, 217),
                 Shader.TileMode.CLAMP
         ));
         canvas.drawPath(conePath, conePaint);

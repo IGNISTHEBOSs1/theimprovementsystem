@@ -70,7 +70,7 @@ export function CapacityMeter({
         <Button
           type="button"
           onClick={onAddPressed}
-          className="min-h-10 px-4 py-2 rounded-full bg-cobalt hover:bg-cobalt-hover text-white font-medium tracking-tight text-xs shadow-xs transition-[background-color,transform] duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt/35 flex items-center gap-1.5 shrink-0 cursor-pointer"
+          className="min-h-[44px] px-4 py-2 rounded-[12px] bg-primary hover:bg-primary-hover text-primary-foreground font-medium tracking-tight text-[12px] transition-colors duration-150 active:scale-[0.98] flex items-center gap-1.5 shrink-0 cursor-pointer"
           aria-label="Create task"
         >
           <Plus className="size-3.5 stroke-[2.2]" aria-hidden="true" />

@@ -1,0 +1,269 @@
+/**
+ * Canonical Color Palette & Design Token Single Source of Truth.
+ *
+ * Every color used across CSS variables, Tailwind utilities, React components,
+ * HTML Canvas, and inline SVG MUST originate from this file so the entire app's
+ * palette can be inspected, tested, and updated from one location.
+ *
+ * Brand System:
+ * - Primary Surface Family (90%): Woodsmoke (#0e0f10 dark ground, #181a1b cards)
+ * - Accent Color (10%): Electric Blue (#5E8BFF)
+ */
+
+export const WOODSMOKE = {
+  "50": "#fafafa",
+  "100": "#f4f5f5",
+  "200": "#e5e6e7",
+  "300": "#d5d6d7",
+  "400": "#a3a5a8",
+  "500": "#737679",
+  "600": "#54575a",
+  "700": "#404245",
+  "800": "#282929",
+  "900": "#181a1b",
+  "950": "#0e0f10",
+} as const;
+
+export const ACCENT = {
+  /** Canonical Electric Blue accent (#5E8BFF). */
+  DEFAULT: "#5E8BFF",
+  /** Darker hover stop for filled accent controls. */
+  hover: "#4D7AFF",
+  /** Accessible darkened blue for small text links on light Woodsmoke-50/white cards (>= 4.5:1). */
+  inkLight: "#2955D9",
+  inkLightHover: "#1F44B8",
+  /** Pure white surface stop used only for light-mode elevated cards. */
+  surfaceWhite: "#ffffff",
+} as const;
+
+export const COLOR_PALETTE = {
+  woodsmoke: WOODSMOKE,
+  accent: ACCENT,
+} as const;
+
+/** Converts #RRGGBB hex to space-separated HSL channels ("H S% L%") for Tailwind/shadcn vars. */
+export function hexToHslChannels(hex: string): string {
+  const clean = hex.replace("#", "").trim();
+  const full = clean.length === 3
+    ? clean.split("").map((c) => c + c).join("")
+    : clean;
+  const r = parseInt(full.slice(0, 2), 16) / 255;
+  const g = parseInt(full.slice(2, 4), 16) / 255;
+  const b = parseInt(full.slice(4, 6), 16) / 255;
+
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  let h = 0;
+  let s = 0;
+  const l = (max + min) / 2;
+
+  if (max !== min) {
+    const d = max - min;
+    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    switch (max) {
+      case r:
+        h = (g - b) / d + (g < b ? 6 : 0);
+        break;
+      case g:
+        h = (b - r) / d + 2;
+        break;
+      case b:
+        h = (r - g) / d + 4;
+        break;
+    }
+    h /= 6;
+  }
+
+  return `${Math.round(h * 360)} ${Math.round(s * 100)}% ${Math.round(l * 100)}%`;
+}
+
+/** Converts #RRGGBB hex + alpha [0..1] to an rgba(...) string for Canvas & inline styles. */
+export function hexToRgba(hex: string, alpha: number): string {
+  const clean = hex.replace("#", "").trim();
+  const full = clean.length === 3
+    ? clean.split("").map((c) => c + c).join("")
+    : clean;
+  const r = parseInt(full.slice(0, 2), 16);
+  const g = parseInt(full.slice(2, 4), 16);
+  const b = parseInt(full.slice(4, 6), 16);
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
+/** Relative luminance (0..1) and WCAG contrast helper for programmatic tests & checks. */
+export function getRelativeLuminance(hex: string): number {
+  const clean = hex.replace("#", "").trim();
+  const full = clean.length === 3
+    ? clean.split("").map((c) => c + c).join("")
+    : clean;
+  const channels = [0, 2, 4].map((offset) => {
+    const c = parseInt(full.slice(offset, offset + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+  });
+  return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
+}
+
+export function getContrastRatio(hexA: string, hexB: string): number {
+  const lumA = getRelativeLuminance(hexA);
+  const lumB = getRelativeLuminance(hexB);
+  const lighter = Math.max(lumA, lumB);
+  const darker = Math.min(lumA, lumB);
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+/**
+ * Semantic role hex assignments (90% Woodsmoke surfaces + 10% #5E8BFF accent).
+ */
+export const SEMANTIC_HEX = {
+  dark: {
+    background: WOODSMOKE["950"],         // #0e0f10
+    foreground: WOODSMOKE["50"],          // #fafafa
+    card: WOODSMOKE["900"],               // #181a1b
+    cardElevated: WOODSMOKE["800"],       // #282929
+    popover: WOODSMOKE["900"],            // #181a1b
+    popoverForeground: WOODSMOKE["50"],   // #fafafa
+    primary: ACCENT.DEFAULT,              // #5E8BFF
+    primaryForeground: WOODSMOKE["950"],  // #0e0f10 (6.04:1 on #5E8BFF)
+    primaryHover: ACCENT.hover,
+    secondary: WOODSMOKE["800"],          // #282929
+    secondaryForeground: WOODSMOKE["50"],
+    accent: WOODSMOKE["800"],             // #282929
+    accentForeground: WOODSMOKE["50"],
+    muted: WOODSMOKE["800"],              // #282929
+    mutedForeground: WOODSMOKE["400"],    // #a3a5a8 (7.4:1 on #0e0f10, 6.5:1 on #181a1b)
+    border: WOODSMOKE["700"],             // #404245
+    input: WOODSMOKE["800"],              // #282929
+    ring: ACCENT.DEFAULT,                 // #5E8BFF
+    destructive: WOODSMOKE["300"],        // Neutral high-contrast stop (no red/amber)
+    destructiveForeground: WOODSMOKE["950"],
+    success: ACCENT.DEFAULT,              // #5E8BFF
+    successForeground: WOODSMOKE["950"],
+    warning: WOODSMOKE["400"],            // Neutral stop
+    warningForeground: WOODSMOKE["950"],
+    accentFill: ACCENT.DEFAULT,           // #5E8BFF
+    accentInk: ACCENT.DEFAULT,            // #5E8BFF (6.04:1 on #0e0f10, 5.50:1 on #181a1b)
+    sidebarBackground: WOODSMOKE["950"],
+    sidebarForeground: WOODSMOKE["200"],
+    sidebarAccent: WOODSMOKE["900"],
+    sidebarAccentForeground: WOODSMOKE["50"],
+    sidebarBorder: WOODSMOKE["800"],
+  },
+  light: {
+    background: WOODSMOKE["50"],          // #fafafa
+    foreground: WOODSMOKE["950"],         // #0e0f10
+    card: ACCENT.surfaceWhite,            // #ffffff
+    cardElevated: ACCENT.surfaceWhite,    // #ffffff
+    popover: ACCENT.surfaceWhite,         // #ffffff
+    popoverForeground: WOODSMOKE["950"],
+    primary: ACCENT.inkLight,             // #2955D9 (5.93:1 on #fafafa with #fafafa text)
+    primaryForeground: WOODSMOKE["50"],   // #fafafa
+    primaryHover: ACCENT.inkLightHover,
+    secondary: WOODSMOKE["100"],          // #f4f5f5
+    secondaryForeground: WOODSMOKE["950"],
+    accent: WOODSMOKE["100"],             // #f4f5f5
+    accentForeground: WOODSMOKE["950"],
+    muted: WOODSMOKE["100"],              // #f4f5f5
+    mutedForeground: WOODSMOKE["600"],    // #54575a (6.9:1 on #fafafa, 7.2:1 on #ffffff)
+    border: WOODSMOKE["200"],             // #e5e6e7
+    input: WOODSMOKE["300"],              // #d5d6d7
+    ring: ACCENT.inkLight,
+    destructive: WOODSMOKE["700"],
+    destructiveForeground: WOODSMOKE["50"],
+    success: ACCENT.inkLight,
+    successForeground: WOODSMOKE["50"],
+    warning: WOODSMOKE["600"],
+    warningForeground: WOODSMOKE["50"],
+    accentFill: ACCENT.DEFAULT,           // #5E8BFF (for filled dots/bars)
+    accentInk: ACCENT.inkLight,           // #2955D9 (for light-bg text/links)
+    sidebarBackground: WOODSMOKE["100"],
+    sidebarForeground: WOODSMOKE["900"],
+    sidebarAccent: WOODSMOKE["200"],
+    sidebarAccentForeground: WOODSMOKE["950"],
+    sidebarBorder: WOODSMOKE["200"],
+  },
+} as const;
+
+export function buildThemeCssVars(mode: "light" | "dark"): Record<string, string> {
+  const s = SEMANTIC_HEX[mode];
+  return {
+    "--background": hexToHslChannels(s.background),
+    "--foreground": hexToHslChannels(s.foreground),
+    "--card": hexToHslChannels(s.card),
+    "--card-foreground": hexToHslChannels(s.foreground),
+    "--card-elevated": hexToHslChannels(s.cardElevated),
+    "--popover": hexToHslChannels(s.popover),
+    "--popover-foreground": hexToHslChannels(s.popoverForeground),
+    "--primary": hexToHslChannels(s.primary),
+    "--primary-foreground": hexToHslChannels(s.primaryForeground),
+    "--primary-glow": hexToHslChannels(s.accentFill),
+    "--secondary": hexToHslChannels(s.secondary),
+    "--secondary-foreground": hexToHslChannels(s.secondaryForeground),
+    "--secondary-glow": hexToHslChannels(s.border),
+    "--accent": hexToHslChannels(s.accent),
+    "--accent-foreground": hexToHslChannels(s.accentForeground),
+    "--accent-glow": hexToHslChannels(s.border),
+    "--muted": hexToHslChannels(s.muted),
+    "--muted-foreground": hexToHslChannels(s.mutedForeground),
+    "--border": hexToHslChannels(s.border),
+    "--input": hexToHslChannels(s.input),
+    "--ring": hexToHslChannels(s.ring),
+    "--glass": hexToHslChannels(s.card),
+    "--glass-border": hexToHslChannels(s.border),
+    "--destructive": hexToHslChannels(s.destructive),
+    "--destructive-foreground": hexToHslChannels(s.destructiveForeground),
+    "--success": hexToHslChannels(s.success),
+    "--success-foreground": hexToHslChannels(s.successForeground),
+    "--warning": hexToHslChannels(s.warning),
+    "--warning-foreground": hexToHslChannels(s.warningForeground),
+    "--kinetic-emerald": hexToHslChannels(s.accentFill),
+    "--kinetic-emerald-ink": hexToHslChannels(s.accentInk),
+    "--kinetic-cobalt": hexToHslChannels(s.primary),
+    "--kinetic-cobalt-hover": hexToHslChannels(s.primaryHover),
+    "--kinetic-cobalt-ink": hexToHslChannels(s.accentInk),
+    "--sidebar-background": hexToHslChannels(s.sidebarBackground),
+    "--sidebar-foreground": hexToHslChannels(s.sidebarForeground),
+    "--sidebar-primary": hexToHslChannels(s.primary),
+    "--sidebar-primary-foreground": hexToHslChannels(s.primaryForeground),
+    "--sidebar-accent": hexToHslChannels(s.sidebarAccent),
+    "--sidebar-accent-foreground": hexToHslChannels(s.sidebarAccentForeground),
+    "--sidebar-border": hexToHslChannels(s.sidebarBorder),
+    "--sidebar-ring": hexToHslChannels(s.ring),
+    // Direct CSS variables for rgba / linear-gradient rules in index.css (auto-synced with tokens)
+    "--kinetic-accent-hex": s.accentFill,
+    "--kinetic-accent-rgb": mode === "dark" ? "94, 139, 255" : "41, 85, 217",
+    "--woodsmoke-950": WOODSMOKE["950"],
+    "--woodsmoke-900": WOODSMOKE["900"],
+    "--woodsmoke-800": WOODSMOKE["800"],
+    "--woodsmoke-700": WOODSMOKE["700"],
+    "--woodsmoke-50": WOODSMOKE["50"],
+  };
+}
+
+/** Pre-computed SVG/Canvas palette helpers derived directly from WOODSMOKE + ACCENT. */
+export const CANVAS_PALETTE = {
+  dark: {
+    sphereStops: [WOODSMOKE["800"], WOODSMOKE["900"], WOODSMOKE["950"]] as const,
+    ringStroke: hexToRgba(WOODSMOKE["50"], 0.14),
+    graticuleStroke: hexToRgba(WOODSMOKE["50"], 0.06),
+    landFill: hexToRgba(WOODSMOKE["50"], 0.08),
+    landStroke: hexToRgba(WOODSMOKE["50"], 0.42),
+    rimStroke: hexToRgba(WOODSMOKE["50"], 0.22),
+    atmosphereInner: hexToRgba(ACCENT.DEFAULT, 0.04),
+    atmosphereOuter: hexToRgba(ACCENT.DEFAULT, 0.10),
+    specularStart: hexToRgba(WOODSMOKE["50"], 0.10),
+    beaconRgb: "94, 139, 255",
+    beaconStroke: WOODSMOKE["50"],
+  },
+  light: {
+    sphereStops: [WOODSMOKE["50"], WOODSMOKE["100"], WOODSMOKE["200"]] as const,
+    ringStroke: hexToRgba(WOODSMOKE["950"], 0.14),
+    graticuleStroke: hexToRgba(WOODSMOKE["950"], 0.06),
+    landFill: hexToRgba(WOODSMOKE["950"], 0.08),
+    landStroke: hexToRgba(WOODSMOKE["950"], 0.42),
+    rimStroke: hexToRgba(WOODSMOKE["950"], 0.22),
+    atmosphereInner: hexToRgba(WOODSMOKE["950"], 0.02),
+    atmosphereOuter: hexToRgba(ACCENT.DEFAULT, 0.08),
+    specularStart: hexToRgba(WOODSMOKE["50"], 0.60),
+    beaconRgb: "94, 139, 255",
+    beaconStroke: WOODSMOKE["50"],
+  },
+} as const;

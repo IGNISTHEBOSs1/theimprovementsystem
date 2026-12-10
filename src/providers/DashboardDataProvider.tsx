@@ -3,6 +3,11 @@ import { App as CapacitorApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { useDashboardData } from '@/hooks/useDashboardData';
 import { useAuth } from '@/hooks/useAuth';
+import { readPendingCompletionsQueue } from '@/lib/localVault';
+import { loadSystemPreferences, saveSystemPreferences } from '@/lib/onboardingPreferences';
+import { resolveGoalDates, toLocalDateKey } from '@/lib/paceEngine';
+import { resolveGoalHorizonDays } from '@/lib/trajectory';
+import { getEffectiveEntitlements, getSubscriptionState } from '@/services/monetizationService';
 import {
   ackPendingWidgetCompletions,
   buildWidgetSnapshot,
@@ -29,8 +34,9 @@ interface DashboardDataProviderProps {
 
 export function DashboardDataProvider({ userId, timezone, children }: DashboardDataProviderProps) {
   const value = useDashboardData(userId, timezone);
-  const { profile } = useAuth();
+  const { profile, updateProfile } = useAuth();
   const flushingRef = useRef(false);
+  const persistedMissingTargetRef = useRef<string | null>(null);
   const [flushSettled, setFlushSettled] = useState(false);
   const [prefRevision, setPrefRevision] = useState(0);
 
@@ -65,8 +71,15 @@ export function DashboardDataProvider({ userId, timezone, children }: DashboardD
       }
 
       if (openValidIds.length > 0) {
-        await value.completeQuests(openValidIds);
-        await ackPendingWidgetCompletions(openValidIds);
+        await value.completeQuests(openValidIds, { flushNow: true });
+        // Acknowledge pending widget completions ONLY after server sync confirms queue is drained
+        const remaining = await readPendingCompletionsQueue(userId);
+        const syncedIds = openValidIds.filter(
+          (id) => !remaining.some((evt) => evt.quest_id === id),
+        );
+        if (syncedIds.length > 0) {
+          await ackPendingWidgetCompletions(syncedIds);
+        }
         return true;
       }
       return false;
@@ -92,6 +105,8 @@ export function DashboardDataProvider({ userId, timezone, children }: DashboardD
           }
           return undefined;
         });
+      } else {
+        void value.flushPendingWrites();
       }
     }).then((handle) => {
       activeListener = handle;
@@ -101,26 +116,94 @@ export function DashboardDataProvider({ userId, timezone, children }: DashboardD
     };
   }, [flushWidgetCompletions, value]);
 
+  // Phase A Rule 1: If a goal exists without a persisted target date, compute
+  // startDate + H once from creation/start anchor and persist it so deadlines
+  // never drift from moving "now".
+  useEffect(() => {
+    if (!userId || value.loading || !value.todayStr || !profile?.primary_goal) return;
+    if (profile.primary_goal_target_date) return;
+
+    const persistKey = `${userId}:${profile.primary_goal}`;
+    if (persistedMissingTargetRef.current === persistKey) return;
+    persistedMissingTargetRef.current = persistKey;
+
+    const tz = timezone || profile.timezone || 'UTC';
+    const systemPrefs = loadSystemPreferences();
+    const entitlements = getEffectiveEntitlements(getSubscriptionState());
+    const horizonDays = resolveGoalHorizonDays({
+      preferredHorizonDays: systemPrefs?.horizonDays,
+      entitlementHorizonDays: entitlements.horizonDays,
+      hasProAccess: entitlements.hasProAccess,
+    });
+    const fallbackStart =
+      profile.primary_goal_start_date ||
+      (profile.created_at ? toLocalDateKey(profile.created_at, tz) : value.todayStr);
+    const resolved = resolveGoalDates({
+      startDate: systemPrefs?.goalStartDate || fallbackStart,
+      targetDate: systemPrefs?.goalTargetDate,
+      horizonDays,
+      fallbackStartDate: fallbackStart,
+      timezone: tz,
+    });
+
+    saveSystemPreferences({
+      goalStartDate: resolved.startKey,
+      goalTargetDate: resolved.targetKey,
+      horizonDays: resolved.horizonDays,
+      bufferDays: Math.max(1, Math.round(resolved.horizonDays * 0.1)),
+    });
+    void updateProfile({
+      primary_goal_start_date: resolved.startKey,
+      primary_goal_target_date: resolved.targetKey,
+    });
+  }, [
+    userId,
+    value.loading,
+    value.todayStr,
+    profile?.primary_goal,
+    profile?.primary_goal_start_date,
+    profile?.primary_goal_target_date,
+    profile?.created_at,
+    profile?.timezone,
+    timezone,
+    updateProfile,
+  ]);
+
   // Push latest canonical snapshot to Android Home Screen Widgets only after any pending flush completes
   useEffect(() => {
     if (!userId || value.loading || !value.todayStr || !flushSettled || flushingRef.current) return;
+    const tz = timezone || profile?.timezone || 'UTC';
+    const systemPrefs = loadSystemPreferences();
+    const fallbackStart =
+      profile?.primary_goal_start_date ||
+      systemPrefs?.goalStartDate ||
+      (profile?.created_at ? toLocalDateKey(profile.created_at, tz) : undefined);
     const snapshot = buildWidgetSnapshot({
       quests: value.state?.quests ?? [],
+      completions: value.completions,
       todayStr: value.todayStr,
-      timezone: timezone || profile?.timezone || 'UTC',
+      nowMs: value.serverNowMs ?? undefined,
+      timezone: tz,
       primaryGoal: profile?.primary_goal,
+      startDate: fallbackStart ?? null,
       targetDate: profile?.primary_goal_target_date,
+      pausePeriods: profile?.goal_pauses ?? undefined,
     });
     void syncWidgetSnapshot(snapshot);
   }, [
     userId,
     value.loading,
     value.todayStr,
+    value.serverNowMs,
     value.state?.quests,
+    value.completions,
     timezone,
     profile?.timezone,
+    profile?.created_at,
     profile?.primary_goal,
+    profile?.primary_goal_start_date,
     profile?.primary_goal_target_date,
+    profile?.goal_pauses,
     prefRevision,
     flushSettled,
   ]);

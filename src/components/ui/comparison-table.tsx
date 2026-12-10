@@ -148,7 +148,7 @@ export default function ComparisonTable({ onSelectPlan }: ComparisonTableProps) 
           <div className="pt-2">
             <Button
               size="default"
-              className="w-full min-h-[44px] rounded-xl bg-cobalt hover:bg-cobalt-hover text-cobalt-ink text-xs font-semibold"
+              className="w-full min-h-[44px] rounded-[12px] bg-primary hover:bg-primary-hover text-primary-foreground text-[12px] font-semibold"
               onClick={() => onSelectPlan?.("Kinetic")}
             >
               <span>Start Free</span>
@@ -159,7 +159,7 @@ export default function ComparisonTable({ onSelectPlan }: ComparisonTableProps) 
 
         {/* ── DESKTOP VIEW: CLEAN 3-COLUMN MATRIX (>= 768px) ── */}
         <div className="hidden md:block">
-          <div className="overflow-x-auto rounded-2xl border border-border bg-card">
+          <div className="overflow-x-auto rounded-[20px] border border-border bg-card">
             <Table className="table-fixed w-full text-sm">
               <TableHeader>
                 <TableRow className="hover:bg-transparent border-b border-border bg-muted/20">
@@ -171,13 +171,13 @@ export default function ComparisonTable({ onSelectPlan }: ComparisonTableProps) 
 
                   <TableHead className="w-[33%] border-b border-border text-center align-bottom p-4 bg-transparent">
                     <div className="flex flex-col items-center gap-1.5 py-1">
-                      <div className="size-8 rounded-xl bg-muted border border-border flex items-center justify-center text-muted-foreground">
+                      <div className="size-8 rounded-[12px] bg-muted border border-border flex items-center justify-center text-muted-foreground">
                         <Minus className="size-4" aria-hidden="true" />
                       </div>
-                      <span className="text-sm font-display font-semibold text-muted-foreground">
+                      <span className="text-[15px] font-semibold text-muted-foreground">
                         Typical Streak Apps
                       </span>
-                      <span className="text-xs text-muted-foreground">
+                      <span className="text-[12px] text-muted-foreground">
                         Reset-Driven Checklists
                       </span>
                     </div>
@@ -185,13 +185,13 @@ export default function ComparisonTable({ onSelectPlan }: ComparisonTableProps) 
 
                   <TableHead className="w-[33%] border-b border-border text-center align-bottom p-4 bg-muted/30 border-l border-border">
                     <div className="flex flex-col items-center gap-1.5 py-1">
-                      <div className="p-1.5 rounded-xl bg-card border border-border">
+                      <div className="p-1.5 rounded-[12px] bg-card border border-border">
                         <SystemLogo size={22} />
                       </div>
-                      <span className="text-sm font-display font-bold text-foreground">
+                      <span className="text-[15px] font-bold text-foreground">
                         Kinetic
                       </span>
-                      <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-kinetic/10 text-kinetic border border-kinetic/25">
+                      <span className="text-[12px] font-semibold px-2.5 py-0.5 rounded-[12px] bg-kinetic/10 text-kinetic-ink border border-kinetic/25">
                         Locked Focus · Flex Routines
                       </span>
                     </div>
@@ -220,7 +220,7 @@ export default function ComparisonTable({ onSelectPlan }: ComparisonTableProps) 
                     {/* Other Habit Apps Column */}
                     <TableCell className="py-3 px-2.5 sm:px-3 text-center sm:text-left align-top sm:align-middle">
                       <div className="flex flex-col sm:flex-row items-center sm:items-start gap-1.5 sm:gap-2">
-                        <span className="flex size-4 sm:size-5 items-center justify-center rounded bg-muted/70 text-muted-foreground shrink-0 mt-0.5 shadow-xs">
+                        <span className="flex size-4 sm:size-5 items-center justify-center rounded-[12px] bg-muted text-muted-foreground shrink-0 mt-0.5">
                           <RiCloseLine className="size-3 sm:size-3.5" aria-hidden />
                         </span>
                         <span className="text-xs text-muted-foreground leading-snug">
@@ -232,7 +232,7 @@ export default function ComparisonTable({ onSelectPlan }: ComparisonTableProps) 
                     {/* Kinetic Column (Highlighted Glass Column) */}
                     <TableCell className="py-3 px-2.5 sm:px-3 text-center sm:text-left align-top sm:align-middle bg-muted/20 border-l border-border/60">
                       <div className="flex flex-col sm:flex-row items-center sm:items-start gap-1.5 sm:gap-2">
-                        <span className="flex size-4 sm:size-5 items-center justify-center rounded bg-foreground text-background shadow-xs shrink-0 mt-0.5">
+                        <span className="flex size-4 sm:size-5 items-center justify-center rounded-[12px] bg-foreground text-background shrink-0 mt-0.5">
                           <RiCheckLine className="size-3 sm:size-3.5 stroke-[2.5]" aria-hidden />
                         </span>
                         <span className="text-xs font-semibold text-foreground leading-snug">
@@ -251,7 +251,7 @@ export default function ComparisonTable({ onSelectPlan }: ComparisonTableProps) 
                       size="sm"
                       variant="outline"
                       disabled
-                      className="w-full text-xs font-display font-medium h-8 sm:h-9 opacity-40 cursor-not-allowed text-muted-foreground border-border/60"
+                      className="w-full text-[12px] font-medium min-h-[44px]"
                     >
                       <span>Static Streaks</span>
                     </Button>
@@ -259,7 +259,7 @@ export default function ComparisonTable({ onSelectPlan }: ComparisonTableProps) 
                   <TableCell className="py-4 px-4 text-center align-middle bg-muted/20 border-l border-border">
                     <Button
                       size="sm"
-                      className="w-full min-h-[40px] rounded-xl bg-cobalt hover:bg-cobalt-hover text-cobalt-ink text-xs font-semibold active:scale-[0.98]"
+                      className="w-full min-h-[44px] rounded-[12px] bg-primary hover:bg-primary-hover text-primary-foreground text-[12px] font-semibold active:scale-[0.98]"
                       onClick={() => onSelectPlan?.("Kinetic")}
                     >
                       <span>Start Free</span>

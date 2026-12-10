@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" fill="none">
   <!-- Kinetic Light Mode Mark -->
-  <circle cx="356.5" cy="291.5" r="98.5" fill="#1F2937" />
-  <path d="M216 817V732L709 141L812 227L601 479L812 732V817H710L514 584L319 817H216Z" fill="#1F2937" />
+  <circle cx="356.5" cy="291.5" r="98.5" fill="#0E0F10" />
+  <path d="M216 817V732L709 141L812 227L601 479L812 732V817H710L514 584L319 817H216Z" fill="#0E0F10" />
 </svg>

@@ -185,8 +185,45 @@ export function deriveTrajectory(
 }
 
 // Single source of truth for the "±10% mathematical buffer bank".
-// Dynamic by design with an early-cycle floor to gracefully absorb early misses within buffer.
-export const TRAJECTORY_BUFFER_RATIO = 0.1;
+import {
+  computeGoalPace,
+  DAILY_UNIT_CAP,
+  MIN_HORIZON_DAYS,
+  MAX_HORIZON_DAYS,
+  TRAJECTORY_BUFFER_RATIO,
+  addDaysToDateKey,
+  diffCalendarDays,
+  formatDateKey,
+  normalizeTimezone,
+  questsToCompletionEvents,
+  resolveGoalDates,
+  toLocalDateKey,
+  type CompletionEvent,
+  type GoalPaceEngineInput,
+  type GoalPaceResult,
+  type PaceStatus,
+  type PausePeriod,
+} from "@/lib/paceEngine";
+
+export {
+  computeGoalPace,
+  DAILY_UNIT_CAP,
+  MIN_HORIZON_DAYS,
+  MAX_HORIZON_DAYS,
+  TRAJECTORY_BUFFER_RATIO,
+  addDaysToDateKey,
+  diffCalendarDays,
+  formatDateKey,
+  normalizeTimezone,
+  questsToCompletionEvents,
+  resolveGoalDates,
+  toLocalDateKey,
+  type CompletionEvent,
+  type GoalPaceEngineInput,
+  type GoalPaceResult,
+  type PaceStatus,
+  type PausePeriod,
+};
 
 export function deriveTrajectoryTolerance(trajectory: TrajectoryResult): number {
   const intendedEnd = trajectory.intended.length > 0
@@ -318,14 +355,6 @@ export function deriveFollowThroughRate(quests: Quest[]): number | null {
   return stats.total > 0 ? Math.round((stats.completed / stats.total) * 100) : null;
 }
 
-// Fix 3: Five-state velocity signal — authoritative pace reporting.
-// "establishing"  — fewer than 3 days elapsed, no reliable signal yet
-// "ahead"         — 7-day trailing pace > 1.1/day or all 90 anchors complete
-// "nominal"       — pace within 0.9–1.1/day
-// "behind"        — pace < 0.9/day, buffer still absorbing misses
-// "critical"      — buffer exhausted (horizonExtensionDays > 0 or bufferDaysRemaining <= 0)
-export type PaceStatus = "establishing" | "ahead" | "nominal" | "behind" | "critical";
-
 export interface JourneyPaceDetails {
   status: PaceStatus;
   label: string;
@@ -340,37 +369,26 @@ export function deriveJourneyPaceDetails(pace: GoalPaceResult | null): JourneyPa
       status: "establishing",
       label: "Establishing Baseline",
       badgeLabel: "Establishing",
-      explanation: "Baseline pace is calibrating (3 days of history required). One missed day will not change your plan.",
+      explanation: "Day 1 is active. One missed day will not change your plan.",
       badgeVariant: "neutral",
     };
   }
 
-  if (pace.remainingGoalQuests === 0) {
+  if (pace.paceStatus === "complete" || pace.remainingGoalQuests === 0) {
     return {
       status: "ahead",
       label: "Goal Achieved",
       badgeLabel: "Goal Completed",
-      explanation: `You have completed all ${pace.targetCycleQuests} goal days! Your trajectory is fully accomplished.`,
+      explanation: `You finished all ${pace.targetCycleQuests} goal units. Well done.`,
       badgeVariant: "success",
     };
   }
 
-  if (
-    pace.paceStatus === "critical" ||
-    pace.isHorizonExpired ||
-    pace.daysRemaining <= 0 ||
-    pace.bufferDaysRemaining <= 0
-  ) {
-    let criticalExplanation = "Your target date is too close or buffer is depleted. Adjust your milestone date in Profile or rebalance your daily commitments.";
-    if (pace.isHorizonExpired || pace.daysRemaining <= 0) {
-      if (pace.bufferDaysRemaining > 0) {
-        criticalExplanation = "Target milestone date has arrived with steps remaining. Your flex buffer remains intact, but adjusting your target date in Profile is recommended to continue forward.";
-      } else {
-        criticalExplanation = `Target milestone date has arrived and your ${pace.bufferDaysTotal}-day flex buffer is depleted. Adjust your milestone date in Profile to re-establish your trajectory.`;
-      }
-    } else if (pace.bufferDaysRemaining <= 0) {
-      criticalExplanation = `Your ${pace.bufferDaysTotal}-day flex buffer is depleted. Commit to your primary focus this week to rebuild your buffer corridor.`;
-    }
+  if (pace.paceStatus === "critical" || pace.isHorizonExpired || pace.daysRemaining <= 0) {
+    const criticalExplanation =
+      pace.bufferDaysRemaining > 0
+        ? "Target date has arrived with steps remaining. Adjust your target date in Profile to continue forward."
+        : `Target date has arrived and your ${pace.bufferDaysTotal}-day buffer is used up. Adjust your target date in Profile to continue.`;
 
     return {
       status: "critical",
@@ -382,12 +400,15 @@ export function deriveJourneyPaceDetails(pace: GoalPaceResult | null): JourneyPa
   }
 
   if (pace.paceStatus === "behind") {
-    const neededThisWeek = Math.max(1, Math.min(7, Math.ceil(pace.requiredDailyPace * 7) - 6));
+    const daysMoved = pace.horizonExtensionDays;
     return {
       status: "behind",
       label: "Buffer Active",
       badgeLabel: "Buffer Active",
-      explanation: `Velocity is below nominal, but your flex buffer is currently absorbing the variance. You need ${neededThisWeek} goal-linked ${neededThisWeek === 1 ? "completion" : "completions"} this week to return to nominal pace.`,
+      explanation:
+        daysMoved > 0
+          ? `Your finish moved +${daysMoved} ${daysMoved === 1 ? "day" : "days"}. Complete extra goal units on active days to catch back up.`
+          : "Your safety buffer is absorbing missed days. Complete a goal task today to hold your date.",
       badgeVariant: "warning",
     };
   }
@@ -397,7 +418,7 @@ export function deriveJourneyPaceDetails(pace: GoalPaceResult | null): JourneyPa
       status: "ahead",
       label: "Ahead of Pace",
       badgeLabel: "Ahead of Target",
-      explanation: "Your velocity is exceeding the nominal target pace. Strong momentum maintained.",
+      explanation: "You are ahead of schedule. Keep your steady daily rhythm.",
       badgeVariant: "success",
     };
   }
@@ -406,43 +427,19 @@ export function deriveJourneyPaceDetails(pace: GoalPaceResult | null): JourneyPa
     status: "nominal",
     label: "On Track",
     badgeLabel: "On Track",
-    explanation: "Your buffer is intact: one missed day will not change your plan.",
+    explanation: pace.usingBuffer
+      ? `${pace.bufferDaysRemaining} of ${pace.bufferDaysTotal} flex days left. Completing today's task holds your date.`
+      : "Your buffer is intact: one missed day will not change your plan.",
     badgeVariant: "success",
   };
-}
-
-export interface GoalPaceResult {
-  targetDate: string | null | undefined;
-  targetDateFormatted: string;
-  daysRemaining: number;
-  isHorizonExpired: boolean;
-  remainingGoalQuests: number;
-  requiredDailyPace: number;
-  actualDailyPace: number;
-  paceRatio: number;
-  paceStatus: PaceStatus;
-  isOnTrack: boolean;
-  daysObserved: number;
-  recentGoalCompleted: number;
-  // Dynamic Anchor-Locked 90-Anchor Quota & 9-Day Buffer Bank telemetry fields
-  cycleTotalDays: number;
-  targetCycleQuests: number;
-  completedGoalQuests: number;
-  failedGoalQuests: number;
-  elapsedDays: number;
-  bufferDaysTotal: number;
-  bufferDaysRemaining: number;
-  horizonExtensionDays: number;
-  projectedTotalDays: number;
-  isEarlyArrival: boolean;
-  projectedFinishDateFormatted: string;
-  // Fix 6: true when no real target date was set — Journey shows a soft banner
-  isVirtualHorizon: boolean;
 }
 
 export interface GoalPaceOptions {
   horizonDays?: number;
   timezone?: string;
+  startDate?: string | null;
+  pausePeriods?: PausePeriod[];
+  completionEvents?: CompletionEvent[];
 }
 
 /**
@@ -465,10 +462,11 @@ export function resolveGoalHorizonDays(params?: {
   return preferred;
 }
 
-// Dynamic Anchor-Locked Horizon Quota & ±10% Buffer Bank Derivation.
-// Target volume: baseHorizonDays (default 90; supports 30, 60, or custom horizons).
-// Buffer Bank: max(1, round(baseHorizonDays * 0.1)) flex/rest days.
-// Progress & misses are deduplicated by calendar day so 1+5 routines do not count as 6x.
+/**
+ * Legacy-compatible adapter over the pure computeGoalPace() engine.
+ * Converts quests to idempotent daily-capped completion events without reading
+ * explicit `failed` markers.
+ */
 export function deriveGoalPace(
   quests: Quest[],
   targetDateStr: string | null | undefined,
@@ -476,169 +474,79 @@ export function deriveGoalPace(
   activeGoalName?: string | null,
   options?: GoalPaceOptions,
 ): GoalPaceResult | null {
-  const now = typeof nowMs === "number" ? new Date(nowMs) : new Date();
+  const tz = normalizeTimezone(options?.timezone);
+  const resolvedNow = typeof nowMs === "number" && Number.isFinite(nowMs) ? nowMs : Date.now();
   const safeQuests = Array.isArray(quests) ? quests.filter(Boolean) : [];
-  const trimmedTargetDate = typeof targetDateStr === "string" ? targetDateStr.trim() : targetDateStr;
-  const isVirtualHorizon = !trimmedTargetDate;
+  const trimmedTarget = typeof targetDateStr === "string" ? targetDateStr.trim() : "";
 
-  const baseHorizonDays =
-    typeof options?.horizonDays === "number" && Number.isFinite(options.horizonDays) && options.horizonDays >= 1
-      ? Math.min(365, Math.round(options.horizonDays))
-      : 90;
+  let todayKey: string;
+  try {
+    todayKey = toLocalDateKey(resolvedNow, tz);
+  } catch {
+    return null;
+  }
 
-  let targetDate: Date;
-  if (trimmedTargetDate) {
-    targetDate = new Date(
-      trimmedTargetDate.includes("T") ? trimmedTargetDate : `${trimmedTargetDate}T23:59:59`
-    );
-    if (isNaN(targetDate.getTime())) return null;
+  const events =
+    options?.completionEvents !== undefined
+      ? options.completionEvents
+      : questsToCompletionEvents(safeQuests, tz, activeGoalName);
+  const explicitStart = typeof options?.startDate === "string" ? options.startDate.trim() : "";
+
+  let startKey: string;
+  if (explicitStart) {
+    try {
+      startKey = toLocalDateKey(explicitStart, tz);
+    } catch {
+      return null;
+    }
+  } else if (trimmedTarget) {
+    let targetKey: string;
+    try {
+      targetKey = toLocalDateKey(trimmedTarget, tz);
+    } catch {
+      return null;
+    }
+    if (typeof options?.horizonDays === "number" && Number.isFinite(options.horizonDays)) {
+      const clampedH = Math.max(
+        MIN_HORIZON_DAYS,
+        Math.min(MAX_HORIZON_DAYS, Math.round(options.horizonDays)),
+      );
+      startKey = addDaysToDateKey(targetKey, -clampedH);
+    } else {
+      let earliestKey: string | null = null;
+      for (const q of safeQuests) {
+        if (!isLinkedToActiveGoal(q, activeGoalName)) continue;
+        const ts = q.resolvedAt ?? q.createdAt;
+        if (!ts) continue;
+        try {
+          const dk = toLocalDateKey(ts, tz);
+          if (!earliestKey || dk < earliestKey) earliestKey = dk;
+        } catch {
+          // ignore malformed quest dates
+        }
+      }
+      if (earliestKey && earliestKey < todayKey) {
+        startKey = earliestKey;
+      } else {
+        const diffFromToday = diffCalendarDays(todayKey, targetKey);
+        startKey =
+          diffFromToday >= 1 && diffFromToday <= MAX_HORIZON_DAYS
+            ? todayKey
+            : addDaysToDateKey(targetKey, -90);
+      }
+    }
   } else {
-    targetDate = new Date(now.getTime() + baseHorizonDays * 24 * 60 * 60 * 1000);
+    startKey = todayKey;
   }
 
-  // Deduplicate goal-linked evidence by calendar day so 1 Focus + 5 Routines = max 1 day-step
-  // and missing 1 calendar day consumes max 1 flex day.
-  const tz = options?.timezone;
-  const completedDaySet = new Set<string>();
-  const failedDaySet = new Set<string>();
-  for (const q of safeQuests) {
-    if (!isLinkedToActiveGoal(q, activeGoalName)) continue;
-    if (!q.completed && !q.failed) continue;
-    const dayKey = toCalendarDateKey(deriveResolvedAt(q), tz);
-    if (q.completed) {
-      completedDaySet.add(dayKey);
-    } else if (q.failed) {
-      failedDaySet.add(dayKey);
-    }
-  }
-  let missedDaysCount = 0;
-  for (const dayKey of failedDaySet) {
-    if (!completedDaySet.has(dayKey)) {
-      missedDaysCount += 1;
-    }
-  }
-
-  const completedGoalQuests = completedDaySet.size;
-  const failedGoalQuests = missedDaysCount;
-
-  const targetCycleQuests = baseHorizonDays;
-  const bufferDaysTotal = Math.max(1, Math.round(baseHorizonDays * TRAJECTORY_BUFFER_RATIO));
-  const bufferDaysRemaining = Math.max(0, bufferDaysTotal - failedGoalQuests);
-  const horizonExtensionDays = Math.max(0, failedGoalQuests - bufferDaysTotal);
-  const projectedTotalDays = baseHorizonDays + failedGoalQuests;
-  const cycleTotalDays = baseHorizonDays + horizonExtensionDays;
-
-  // Dynamic target date accounts for excess horizon slips S
-  const effectiveTargetDate = new Date(targetDate.getTime() + horizonExtensionDays * 24 * 60 * 60 * 1000);
-  const diffMs = effectiveTargetDate.getTime() - now.getTime();
-  const isHorizonExpired = diffMs <= 0;
-
-  // Allow daysRemaining to reach 0 when diffMs <= 0
-  const daysRemaining = Math.max(0, Math.ceil(diffMs / (1000 * 60 * 60 * 24)));
-
-  const cycleStartMs = targetDate.getTime() - cycleTotalDays * 24 * 60 * 60 * 1000;
-  const rawElapsed = Math.floor((now.getTime() - cycleStartMs) / (1000 * 60 * 60 * 24)) + 1;
-  const elapsedDays = Math.max(1, Math.min(cycleTotalDays, rawElapsed));
-
-  const remainingGoalQuests = Math.max(0, targetCycleQuests - completedGoalQuests);
-
-  // Required daily pace to finish remaining quota in remaining days (or remaining count if horizon reached)
-  const requiredDailyPace = daysRemaining > 0
-    ? Number(Math.min(3.0, Math.max(0.1, remainingGoalQuests / daysRemaining)).toFixed(2))
-    : (remainingGoalQuests > 0 ? remainingGoalQuests : 0);
-
-  // Honest 7-day trailing day-completion rate — deduplicated by calendar day
-  const TRAILING_WINDOW_DAYS = 7;
-  const MIN_OBSERVATION_DAYS = 3;
-  const observedDays = TRAILING_WINDOW_DAYS;
-  const windowStart = now.getTime() - TRAILING_WINDOW_DAYS * 24 * 60 * 60 * 1000;
-
-  const recentCompletedDaySet = new Set<string>();
-  for (const q of safeQuests) {
-    if (!isLinkedToActiveGoal(q, activeGoalName) || !q.completed) continue;
-    const resolvedIso = deriveResolvedAt(q);
-    const resolvedMs = new Date(resolvedIso).getTime();
-    if (!isNaN(resolvedMs) && resolvedMs >= windowStart) {
-      recentCompletedDaySet.add(toCalendarDateKey(resolvedIso, tz));
-    }
-  }
-  const recentGoalCompleted = recentCompletedDaySet.size;
-
-  const hasEnoughData = elapsedDays >= MIN_OBSERVATION_DAYS;
-  const actualDailyPace = Number(
-    (hasEnoughData ? recentGoalCompleted / TRAILING_WINDOW_DAYS : 0).toFixed(2)
-  );
-
-  const nominalDailyPace = 1.0;
-  const paceRatio = Number((actualDailyPace / nominalDailyPace).toFixed(2));
-
-  // isOnTrack is purely buffer-based — decoupled from velocity.
-  const isOnTrack =
-    remainingGoalQuests === 0 ||
-    (horizonExtensionDays === 0 && bufferDaysRemaining > 0 && !isHorizonExpired && daysRemaining > 0);
-
-  // Five-state paceStatus
-  const paceStatus: PaceStatus = (() => {
-    if (!hasEnoughData)              return "establishing";
-    if (remainingGoalQuests === 0)   return "ahead";
-    if (
-      horizonExtensionDays > 0 ||
-      bufferDaysRemaining <= 0 ||
-      isHorizonExpired ||
-      daysRemaining <= 0
-    ) {
-      return "critical";
-    }
-    if (paceRatio > 1.1 || completedGoalQuests > elapsedDays) return "ahead";
-    if (paceRatio >= 0.9)            return "nominal";
-    return "behind";
-  })();
-
-  // Projected finish under current velocity
-  const effectiveVelocity = Math.max(0.2, actualDailyPace > 0 ? actualDailyPace : 1.0);
-  const daysToFinish = Math.ceil(remainingGoalQuests / effectiveVelocity);
-  const projectedFinishDate = new Date(now.getTime() + daysToFinish * 24 * 60 * 60 * 1000);
-
-  // Early arrival if projected finish is ahead of nominal target date
-  const isEarlyArrival = completedGoalQuests > 0 && projectedFinishDate.getTime() < targetDate.getTime();
-
-  const targetDateFormatted = effectiveTargetDate.toLocaleDateString(undefined, {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
+  return computeGoalPace({
+    startDate: startKey,
+    targetDate: trimmedTarget || null,
+    timezone: tz,
+    completionEvents: events,
+    pausePeriods: options?.pausePeriods,
+    now: resolvedNow,
+    horizonDays: options?.horizonDays,
   });
-
-  const projectedFinishDateFormatted = projectedFinishDate.toLocaleDateString(undefined, {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
-
-  return {
-    targetDate: targetDateStr,
-    targetDateFormatted,
-    daysRemaining,
-    isHorizonExpired,
-    remainingGoalQuests,
-    requiredDailyPace,
-    actualDailyPace,
-    paceRatio,
-    paceStatus,
-    isOnTrack,
-    daysObserved: observedDays,
-    recentGoalCompleted,
-    cycleTotalDays,
-    targetCycleQuests,
-    completedGoalQuests,
-    failedGoalQuests,
-    elapsedDays,
-    bufferDaysTotal,
-    bufferDaysRemaining,
-    horizonExtensionDays,
-    projectedTotalDays,
-    isEarlyArrival,
-    projectedFinishDateFormatted,
-    isVirtualHorizon,
-  };
 }
 

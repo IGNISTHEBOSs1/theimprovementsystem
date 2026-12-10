@@ -207,7 +207,7 @@ export function Stage2GeographicAnchor({
               }
             }}
             placeholder="Search country or timezone..."
-            className="w-full h-12 rounded-2xl border border-transparent bg-muted/50 pl-10 pr-20 text-xs sm:text-sm text-foreground placeholder:text-muted-foreground focus:bg-card focus:border-border/60 focus:outline-none focus:ring-2 focus:ring-cobalt/35 shadow-tactile-sm transition-[background-color,border-color,box-shadow]"
+            className="w-full h-12 rounded-[12px] border border-border bg-muted/50 pl-10 pr-20 text-[12px] sm:text-[15px] text-foreground placeholder:text-muted-foreground focus:bg-card focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring transition-colors"
           />
           <div className="absolute right-1 top-1/2 -translate-y-1/2 flex items-center">
             {searchQuery && (
@@ -217,7 +217,7 @@ export function Stage2GeographicAnchor({
                   setSearchQuery("");
                   setDropdownOpen(true);
                 }}
-                className="size-9 flex items-center justify-center text-muted-foreground hover:text-foreground cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cobalt/35 rounded-xl"
+                className="min-h-[44px] min-w-[44px] flex items-center justify-center text-muted-foreground hover:text-foreground cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-[12px]"
                 aria-label="Clear search"
               >
                 <X className="size-3.5" aria-hidden="true" />
@@ -226,7 +226,7 @@ export function Stage2GeographicAnchor({
             <button
               type="button"
               onClick={() => setDropdownOpen((prev) => !prev)}
-              className="size-10 flex items-center justify-center text-muted-foreground hover:text-foreground cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cobalt/35 rounded-xl"
+              className="min-h-[44px] min-w-[44px] flex items-center justify-center text-muted-foreground hover:text-foreground cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-[12px]"
               aria-label="Toggle region list"
             >
               <ChevronDown
@@ -244,7 +244,7 @@ export function Stage2GeographicAnchor({
           <div
             id="country-listbox"
             role="listbox"
-            className="absolute top-[calc(100%+8px)] left-0 right-0 z-50 max-h-56 overflow-y-auto rounded-[22px] bg-card/95 backdrop-blur-xl p-1.5 space-y-0.5 shadow-tactile-lg [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            className="absolute top-[calc(100%+8px)] left-0 right-0 z-50 max-h-56 overflow-y-auto rounded-[20px] border border-border bg-card p-1.5 space-y-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
             {filteredCountries.length === 0 ? (
               <div className="p-3.5 text-center text-xs text-muted-foreground">
@@ -279,7 +279,7 @@ export function Stage2GeographicAnchor({
                         {c.utcOffset}
                       </span>
                       {isSelected && (
-                        <span className="size-4 rounded-full bg-kinetic text-white flex items-center justify-center">
+                        <span className="size-4 rounded-full bg-primary text-primary-foreground flex items-center justify-center">
                           <Check className="size-2.5 stroke-[3]" aria-hidden="true" />
                         </span>
                       )}
@@ -293,7 +293,7 @@ export function Stage2GeographicAnchor({
       </div>
 
       {/* 3D Tactile Interactive Globe with Natural Earth 110m Coastlines */}
-      <div className="relative rounded-[26px] p-2 bg-card/90 shadow-tactile-md overflow-hidden">
+      <div className="relative rounded-[20px] border border-border p-2 bg-card overflow-hidden">
         <OnboardingGlobe
           targetCoordinates={coordinates}
           onCoordinatesChange={handleGlobeLocationSelect}
@@ -301,16 +301,16 @@ export function Stage2GeographicAnchor({
       </div>
 
       {/* Soft Grouped Telemetry Readout */}
-      <div className="grid grid-cols-2 gap-3 rounded-[22px] bg-card p-3.5 shadow-tactile-sm text-xs">
+      <div className="grid grid-cols-2 gap-3 rounded-[20px] border border-border bg-card p-3.5 text-[12px]">
         <div className="space-y-0.5 min-w-0">
-          <span className="text-[11px] text-muted-foreground flex items-center gap-1.5 font-medium">
-            <Globe className="size-3.5 text-kinetic" aria-hidden="true" /> Active Anchor
+          <span className="text-[12px] text-muted-foreground flex items-center gap-1.5 font-medium">
+            <Globe className="size-3.5 text-kinetic-ink" aria-hidden="true" /> Active Anchor
           </span>
           <p className="font-semibold text-foreground truncate">{country || "Unassigned"}</p>
         </div>
         <div className="space-y-0.5">
-          <span className="text-[11px] text-muted-foreground flex items-center gap-1.5 font-medium">
-            <Clock className="size-3.5 text-kinetic" aria-hidden="true" /> Day Rollover
+          <span className="text-[12px] text-muted-foreground flex items-center gap-1.5 font-medium">
+            <Clock className="size-3.5 text-kinetic-ink" aria-hidden="true" /> Day Rollover
           </span>
           <p className="font-semibold text-foreground">
             Midnight (<span className="font-mono tabular-nums">00:00</span> Local)
@@ -328,7 +328,7 @@ export function Stage2GeographicAnchor({
             soundEngine.playNavigation();
             onBack();
           }}
-          className="min-h-[48px] px-5 rounded-2xl bg-muted/60 hover:bg-muted/85 text-foreground shadow-none"
+          className="min-h-[48px] px-5 rounded-[12px]"
         >
           Back
         </Button>

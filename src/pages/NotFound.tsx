@@ -15,29 +15,29 @@ const NotFound = () => {
   return (
     <div className="flex min-h-screen w-full items-center justify-center p-4 sm:p-6 bg-background text-foreground relative overflow-hidden">
       <main
-        className="w-full max-w-md rounded-2xl border border-border/80 bg-card p-6 sm:p-8 shadow-[var(--shadow-card)] text-center space-y-6 relative overflow-hidden"
+        className="w-full max-w-md rounded-[20px] border border-border bg-card p-6 sm:p-8 text-center space-y-6 relative overflow-hidden"
         aria-labelledby="not-found-heading"
       >
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-border/80 bg-muted/60 text-xs font-medium text-muted-foreground">
-          <span className="size-2 rounded-full bg-amber-500" aria-hidden="true" />
+        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-[12px] border border-border bg-muted text-[12px] font-medium text-muted-foreground">
+          <span className="size-2 rounded-full bg-primary" aria-hidden="true" />
           <span>404 / Page Not Found</span>
         </div>
 
-        <div className="size-14 mx-auto rounded-2xl border border-border bg-muted/40 flex items-center justify-center text-primary shadow-xs">
+        <div className="size-14 mx-auto rounded-[12px] border border-border bg-muted flex items-center justify-center text-kinetic-ink">
           <Compass className="size-7" aria-hidden="true" />
         </div>
 
         <div className="space-y-2">
-          <h1 id="not-found-heading" className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
+          <h1 id="not-found-heading" className="text-[20px] font-bold tracking-tight text-foreground">
             Destination unavailable.
           </h1>
-          <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+          <p className="text-[12px] sm:text-[15px] text-muted-foreground leading-relaxed">
             The link you followed doesn't exist or may have been moved. Let's get you back to your personal progress.
           </p>
         </div>
 
         <div className="space-y-3 pt-2">
-          <Button asChild size="default" className="w-full h-11 rounded-xl font-semibold text-xs sm:text-sm gap-2 bg-primary text-primary-foreground hover:bg-primary/90 shadow-[var(--shadow-button)] active:scale-[0.98]">
+          <Button asChild size="default" className="w-full min-h-[44px] rounded-[12px] font-semibold text-[15px] gap-2 bg-primary text-primary-foreground hover:bg-primary-hover active:scale-[0.98]">
             <Link to="/">
               <span>{user ? "Return to Dashboard" : "Return to Home"}</span>
               <ArrowRight className="size-4" aria-hidden="true" />
