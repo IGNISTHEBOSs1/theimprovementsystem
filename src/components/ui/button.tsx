@@ -12,9 +12,9 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          "bg-primary hover:bg-primary-hover text-primary-foreground",
+          "bg-primary hover:bg-primary-hover text-primary-foreground shadow-primary",
         neon:
-          "bg-primary hover:bg-primary-hover text-primary-foreground border border-primary/50",
+          "bg-primary hover:bg-primary-hover text-primary-foreground border border-primary/50 shadow-primary",
         "ghost-primary":
           "border border-border text-kinetic-ink bg-transparent hover:bg-muted",
         glass:
@@ -31,7 +31,7 @@ const buttonVariants = cva(
       size: {
         default: "min-h-[44px] px-5 py-2.5 rounded-[12px] text-[15px] font-medium tracking-tight",
         pill: "min-h-[44px] px-5 py-2.5 rounded-[12px] text-[15px] font-medium tracking-tight",
-        sm: "min-h-[44px] px-3.5 py-2 rounded-[12px] text-[12px] font-medium tracking-tight",
+        sm: "min-h-[44px] px-3.5 py-2 rounded-[12px] text-[13px] font-medium tracking-tight",
         lg: "min-h-[44px] px-6 py-3 rounded-[12px] text-[15px] font-medium tracking-tight",
         icon: "min-h-[44px] min-w-[44px] h-11 w-11 rounded-[12px] p-0",
         "icon-pill": "min-h-[44px] min-w-[44px] h-11 w-11 rounded-[12px] p-0",

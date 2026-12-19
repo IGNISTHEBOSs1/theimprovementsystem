@@ -48,32 +48,32 @@ export function Stage3NorthStar({ goal, category, onChange, onNext, onBack }: St
     <div className="flex-1 flex flex-col gap-4 min-w-0">
       <div className="space-y-1.5">
         <h2 className="text-xl sm:text-2xl font-bold text-foreground leading-snug text-balance">
-          Define your 90-day focus.
+          Define your primary focus.
         </h2>
-        <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed text-pretty">
-          One clear direction for the next 90 days.
+        <p className="text-[13px] sm:text-sm text-muted-foreground leading-relaxed text-pretty">
+          One clear direction for your goal cycle.
         </p>
       </div>
 
       {/* Soft Elevated Goal Input Card */}
       <div className="relative rounded-[20px] border border-border bg-card p-4 space-y-3">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[12px] font-semibold text-muted-foreground flex items-center gap-1.5">
+          <span className="text-[13px] font-semibold text-muted-foreground flex items-center gap-1.5">
             <Target className="size-3.5 text-kinetic-ink" aria-hidden="true" /> Primary Focus
           </span>
           <div className="flex items-center gap-2">
             {detectedDomain && detectedDomain !== "general" && (
-              <span className="text-[12px] font-medium px-2.5 py-0.5 rounded-[12px] bg-primary/10 text-kinetic-ink">
+              <span className="text-[13px] font-medium px-2.5 py-0.5 rounded-[12px] bg-primary/10 text-kinetic-ink">
                 {DOMAIN_LABELS[detectedDomain]}
               </span>
             )}
             <span
               className={cn(
-                "font-mono text-[11px] tabular-nums font-semibold",
+                "font-mono text-[12px] tabular-nums font-semibold",
                 charsRemaining < 0
-                  ? "text-destructive"
+                  ? "px-1.5 py-0.5 rounded bg-muted border border-foreground/35 text-foreground"
                   : charsRemaining < 12
-                    ? "text-warning"
+                    ? "text-foreground"
                     : "text-muted-foreground",
               )}
             >
@@ -83,11 +83,11 @@ export function Stage3NorthStar({ goal, category, onChange, onNext, onBack }: St
         </div>
 
         <label htmlFor="north-star-goal-input" className="sr-only">
-          Primary 90-day focus objective
+          Primary focus objective
         </label>
         <textarea
           id="north-star-goal-input"
-          aria-label="Primary 90-day focus objective"
+          aria-label="Primary focus objective"
           aria-invalid={isOverLimit}
           aria-describedby={isOverLimit ? "goal-limit-error" : undefined}
           enterKeyHint="done"
@@ -106,14 +106,15 @@ export function Stage3NorthStar({ goal, category, onChange, onNext, onBack }: St
           }}
           placeholder="e.g. Study consistently for finals or Run a 5K..."
           className={cn(
-            "w-full resize-none rounded-2xl border border-transparent bg-muted/45 p-3.5 text-xs sm:text-sm text-foreground placeholder:text-muted-foreground focus:bg-background focus:border-border/60 focus:outline-none focus:ring-2 focus:ring-ring transition-[background-color,border-color,box-shadow] leading-relaxed",
-            isOverLimit && "border-destructive focus:ring-destructive/30",
+            "w-full resize-none rounded-[12px] border border-transparent bg-muted/45 p-3.5 text-[13px] sm:text-sm text-foreground placeholder:text-muted-foreground focus:bg-background focus:border-border/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-[background-color,border-color,box-shadow] leading-relaxed",
+            isOverLimit && "border-foreground/60 focus-visible:ring-ring",
           )}
         />
 
         {isOverLimit && (
-          <p id="goal-limit-error" role="alert" className="text-xs text-destructive">
-            Keep your focus under {charLimit} characters ({Math.abs(charsRemaining)} over).
+          <p id="goal-limit-error" role="alert" className="flex items-center gap-1.5 text-[13px] font-medium text-foreground">
+            <AlertTriangle className="size-3.5 shrink-0" aria-hidden="true" />
+            <span>Keep your focus under {charLimit} characters ({Math.abs(charsRemaining)} over).</span>
           </p>
         )}
 
@@ -122,10 +123,10 @@ export function Stage3NorthStar({ goal, category, onChange, onNext, onBack }: St
           <motion.div
             initial={prefersReduced ? false : { opacity: 0, y: 4 }}
             animate={{ opacity: 1, y: 0 }}
-            className="flex items-start gap-2 rounded-2xl bg-warning/10 p-3 text-xs text-warning"
+            className="isolate flex items-start gap-2 rounded-[12px] border border-foreground/25 bg-muted/60 p-3 text-[13px] font-medium text-foreground"
           >
             <AlertTriangle className="size-3.5 shrink-0 mt-0.5" aria-hidden="true" />
-            <span className="leading-snug text-[11px] text-pretty">
+            <span className="leading-snug text-[13px] text-pretty">
               Keep it to one objective. Multiple competing goals split focus and slow progress.
             </span>
           </motion.div>
@@ -134,7 +135,7 @@ export function Stage3NorthStar({ goal, category, onChange, onNext, onBack }: St
 
       {/* Tactile Quick Inspiration Baselines */}
       <div className="space-y-2">
-        <span className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
+        <span className="text-[13px] font-semibold text-muted-foreground flex items-center gap-1.5">
           <Compass className="size-3.5 text-kinetic" aria-hidden="true" /> Or start from a broad baseline:
         </span>
         <div className="grid gap-2">
@@ -149,19 +150,19 @@ export function Stage3NorthStar({ goal, category, onChange, onNext, onBack }: St
                 transition={TIS_SPRINGS.snap}
                 onClick={() => handleChipClick(chip.text, chip.domain)}
                 className={cn(
-                  "text-left rounded-[20px] p-3 sm:p-3.5 min-h-[48px] text-xs transition-[background-color,box-shadow,transform] flex items-center justify-between gap-2.5 group cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  "text-left rounded-[20px] p-3 sm:p-3.5 min-h-[48px] text-[13px] transition-[background-color,box-shadow,transform] flex items-center justify-between gap-2.5 group cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   isSelected
                     ? "bg-primary/10 ring-1 ring-primary/40 text-foreground font-semibold"
                     : "bg-card border border-border text-foreground hover:bg-muted/30",
                 )}
               >
-                <span className="text-foreground/90 group-hover:text-foreground transition-colors leading-snug flex-1 min-w-0 text-pretty text-xs">
+                <span className="text-foreground/90 group-hover:text-foreground transition-colors leading-snug flex-1 min-w-0 text-pretty text-[13px]">
                   {chip.text}
                 </span>
                 <div className="flex items-center gap-2 shrink-0">
                   <span
                     className={cn(
-                      "text-[10px] font-medium px-2.5 py-0.5 rounded-full",
+                      "text-[12px] font-medium px-2.5 py-0.5 rounded-full",
                       isSelected
                         ? "bg-kinetic/15 text-kinetic-ink font-semibold"
                         : "text-muted-foreground bg-muted/60",

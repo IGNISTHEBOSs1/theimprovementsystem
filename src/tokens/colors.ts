@@ -7,11 +7,11 @@
  *
  * Brand System:
  * - Primary Surface Family (90%): Woodsmoke (#0e0f10 dark ground, #181a1b cards)
- * - Accent Color (10%): Electric Blue (#5E8BFF)
+ * - Accent Color (10%): Neon Emerald (#34D399 dark / #047857 light)
  */
 
 export const WOODSMOKE = {
-  "50": "#fafafa",
+  "50": "#fafbfc",
   "100": "#f4f5f5",
   "200": "#e5e6e7",
   "300": "#d5d6d7",
@@ -25,16 +25,21 @@ export const WOODSMOKE = {
 } as const;
 
 export const ACCENT = {
-  /** Canonical Electric Blue accent (#5E8BFF). */
-  DEFAULT: "#5E8BFF",
-  /** Darker hover stop for filled accent controls. */
-  hover: "#4D7AFF",
-  /** Accessible darkened blue for small text links on light Woodsmoke-50/white cards (>= 4.5:1). */
-  inkLight: "#2955D9",
-  inkLightHover: "#1F44B8",
+  /** Canonical Neon Emerald accent (#34D399 dark primary, progress bars, dots). */
+  DEFAULT: "#34D399",
+  /** Rich emerald hover stop for filled dark controls (7.56:1 with #0e0f10 ink). */
+  hover: "#10B981",
+  /** Accessible deep emerald for light-mode primary fills & text on Woodsmoke-50/white cards (>= 4.5:1). */
+  inkLight: "#047857",
+  inkLightHover: "#065F46",
+  /** Accessible emerald fill for light-mode dots, progress bars, and non-text UI graphics (>= 3:1). */
+  fillLight: "#059669",
   /** Pure white surface stop used only for light-mode elevated cards. */
   surfaceWhite: "#ffffff",
 } as const;
+
+/** Form-field border stops meeting WCAG 1.4.11 (>= 3:1): light 3.44:1 on #fafbfc, 3.56:1 on #fff; dark 3.59:1 on #0e0f10, 3.26:1 on #181a1b. */
+export const FIELD_BORDER = { light: "#85888c", dark: "#686b70" } as const;
 
 export const COLOR_PALETTE = {
   woodsmoke: WOODSMOKE,
@@ -111,36 +116,36 @@ export function getContrastRatio(hexA: string, hexB: string): number {
 }
 
 /**
- * Semantic role hex assignments (90% Woodsmoke surfaces + 10% #5E8BFF accent).
+ * Semantic role hex assignments (90% Woodsmoke surfaces + 10% Neon Emerald accent).
  */
 export const SEMANTIC_HEX = {
   dark: {
     background: WOODSMOKE["950"],         // #0e0f10
-    foreground: WOODSMOKE["50"],          // #fafafa
+    foreground: WOODSMOKE["50"],          // #fafbfc
     card: WOODSMOKE["900"],               // #181a1b
     cardElevated: WOODSMOKE["800"],       // #282929
     popover: WOODSMOKE["900"],            // #181a1b
-    popoverForeground: WOODSMOKE["50"],   // #fafafa
-    primary: ACCENT.DEFAULT,              // #5E8BFF
-    primaryForeground: WOODSMOKE["950"],  // #0e0f10 (6.04:1 on #5E8BFF)
+    popoverForeground: WOODSMOKE["50"],   // #fafbfc
+    primary: ACCENT.DEFAULT,              // #34D399
+    primaryForeground: WOODSMOKE["950"],  // #0e0f10 (9.98:1 on #34D399)
     primaryHover: ACCENT.hover,
     secondary: WOODSMOKE["800"],          // #282929
     secondaryForeground: WOODSMOKE["50"],
     accent: WOODSMOKE["800"],             // #282929
     accentForeground: WOODSMOKE["50"],
     muted: WOODSMOKE["800"],              // #282929
-    mutedForeground: WOODSMOKE["400"],    // #a3a5a8 (7.4:1 on #0e0f10, 6.5:1 on #181a1b)
+    mutedForeground: WOODSMOKE["400"],    // #a3a5a8 (7.77:1 on #0e0f10, 7.07:1 on #181a1b)
     border: WOODSMOKE["700"],             // #404245
-    input: WOODSMOKE["800"],              // #282929
-    ring: ACCENT.DEFAULT,                 // #5E8BFF
+    input: FIELD_BORDER.dark,             // #686b70 (3.59:1 on #0e0f10, 3.26:1 on #181a1b)
+    ring: ACCENT.DEFAULT,                 // #34D399
     destructive: WOODSMOKE["300"],        // Neutral high-contrast stop (no red/amber)
     destructiveForeground: WOODSMOKE["950"],
-    success: ACCENT.DEFAULT,              // #5E8BFF
+    success: ACCENT.DEFAULT,              // #34D399
     successForeground: WOODSMOKE["950"],
     warning: WOODSMOKE["400"],            // Neutral stop
     warningForeground: WOODSMOKE["950"],
-    accentFill: ACCENT.DEFAULT,           // #5E8BFF
-    accentInk: ACCENT.DEFAULT,            // #5E8BFF (6.04:1 on #0e0f10, 5.50:1 on #181a1b)
+    accentFill: ACCENT.DEFAULT,           // #34D399
+    accentInk: ACCENT.DEFAULT,            // #34D399 (9.98:1 on #0e0f10, 9.08:1 on #181a1b)
     sidebarBackground: WOODSMOKE["950"],
     sidebarForeground: WOODSMOKE["200"],
     sidebarAccent: WOODSMOKE["900"],
@@ -148,23 +153,23 @@ export const SEMANTIC_HEX = {
     sidebarBorder: WOODSMOKE["800"],
   },
   light: {
-    background: WOODSMOKE["50"],          // #fafafa
+    background: WOODSMOKE["50"],          // #fafbfc
     foreground: WOODSMOKE["950"],         // #0e0f10
     card: ACCENT.surfaceWhite,            // #ffffff
     cardElevated: ACCENT.surfaceWhite,    // #ffffff
     popover: ACCENT.surfaceWhite,         // #ffffff
     popoverForeground: WOODSMOKE["950"],
-    primary: ACCENT.inkLight,             // #2955D9 (5.93:1 on #fafafa with #fafafa text)
-    primaryForeground: WOODSMOKE["50"],   // #fafafa
+    primary: ACCENT.inkLight,             // #047857 (5.29:1 on #fafbfc with #fafbfc text)
+    primaryForeground: WOODSMOKE["50"],   // #fafbfc
     primaryHover: ACCENT.inkLightHover,
     secondary: WOODSMOKE["100"],          // #f4f5f5
     secondaryForeground: WOODSMOKE["950"],
     accent: WOODSMOKE["100"],             // #f4f5f5
     accentForeground: WOODSMOKE["950"],
     muted: WOODSMOKE["100"],              // #f4f5f5
-    mutedForeground: WOODSMOKE["600"],    // #54575a (6.9:1 on #fafafa, 7.2:1 on #ffffff)
+    mutedForeground: WOODSMOKE["600"],    // #54575a (7.02:1 on #fafbfc, 7.27:1 on #ffffff)
     border: WOODSMOKE["200"],             // #e5e6e7
-    input: WOODSMOKE["300"],              // #d5d6d7
+    input: FIELD_BORDER.light,            // #85888c (3.44:1 on #fafbfc, 3.56:1 on #ffffff)
     ring: ACCENT.inkLight,
     destructive: WOODSMOKE["700"],
     destructiveForeground: WOODSMOKE["50"],
@@ -172,8 +177,8 @@ export const SEMANTIC_HEX = {
     successForeground: WOODSMOKE["50"],
     warning: WOODSMOKE["600"],
     warningForeground: WOODSMOKE["50"],
-    accentFill: ACCENT.DEFAULT,           // #5E8BFF (for filled dots/bars)
-    accentInk: ACCENT.inkLight,           // #2955D9 (for light-bg text/links)
+    accentFill: ACCENT.fillLight,         // #059669 (for filled dots/bars, 3.64:1 / 3.77:1)
+    accentInk: ACCENT.inkLight,           // #047857 (for light-bg text/links, 5.29:1 / 5.48:1)
     sidebarBackground: WOODSMOKE["100"],
     sidebarForeground: WOODSMOKE["900"],
     sidebarAccent: WOODSMOKE["200"],
@@ -229,7 +234,7 @@ export function buildThemeCssVars(mode: "light" | "dark"): Record<string, string
     "--sidebar-ring": hexToHslChannels(s.ring),
     // Direct CSS variables for rgba / linear-gradient rules in index.css (auto-synced with tokens)
     "--kinetic-accent-hex": s.accentFill,
-    "--kinetic-accent-rgb": mode === "dark" ? "94, 139, 255" : "41, 85, 217",
+    "--kinetic-accent-rgb": mode === "dark" ? "52, 211, 153" : "5, 150, 105",
     "--woodsmoke-950": WOODSMOKE["950"],
     "--woodsmoke-900": WOODSMOKE["900"],
     "--woodsmoke-800": WOODSMOKE["800"],
@@ -250,7 +255,7 @@ export const CANVAS_PALETTE = {
     atmosphereInner: hexToRgba(ACCENT.DEFAULT, 0.04),
     atmosphereOuter: hexToRgba(ACCENT.DEFAULT, 0.10),
     specularStart: hexToRgba(WOODSMOKE["50"], 0.10),
-    beaconRgb: "94, 139, 255",
+    beaconRgb: "52, 211, 153",
     beaconStroke: WOODSMOKE["50"],
   },
   light: {
@@ -261,9 +266,9 @@ export const CANVAS_PALETTE = {
     landStroke: hexToRgba(WOODSMOKE["950"], 0.42),
     rimStroke: hexToRgba(WOODSMOKE["950"], 0.22),
     atmosphereInner: hexToRgba(WOODSMOKE["950"], 0.02),
-    atmosphereOuter: hexToRgba(ACCENT.DEFAULT, 0.08),
+    atmosphereOuter: hexToRgba(ACCENT.fillLight, 0.08),
     specularStart: hexToRgba(WOODSMOKE["50"], 0.60),
-    beaconRgb: "94, 139, 255",
+    beaconRgb: "5, 150, 105",
     beaconStroke: WOODSMOKE["50"],
   },
 } as const;

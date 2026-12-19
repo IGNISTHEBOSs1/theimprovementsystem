@@ -17,9 +17,18 @@ interface PrimaryActionPanelProps {
   onChooseQuest: () => void;
   onEdit?: (quest: Quest) => void;
   completedGoalQuests?: number;
+  horizonDays?: number;
 }
 
-export function PrimaryActionPanel({ quest, completing, onComplete, onChooseQuest, onEdit, completedGoalQuests = 0 }: PrimaryActionPanelProps) {
+export function PrimaryActionPanel({
+  quest,
+  completing,
+  onComplete,
+  onChooseQuest,
+  onEdit,
+  completedGoalQuests = 0,
+  horizonDays = 90,
+}: PrimaryActionPanelProps) {
   const shouldReduceMotion = useReducedMotion();
   const [completionStage, setCompletionStage] = useState<"idle" | "complete">("idle");
 
@@ -38,7 +47,7 @@ export function PrimaryActionPanel({ quest, completing, onComplete, onChooseQues
   if (!quest) {
     return (
       <section className="rounded-[20px] border border-dashed border-border p-5 sm:p-7" aria-labelledby="focus-heading">
-        <p className="text-[12px] font-semibold text-kinetic-ink">Today&apos;s focus</p>
+        <p className="text-[13px] font-semibold text-kinetic-ink">Today&apos;s focus</p>
         <h2 id="focus-heading" className="mt-2 text-[20px] font-semibold tracking-tight text-foreground">
           Begin with one meaningful action.
         </h2>
@@ -85,14 +94,14 @@ export function PrimaryActionPanel({ quest, completing, onComplete, onChooseQues
         layout: TIS_SPRINGS.settle,
       }}
       className={cn(
-        "relative overflow-hidden rounded-[20px] glass-hero p-5 sm:p-7 transition-colors duration-150",
+        "relative isolate overflow-hidden rounded-[20px] glass-hero p-5 sm:p-7 transition-colors duration-150",
         isComplete && "bg-primary/10 border-primary/40"
       )}
       aria-labelledby="focus-heading"
     >
 
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-[12px] font-semibold text-kinetic-ink">
+        <div className="flex items-center gap-2 text-[13px] font-semibold text-kinetic-ink">
           <CircleDot className="size-3.5 text-kinetic-ink shrink-0" aria-hidden="true" />
           <span>Today&apos;s Focus {quest.timeFrame ? `/ ${quest.timeFrame}` : ""}</span>
           <span className="inline-flex items-center gap-1 text-[12px] font-mono font-medium text-muted-foreground">
@@ -122,7 +131,7 @@ export function PrimaryActionPanel({ quest, completing, onComplete, onChooseQues
           <h2
             id="focus-heading"
             className={cn(
-              "text-xl sm:text-2xl font-bold tracking-tight text-foreground transition-colors line-clamp-3 break-words leading-snug",
+              "text-xl sm:text-2xl font-semibold tracking-tight text-foreground transition-colors line-clamp-3 break-words leading-snug",
               completionStage !== "idle" && "line-through text-muted-foreground",
             )}
           >
@@ -130,15 +139,15 @@ export function PrimaryActionPanel({ quest, completing, onComplete, onChooseQues
           </h2>
 
           {quest.linkedToGoal ? (
-            <div className="mt-2.5 flex items-start gap-1.5 text-xs text-muted-foreground">
+            <div className="mt-2.5 flex items-start gap-1.5 text-[13px] text-muted-foreground">
               <Target className="size-3.5 text-primary shrink-0 mt-0.5" aria-hidden="true" />
               <p className="leading-relaxed break-words">
-                Step <strong className="text-foreground font-semibold font-mono">{completedGoalQuests + 1}</strong> of 90 toward{" "}
+                Step <strong className="text-foreground font-semibold font-mono">{completedGoalQuests + 1}</strong> of {horizonDays} toward{" "}
                 <strong className="text-foreground font-medium">{quest.goalName || "North Star"}</strong>
               </p>
             </div>
           ) : (
-            <p className="mt-2 text-xs sm:text-sm text-muted-foreground">
+            <p className="mt-2 text-[13px] sm:text-sm text-muted-foreground">
               One clear step is enough. Start here.
             </p>
           )}
@@ -151,9 +160,9 @@ export function PrimaryActionPanel({ quest, completing, onComplete, onChooseQues
             onComplete={handleActionComplete}
             linkedToGoal={Boolean(quest.linkedToGoal)}
             stepNumber={completedGoalQuests + 1}
-            totalSteps={90}
+            totalSteps={horizonDays}
           />
-          <p className="text-[11px] text-muted-foreground text-center sm:text-right mt-1.5 sm:mt-1">
+          <p className="text-[13px] text-muted-foreground text-center sm:text-right mt-1.5 sm:mt-1">
             Slide to lock in milestone
           </p>
         </div>
@@ -335,7 +344,15 @@ function SwipeToComplete({
   };
 
   const handlePointerMove = (e: PointerEvent<HTMLButtonElement>) => {
-    if (!draggingRef.current || completing || isDone || isSubmittingRef.current) return;
+    if (
+      !draggingRef.current ||
+      e.pointerId !== activePointerIdRef.current ||
+      completing ||
+      isDone ||
+      isSubmittingRef.current
+    ) {
+      return;
+    }
     const { left, max, pointerOffset } = dragMetricsRef.current;
     const x = Math.min(Math.max(e.clientX - left - 4 - pointerOffset, 0), max);
     dragXRef.current = x;
@@ -461,7 +478,7 @@ function SwipeToComplete({
       onPointerCancel={handlePointerCancel}
       onLostPointerCapture={handlePointerCancel}
       className={cn(
-        "relative flex h-12 w-full sm:w-64 sm:shrink-0 items-center overflow-hidden rounded-full px-1 text-left touch-none select-none border glass-slider-track focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        "relative isolate flex h-12 w-full sm:w-64 sm:shrink-0 items-center overflow-hidden rounded-full px-1 text-left touch-none select-none border glass-slider-track focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring whitespace-nowrap",
         thresholdMet && !isDone && "glass-slider-track-ready",
         isDone && "border-primary/60 bg-primary/15"
       )}
@@ -502,7 +519,7 @@ function SwipeToComplete({
       {/* Threshold prompt ("Release to lock in") — smooth crossfade when crossing 65% */}
       <div
         className={cn(
-          "pointer-events-none absolute inset-0 flex items-center justify-center pl-4 pr-12 select-none text-[15px] font-semibold text-kinetic-ink transition-all duration-150 ease-out",
+          "pointer-events-none absolute inset-0 flex items-center justify-center pl-4 pr-12 select-none text-[15px] font-semibold text-kinetic-ink transition-[transform,opacity] duration-150 ease-out",
           thresholdMet && !isDone ? "opacity-100 translate-y-0" : "opacity-0 translate-y-1"
         )}
         aria-hidden={!thresholdMet || isDone}
@@ -513,7 +530,7 @@ function SwipeToComplete({
       {/* Final docked confirmation — smoothly reveals the exact moment puck reaches 100% */}
       <div
         className={cn(
-          "pointer-events-none absolute inset-0 flex items-center justify-center pl-4 pr-12 select-none text-[15px] font-semibold text-kinetic-ink transition-all duration-150 ease-out",
+          "pointer-events-none absolute inset-0 flex items-center justify-center pl-4 pr-12 select-none text-[15px] font-semibold text-kinetic-ink transition-[transform,opacity] duration-150 ease-out",
           isDone ? "opacity-100 scale-100" : "opacity-0 scale-95"
         )}
         aria-hidden={!isDone}
@@ -525,7 +542,7 @@ function SwipeToComplete({
       <span
         ref={handleRef}
         className={cn(
-          "pointer-events-none absolute left-1 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full",
+          "pointer-events-none absolute left-1 top-1/2 isolate flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full",
           isDone
             ? "glass-slider-handle-done"
             : thresholdMet
@@ -536,7 +553,7 @@ function SwipeToComplete({
       >
         <ArrowRight
           className={cn(
-            "absolute size-4 transition-all duration-150 ease-out",
+            "absolute size-4 transition-[transform,opacity] duration-150 ease-out",
             isDone
               ? "opacity-0 scale-75 rotate-12"
               : thresholdMet
@@ -547,7 +564,7 @@ function SwipeToComplete({
         />
         <Check
           className={cn(
-            "absolute size-4 stroke-[3] text-primary-foreground transition-all duration-150 ease-out",
+            "absolute size-4 stroke-[3] text-primary-foreground transition-[transform,opacity] duration-150 ease-out",
             isDone ? "opacity-100 scale-100" : "opacity-0 scale-50"
           )}
           aria-hidden="true"

@@ -117,8 +117,8 @@ export function InUiSelect({
         onClick={toggleDropdown}
         className={cn(
           "w-full min-h-[44px] px-3.5 py-2.5 rounded-[12px] border border-input bg-card",
-          "flex items-center justify-between text-[12px] sm:text-[15px] text-foreground",
-          "focus:border-foreground/50 focus-visible:ring-1 focus-visible:ring-ring",
+          "flex items-center justify-between text-[13px] sm:text-[15px] text-foreground",
+          "focus:border-foreground/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
           "cursor-pointer active:scale-[0.99] transition-colors",
           isOpen && "border-primary ring-1 ring-primary/30",
           disabled && "bg-muted text-muted-foreground cursor-not-allowed"
@@ -149,7 +149,7 @@ export function InUiSelect({
             exit={{ opacity: 0, y: 4, scale: 0.98 }}
             transition={{ duration: 0.15, ease: [0.16, 1, 0.3, 1] }}
             className={cn(
-              "absolute left-0 right-0 top-full mt-1.5 z-50",
+              "absolute left-0 right-0 top-full mt-1.5 z-50 isolate",
               "rounded-[20px] border border-border",
               "bg-popover",
               "overflow-hidden p-2 space-y-1.5 max-h-72 flex flex-col"
@@ -168,7 +168,7 @@ export function InUiSelect({
                   "w-full min-h-[44px] pl-9 pr-3 rounded-[12px] text-[15px]",
                   "border border-border",
                   "bg-muted text-foreground placeholder:text-muted-foreground",
-                  "focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/40"
+                  "focus-visible:outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring"
                 )}
               />
             </div>

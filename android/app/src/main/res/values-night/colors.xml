@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Woodsmoke dark surfaces (#0e0f10 / #181a1b) + Electric Blue (#5E8BFF) -->
+    <!-- Woodsmoke dark surfaces (#0e0f10 / #181a1b) + Neon Emerald (#34D399) -->
     <color name="widget_surface">#0E0F10</color>
     <color name="widget_surface_stroke">#404245</color>
     <color name="widget_inner_card">#181A1B</color>
     <color name="widget_inner_stroke">#404245</color>
     <color name="widget_text_primary">#FAFAFA</color>
     <color name="widget_text_secondary">#A3A5A8</color>
-    <color name="widget_emerald">#5E8BFF</color>
-    <color name="widget_emerald_soft">#205E8BFF</color>
+    <color name="widget_emerald">#34D399</color>
+    <color name="widget_emerald_soft">#2034D399</color>
     <color name="widget_amber">#A3A5A8</color>
     <color name="widget_amber_soft">#20A3A5A8</color>
     <color name="widget_divider">#404245</color>

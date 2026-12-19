@@ -213,7 +213,7 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
         </div>
       )}
 
-      <div className="relative overflow-hidden min-w-0 flex-1 flex flex-col p-0.5">
+      <div className="relative overflow-x-clip isolate min-w-0 flex-1 flex flex-col p-0.5">
         {/* Standard Onboarding Stages 1-7 + Post-Action Fact Interstitials */}
         <AnimatePresence initial={false} custom={direction} mode="wait">
           <motion.div

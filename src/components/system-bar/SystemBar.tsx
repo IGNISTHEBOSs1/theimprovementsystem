@@ -86,7 +86,7 @@ export default function SystemBar({
             </div>
 
             <div className="min-w-0">
-              <div className="text-body-md font-display font-bold text-foreground leading-tight truncate">
+              <div className="text-body-md font-display font-semibold text-foreground leading-tight truncate">
                 {username}
               </div>
               <div className="text-xs font-mono font-medium text-muted-foreground mt-0.5">
@@ -98,13 +98,9 @@ export default function SystemBar({
 
         {/* Navigation */}
         <nav
-          className="relative flex flex-col gap-1 px-4 mt-3"
+          className="relative isolate flex flex-col gap-1 px-4 mt-3"
           aria-label="Primary navigation"
         >
-          <div
-            className="absolute left-4 top-1 bottom-1 w-px bg-black/[0.08] dark:bg-white/[0.06]"
-            aria-hidden="true"
-          />
 
           {NAV_ITEMS.map(({ to, label, icon: Icon }) => {
             const active = isActive(to);
@@ -158,13 +154,13 @@ export default function SystemBar({
                 />
 
                 <span
-                  className="relative flex-1 transition-colors duration-150 truncate"
+                  className="relative flex-1 transition-colors duration-150 truncate whitespace-nowrap"
                 >
                   {label}
                 </span>
 
                 {to === "/quests" && activeQuestCount > 0 && (
-                  <span className="relative ml-auto px-1.5 py-0.5 text-[10px] font-mono font-bold rounded-md bg-primary/10 text-primary border border-primary/20">
+                  <span className="relative ml-auto px-1.5 py-0.5 text-[12px] font-mono font-semibold rounded-md bg-primary/10 text-primary border border-primary/20">
                     {activeQuestCount}
                   </span>
                 )}
@@ -186,7 +182,7 @@ export default function SystemBar({
             }}
             className={({ isActive: active }) =>
               cn(
-                "w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.98]",
+                "w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.98]",
                 active
                   ? "bg-accent text-accent-foreground font-semibold"
                   : "text-muted-foreground hover:text-foreground hover:bg-accent/40"
@@ -204,7 +200,7 @@ export default function SystemBar({
               triggerHaptic("selection");
               window.dispatchEvent(new CustomEvent("kinetic:toggle-command-palette"));
             }}
-            className="w-full flex items-center justify-between px-3 py-2 rounded-xl border border-border/70 bg-card/60 hover:bg-accent hover:text-accent-foreground text-xs text-muted-foreground transition-colors group cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.98]"
+            className="w-full flex items-center justify-between whitespace-nowrap px-3 py-2 rounded-xl border border-border/70 bg-card/60 hover:bg-accent hover:text-accent-foreground text-[13px] text-muted-foreground transition-colors group cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.98]"
             title="Open Command Palette (⌘K / Ctrl+K)"
             aria-label="Open command palette"
           >
@@ -213,7 +209,7 @@ export default function SystemBar({
               <span>Commands…</span>
             </span>
             <Kbd>
-              <span className="text-xs">⌘</span>K
+              <span className="text-[13px]">⌘</span>K
             </Kbd>
           </button>
         </div>
@@ -312,7 +308,7 @@ export default function SystemBar({
                       fill={active ? "currentColor" : "none"}
                       fillOpacity={active ? 0.14 : 0}
                       className={cn(
-                        "size-5 transition-all duration-150",
+                        "size-5 transition-[transform,color] duration-150",
                         active
                           ? "text-kinetic-ink -translate-y-[0.5px]"
                           : "text-muted-foreground/85 group-hover:text-foreground",
@@ -337,7 +333,7 @@ export default function SystemBar({
 
                   <span
                     className={cn(
-                      "text-[10.5px] leading-none transition-colors duration-150 tracking-tight",
+                      "text-[11px] leading-none whitespace-nowrap transition-colors duration-150 tracking-tight",
                       active
                         ? "text-foreground font-semibold"
                         : "text-muted-foreground font-medium group-hover:text-foreground",

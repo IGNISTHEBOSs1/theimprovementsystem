@@ -181,7 +181,7 @@ export function FirstLaunchState({ name }: FirstLaunchStateProps) {
   }, [user, profile, dashboardState?.quests, dashboardLoading, handleComplete]);
 
   return (
-    <div className="relative min-h-[100dvh] w-full bg-background text-foreground flex flex-col items-center justify-start overflow-y-auto overflow-x-hidden pt-[calc(env(safe-area-inset-top,0px)+8px)] pb-[calc(env(safe-area-inset-bottom,0px)+16px)] px-5 sm:px-6">
+    <div className="relative min-h-[100dvh] w-full bg-background text-foreground flex flex-col items-center justify-start overflow-y-auto overflow-x-clip pt-[calc(env(safe-area-inset-top,0px)+8px)] pb-[calc(env(safe-area-inset-bottom,0px)+16px)] px-5 sm:px-6">
       {/* Environmental light layer matching app shell */}
       <div className="env-light-layer pointer-events-none" aria-hidden="true" />
 
@@ -191,7 +191,7 @@ export function FirstLaunchState({ name }: FirstLaunchStateProps) {
             <Loader2 className="h-8 w-8 motion-safe:animate-spin text-foreground" />
             <div className="space-y-1">
               <h3 className="text-base font-semibold text-foreground">Setting up your focus…</h3>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-[13px] text-muted-foreground">
                 Preparing your dashboard and daily routines
               </p>
             </div>

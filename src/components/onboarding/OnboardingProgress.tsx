@@ -34,9 +34,9 @@ export function OnboardingProgress({ currentStep, totalSteps = 6 }: OnboardingPr
               {isCompleted && <div className="h-full w-full bg-primary rounded-full" />}
               {isCurrent && (
                 <motion.div
-                  className="h-full bg-primary rounded-full"
-                  initial={prefersReduced ? { width: "100%" } : { width: "0%" }}
-                  animate={{ width: "100%" }}
+                  className="h-full w-full origin-left bg-primary rounded-full"
+                  initial={prefersReduced ? { scaleX: 1 } : { scaleX: 0 }}
+                  animate={{ scaleX: 1 }}
                   transition={prefersReduced ? { duration: 0.01 } : { duration: 0.35, ease: "easeOut" }}
                 />
               )}

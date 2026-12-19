@@ -32,17 +32,17 @@ export function RecoveryState({ onChooseQuest, lastMissedQuest, onRecommit }: Re
       animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={{ opacity: 0, y: -6, scale: 0.985 }}
       transition={TIS_SPRINGS.settle}
-      className="rounded-xl border border-border/80 bg-card p-5 sm:p-6 milled-slab"
+      className="isolate rounded-[20px] border border-border/80 bg-card p-5 sm:p-6 milled-slab"
       aria-labelledby="recovery-heading"
     >
       <p className="text-xs font-mono font-medium text-muted-foreground">Recovery</p>
       <h2 id="recovery-heading" className="mt-2 text-lg font-bold text-foreground">You can begin again from here.</h2>
       {lastMissedQuest ? (
-        <p className="mt-1 max-w-2xl text-xs sm:text-sm leading-relaxed text-muted-foreground">
+        <p className="mt-1 max-w-2xl text-[13px] sm:text-sm leading-relaxed text-muted-foreground hanging-quote">
           &ldquo;{lastMissedQuest.title}&rdquo; was unresolved. There is no streak penalty — try it again now, or anchor today with a new focus.
         </p>
       ) : (
-        <p className="mt-1 max-w-2xl text-xs sm:text-sm leading-relaxed text-muted-foreground">
+        <p className="mt-1 max-w-2xl text-[13px] sm:text-sm leading-relaxed text-muted-foreground">
           There is no need to catch up all at once. Choose one focus task within your buffer margin, and momentum will follow.
         </p>
       )}
@@ -50,13 +50,13 @@ export function RecoveryState({ onChooseQuest, lastMissedQuest, onRecommit }: Re
         {canRecommit && (
           <Button
             variant="outline"
-            className="min-h-10 rounded-xl text-xs font-semibold active:scale-[0.98]"
+            className="min-h-[44px] rounded-[12px] text-[13px] font-semibold active:scale-[0.98] whitespace-nowrap"
             onClick={() => onRecommit!(lastMissedQuest!)}
           >
             <RotateCcw className="size-3.5 mr-1.5" aria-hidden="true" /> Recommit to task
           </Button>
         )}
-        <Button variant="ghost" className="min-h-10 px-3 rounded-xl text-xs font-semibold text-primary hover:bg-primary/10 active:scale-[0.98]" onClick={onChooseQuest}>
+        <Button variant="ghost" className="min-h-[44px] px-3 rounded-[12px] text-[13px] font-semibold text-primary hover:bg-primary/10 active:scale-[0.98] whitespace-nowrap" onClick={onChooseQuest}>
           Set new focus <ArrowRight className="size-3.5 ml-1.5" aria-hidden="true" />
         </Button>
       </div>

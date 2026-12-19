@@ -9,6 +9,7 @@ import { useDashboardDataContext } from "@/providers/DashboardDataProvider";
 import { deriveGuidance } from "@/lib/guidance";
 import { deriveInsights } from "@/lib/insights";
 import { triggerHaptic } from "@/lib/haptics";
+import { isTouchInEdgeExclusionZone } from "@/lib/gestures";
 import { useGlobalShortcuts } from "@/hooks/useGlobalShortcuts";
 import { useAndroidBackNavigation } from "@/hooks/useAndroidBackNavigation";
 import { notifyBundleHealthy } from "@/services/otaUpdateService";
@@ -53,6 +54,15 @@ function AppLayoutContent({ children, profile }: AppLayoutProps & { profile: Ret
       return;
     }
     const touch = e.touches[0];
+    const viewportWidth =
+      typeof window !== "undefined"
+        ? window.innerWidth || document.documentElement?.clientWidth || 390
+        : 390;
+    if (isTouchInEdgeExclusionZone(touch.clientX, viewportWidth)) {
+      touchStartRef.current = null;
+      return;
+    }
+
     const target = e.target as HTMLElement | null;
 
     // ATTENTIVE CHECK: strictly ignore touch if originating inside:
@@ -132,10 +142,10 @@ function AppLayoutContent({ children, profile }: AppLayoutProps & { profile: Ret
   };
 
   return (
-    <div className="h-[100dvh] min-h-[100dvh] w-full bg-background text-foreground flex flex-col md:flex-row overflow-hidden">
+    <div className="h-[100dvh] min-h-[100dvh] w-full bg-background text-foreground flex flex-col md:flex-row overflow-hidden overflow-x-clip">
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:px-4 focus:py-2 focus:rounded-xl focus:bg-background focus:text-foreground focus:border focus:border-border focus:shadow-2xl focus:ring-2 focus:ring-primary focus:outline-none text-xs font-semibold"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:px-4 focus:py-2 focus:rounded-xl focus:bg-background focus:text-foreground focus:border focus:border-border focus:shadow-elevated focus:ring-2 focus:ring-primary focus:outline-none text-xs font-semibold"
       >
         Skip to content
       </a>
@@ -159,8 +169,8 @@ function AppLayoutContent({ children, profile }: AppLayoutProps & { profile: Ret
         onTouchEnd={isOnboarding ? undefined : handleTouchEnd}
         className={
           isOnboarding
-            ? "flex-1 min-w-0 h-full overflow-y-auto bg-background focus:outline-none border-0 shadow-none"
-            : "flex-1 min-w-0 h-full overflow-y-auto pt-[env(safe-area-inset-top,0px)] pb-[calc(84px+env(safe-area-inset-bottom,0px))] md:pt-0 md:pb-0 bg-background focus:outline-none border-0 shadow-none"
+            ? "flex-1 min-w-0 h-full overflow-y-auto overflow-x-clip bg-background focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset border-0 shadow-none"
+            : "flex-1 min-w-0 h-full overflow-y-auto overflow-x-clip pt-[env(safe-area-inset-top,0px)] pb-[calc(84px+env(safe-area-inset-bottom,0px))] md:pt-0 md:pb-0 bg-background focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset border-0 shadow-none"
         }
       >
         {children}

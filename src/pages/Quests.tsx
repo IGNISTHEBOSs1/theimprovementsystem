@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { AnimatePresence } from "framer-motion";
-import { CalendarClock, CheckSquare, Pause, Play, Plus, Repeat, Target } from "lucide-react";
+import { AlertCircle, CalendarClock, CheckSquare, Pause, Play, Plus, Repeat, Target } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/dashboard/PageHeader";
 import { PrimaryActionPanel } from "@/components/dashboard/PrimaryActionPanel";
@@ -25,9 +25,13 @@ import { nextEligibleDayLabel, MAX_ROUTINE_SLOTS, type CadencePreset } from "@/h
 import { getServerLocalDate, toServerLocalDate, type ServerLocalDate } from "@/lib/serverTime";
 import { soundEngine } from "@/hooks/useSoundEffects";
 import { toast } from "@/hooks/use-toast";
+import { executeCompletionWithUndo } from "@/lib/completionUndoToast";
 import { cn } from "@/lib/utils";
 import { type Quest, type QuestPriority, type QuestRole, getQuestRole } from "@/types/quest";
-import { deriveGoalStats } from "@/lib/trajectory";
+import { deriveGoalPace, deriveGoalStats, resolveGoalHorizonDays, toLocalDateKey } from "@/lib/trajectory";
+import { deriveGoalCompletionEvents } from "@/lib/completionsSync";
+import { loadSystemPreferences } from "@/lib/onboardingPreferences";
+import { getEffectiveEntitlements, getSubscriptionState } from "@/services/monetizationService";
 
 interface RecommitPrefill {
   title: string;
@@ -44,9 +48,12 @@ export default function Quests() {
     error,
     saving,
     todayStr,
+    serverNowMs,
+    completions,
     activeQuests,
     completedFocusToday,
     completeQuest,
+    undoCompletion,
     cancelQuest,
     updateQuest,
     commitToTodaysQuest,
@@ -105,6 +112,34 @@ export default function Quests() {
 
   const [serverLocal, setServerLocal] = useState<ServerLocalDate | null>(null);
   const goalStats = deriveGoalStats(state.quests, profile?.primary_goal);
+  const systemPrefs = loadSystemPreferences();
+  const tz = profile?.timezone || "UTC";
+  const entitlements = getEffectiveEntitlements(getSubscriptionState());
+  const activeHorizonDays = resolveGoalHorizonDays({
+    preferredHorizonDays: systemPrefs?.horizonDays,
+    entitlementHorizonDays: entitlements.horizonDays,
+    hasProAccess: entitlements.hasProAccess,
+  });
+  const goalStartDate =
+    profile?.primary_goal_start_date ||
+    systemPrefs?.goalStartDate ||
+    (profile?.created_at ? toLocalDateKey(profile.created_at, tz) : todayStr) ||
+    null;
+  const completionEvents = deriveGoalCompletionEvents(state.quests, completions, profile?.primary_goal);
+  const pace = deriveGoalPace(
+    state.quests,
+    profile?.primary_goal_target_date ?? null,
+    serverNowMs ?? undefined,
+    profile?.primary_goal,
+    {
+      horizonDays: activeHorizonDays,
+      timezone: tz,
+      startDate: goalStartDate,
+      pausePeriods: profile?.goal_pauses ?? undefined,
+      completionEvents,
+    },
+  );
+  const resolvedHorizonDays = pace?.targetCycleQuests ?? activeHorizonDays;
 
   useEffect(() => {
     let cancelled = false;
@@ -196,11 +231,18 @@ export default function Quests() {
 
   const handleComplete = async (questId: string) => {
     setCompleteError(false);
-    const { error: completeErr } = await completeQuest(questId);
-    if (completeErr) {
-      setCompleteError(true);
-      soundEngine.playError();
-    }
+    const questTitle = state.quests.find((q) => q.id === questId)?.title;
+    await executeCompletionWithUndo({
+      questId,
+      questTitle,
+      dayKey: todayStr ?? undefined,
+      completeQuest,
+      undoCompletion,
+      onError: () => {
+        setCompleteError(true);
+        soundEngine.playError();
+      },
+    });
   };
 
   const handleCancel = (questId: string) => {
@@ -327,13 +369,18 @@ export default function Quests() {
                   initialRole={formTargetRole}
                   initialValues={recommitPrefill}
                   completedGoalQuests={goalStats.completed}
+                  horizonDays={resolvedHorizonDays}
                   focusAvailable={focusAvailable}
                   routineAvailable={routineAvailable}
                 />
                 {commitError && (
-                  <p className="mt-3 text-body-sm text-destructive" role="alert">
-                    That didn’t go through. You can try again.
-                  </p>
+                  <div
+                    role="alert"
+                    className="mt-3 rounded-[12px] border border-border bg-muted/60 px-3.5 py-2.5 flex items-center gap-2 text-[13px] font-medium text-foreground"
+                  >
+                    <AlertCircle className="size-4 shrink-0" aria-hidden="true" />
+                    <span>That didn’t go through. You can try again.</span>
+                  </div>
                 )}
               </div>
             )}
@@ -361,11 +408,11 @@ export default function Quests() {
                     <div className="flex items-center justify-between px-1">
                       <div className="flex items-center gap-2">
                         <Target className="size-4 text-primary" aria-hidden="true" />
-                        <h2 className="text-xs font-sans font-semibold text-foreground">
+                        <h2 className="text-[13px] font-sans font-semibold text-foreground">
                           Primary Focus
                         </h2>
                       </div>
-                      <span className="text-xs font-sans font-medium text-muted-foreground">
+                      <span className="text-[13px] font-sans font-medium text-muted-foreground">
                         {focusQuest ? "Committed" : "Completed"}
                       </span>
                     </div>
@@ -381,6 +428,7 @@ export default function Quests() {
                           setShowCommitForm(true);
                         }}
                         completedGoalQuests={goalStats.completed}
+                        horizonDays={resolvedHorizonDays}
                       />
                     ) : (
                       <div className="milled-slab rounded-[20px] border border-primary/30 bg-primary/[0.04] p-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left transition-colors">
@@ -395,7 +443,7 @@ export default function Quests() {
                             <p className="text-[15px] font-semibold text-foreground mt-0.5 truncate">
                               {completedFocusToday.title}
                             </p>
-                            <p className="text-[12px] text-muted-foreground mt-0.5">
+                            <p className="text-[13px] text-muted-foreground mt-0.5">
                               Today&apos;s primary focus commitment is fulfilled.
                             </p>
                           </div>
@@ -413,7 +461,7 @@ export default function Quests() {
                   <div className="flex items-center justify-between px-1">
                     <div className="flex items-center gap-2">
                       <Repeat className="size-4 text-muted-foreground" aria-hidden="true" />
-                      <h2 className="text-xs font-sans font-semibold text-foreground">
+                      <h2 className="text-[13px] font-sans font-semibold text-foreground">
                         Supporting Routines
                       </h2>
                     </div>
@@ -451,7 +499,7 @@ export default function Quests() {
                           <Plus className="size-3.5" aria-hidden="true" />
                         </div>
                         <div className="min-w-0">
-                          <p className="text-xs sm:text-sm font-medium text-foreground truncate">
+                          <p className="text-[13px] sm:text-sm font-medium text-foreground truncate">
                             Add routine ({routineQuests.length + 1} of {MAX_ROUTINE_SLOTS})
                           </p>
                         </div>
@@ -464,7 +512,7 @@ export default function Quests() {
                             setFormTargetRole("routine");
                             setShowCommitForm(true);
                           }}
-                          className="rounded-full px-3.5 h-9 text-xs shrink-0 font-medium active:scale-[0.98]"
+                          className="rounded-full px-3.5 h-9 text-[13px] shrink-0 font-medium active:scale-[0.98]"
                         >
                           <Plus className="size-3 mr-1" />
                           Add Routine
@@ -493,7 +541,7 @@ export default function Quests() {
                   {rescheduledQuests.length > 0 && (
                     <div>
                       <div className="flex items-center justify-between mb-2">
-                        <h3 className="text-xs font-sans font-semibold text-muted-foreground flex items-center gap-1.5">
+                        <h3 className="text-[13px] font-sans font-semibold text-muted-foreground flex items-center gap-1.5">
                           <CalendarClock className="size-3.5" aria-hidden="true" />
                           <span>Rescheduled Routines</span>
                         </h3>
@@ -506,13 +554,13 @@ export default function Quests() {
                         {rescheduledQuests.map((quest) => (
                           <li
                             key={quest.id}
-                            className="flex items-center justify-between gap-3 py-3 text-xs"
+                            className="flex items-center justify-between gap-3 py-3 text-[13px]"
                           >
                             <div className="min-w-0 flex-1">
-                              <span className="font-medium text-foreground line-clamp-1 break-words text-xs sm:text-sm block">
+                              <span className="font-medium text-foreground line-clamp-1 break-words text-[13px] sm:text-sm block">
                                 {quest.title}
                               </span>
-                              <span className="text-[11px] font-mono text-muted-foreground">
+                              <span className="text-[12px] font-mono text-muted-foreground">
                                 For {quest.scheduledFor}
                               </span>
                             </div>
@@ -522,7 +570,7 @@ export default function Quests() {
                                 variant="outline"
                                 disabled={saving || !routineAvailable}
                                 onClick={() => void handleRescheduleRoutine(quest.id, activeDay)}
-                                className="h-8 px-2.5 text-xs rounded-full shrink-0"
+                                className="h-8 px-2.5 text-[13px] rounded-full shrink-0"
                                 title={routineAvailable ? "Move back to Today" : "Today's 5 routine slots are full"}
                               >
                                 Move to Today
@@ -537,7 +585,7 @@ export default function Quests() {
                   {upcoming.length > 0 && serverLocal && (
                     <div>
                       <div className="flex items-center justify-between mb-2">
-                        <h3 className="text-xs font-sans font-semibold text-muted-foreground">
+                        <h3 className="text-[13px] font-sans font-semibold text-muted-foreground">
                           Upcoming Routines
                         </h3>
                         <span className="text-xs font-mono text-muted-foreground tabular-nums">
@@ -553,17 +601,17 @@ export default function Quests() {
                           return (
                             <li
                               key={quest.seriesId}
-                              className="flex items-center justify-between gap-3 py-3 text-xs"
+                              className="flex items-center justify-between gap-3 py-3 text-[13px]"
                             >
                               <div className="flex items-center gap-2.5 min-w-0 flex-1">
                                 <Repeat className="size-3.5 text-muted-foreground shrink-0" aria-hidden="true" />
-                                <span className="font-medium text-foreground line-clamp-1 break-words text-xs sm:text-sm">
+                                <span className="font-medium text-foreground line-clamp-1 break-words text-[13px] sm:text-sm">
                                   {quest.title}
                                 </span>
                               </div>
 
                               <div className="flex items-center gap-2 shrink-0 text-muted-foreground">
-                                <span className="font-mono text-[11px] bg-muted/50 px-2.5 py-0.5 rounded-full text-foreground/80">
+                                <span className="font-mono text-[12px] bg-muted/50 px-2.5 py-0.5 rounded-full text-foreground/80">
                                   {dayLabel}
                                 </span>
                                 {quest.seriesId && (
@@ -571,7 +619,7 @@ export default function Quests() {
                                     size="sm"
                                     variant="ghost"
                                     onClick={() => void handlePauseSeries(quest.seriesId!)}
-                                    className="h-8 px-2 text-xs text-muted-foreground hover:text-foreground gap-1 active:scale-95 rounded-full"
+                                    className="h-8 px-2 text-[13px] text-muted-foreground hover:text-foreground gap-1 active:scale-95 rounded-full"
                                     title="Pause routine"
                                   >
                                     <Pause className="size-3" />
@@ -589,7 +637,7 @@ export default function Quests() {
                   {pausedSeries.length > 0 && (
                     <div>
                       <div className="flex items-center justify-between mb-2">
-                        <h3 className="text-xs font-sans font-semibold text-muted-foreground">
+                        <h3 className="text-[13px] font-sans font-semibold text-muted-foreground">
                           Paused Routines
                         </h3>
                         <span className="text-xs font-mono text-muted-foreground tabular-nums">
@@ -601,9 +649,9 @@ export default function Quests() {
                         {pausedSeries.map((quest) => (
                           <li
                             key={quest.seriesId}
-                            className="flex items-center justify-between gap-3 py-3 text-xs"
+                            className="flex items-center justify-between gap-3 py-3 text-[13px]"
                           >
-                            <span className="font-medium text-muted-foreground line-clamp-1 break-words text-xs sm:text-sm">
+                            <span className="font-medium text-muted-foreground line-clamp-1 break-words text-[13px] sm:text-sm">
                               {quest.title}
                             </span>
                             {quest.seriesId && (
@@ -612,7 +660,7 @@ export default function Quests() {
                                 variant="outline"
                                 disabled={saving}
                                 onClick={() => void handleResumeSeries(quest.seriesId!)}
-                                className="h-8 px-2.5 text-xs gap-1 rounded-full shrink-0"
+                                className="h-8 px-2.5 text-[13px] gap-1 rounded-full shrink-0"
                               >
                                 <Play className="size-3" />
                                 <span>Resume</span>

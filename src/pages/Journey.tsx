@@ -18,6 +18,7 @@ import {
   toLocalDateKey,
 } from "@/lib/trajectory";
 import { deriveGoalCompletionEvents } from "@/lib/completionsSync";
+import { executeCompletionWithUndo } from "@/lib/completionUndoToast";
 import { loadSystemPreferences } from "@/lib/onboardingPreferences";
 import { getEffectiveEntitlements, getSubscriptionState } from "@/services/monetizationService";
 import { triggerHaptic } from "@/lib/haptics";
@@ -29,6 +30,7 @@ export default function Journey() {
     state,
     activeQuests,
     completeQuest,
+    undoCompletion,
     loading,
     error,
     reload,
@@ -77,8 +79,8 @@ export default function Journey() {
       <div className="w-full px-5 sm:px-6 lg:px-8 pt-2 pb-2 sm:py-6">
         <PlaceholderExperience
           icon={Compass}
-          title="No 90-Day North Star Set."
-          message="Your Journey plots deterministic trajectory toward a chosen milestone. Set your 90-day North Star goal in your Profile to initiate the trajectory."
+          title="No primary goal set"
+          message="Set your primary focus and target timeline in Profile to track your daily pace and safety buffer."
         />
       </div>
     );
@@ -123,10 +125,17 @@ export default function Journey() {
   );
 
   const handleCompleteAnchor = async (questId: string) => {
+    const questTitle = state.quests.find((q) => q.id === questId)?.title;
     try {
       setCompletingId(questId);
       triggerHaptic("success");
-      await completeQuest(questId);
+      await executeCompletionWithUndo({
+        questId,
+        questTitle,
+        dayKey: todayStr ?? undefined,
+        completeQuest,
+        undoCompletion,
+      });
     } finally {
       setCompletingId(null);
     }
@@ -187,7 +196,7 @@ export default function Journey() {
             </span>
             <Link
               to="/profile/history"
-              className="text-xs font-medium text-kinetic-ink hover:underline"
+              className="text-[13px] font-medium text-kinetic-ink hover:underline whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md"
             >
               History →
             </Link>
@@ -221,6 +230,7 @@ export default function Journey() {
           paceRatio={pace?.paceRatio ?? 1.0}
           isOnTrack={pace ? pace.isOnTrack : buffer > 0}
           paceStatus={paceDetails.status}
+          usingBuffer={pace?.usingBuffer ?? false}
           goalLabel={profile?.primary_goal || undefined}
           cycleTotalDays={pace?.cycleTotalDays ?? targetTotal}
           horizonExtensionDays={pace?.horizonExtensionDays ?? 0}
@@ -229,7 +239,7 @@ export default function Journey() {
 
         {pace?.isVirtualHorizon && (
           <div
-            className="flex items-start gap-2 border-l-2 border-border/70 pl-3 py-0.5 text-xs font-sans text-muted-foreground"
+            className="flex items-start gap-2 border-l-2 border-border/70 pl-3 py-0.5 text-[13px] font-sans text-muted-foreground"
             role="status"
           >
             <MapPin className="size-3.5 shrink-0 mt-0.5 text-muted-foreground" aria-hidden="true" />
@@ -250,7 +260,7 @@ export default function Journey() {
         aria-label="Next action for today"
         className="py-4 border-y border-border/50"
       >
-        <span className="text-[11px] font-mono uppercase tracking-[0.06em] text-muted-foreground block mb-2">
+        <span className="text-[12px] font-mono uppercase tracking-[0.06em] text-muted-foreground block mb-2">
           Today&apos;s Next Step
         </span>
 
@@ -262,7 +272,7 @@ export default function Journey() {
                 <p className="text-base font-semibold text-foreground truncate">
                   {activeGoalQuest.title}
                 </p>
-                <p className="text-xs text-muted-foreground mt-0.5">
+                <p className="text-[13px] text-muted-foreground mt-0.5">
                   Completing this keeps your pace inside your safety buffer.
                 </p>
               </div>
@@ -272,7 +282,7 @@ export default function Journey() {
               size="sm"
               disabled={completingId === activeGoalQuest.id}
               onClick={() => void handleCompleteAnchor(activeGoalQuest.id)}
-              className="rounded-[12px] min-h-[44px] px-5 font-medium tracking-tight text-[12px] shrink-0 active:scale-[0.98] bg-primary hover:bg-primary-hover text-primary-foreground transition-colors duration-150"
+              className="rounded-[12px] min-h-[44px] px-5 font-medium tracking-tight text-[13px] shrink-0 active:scale-[0.98] bg-primary hover:bg-primary-hover text-primary-foreground transition-colors duration-150"
             >
               <Check className="size-4 mr-1.5" />
               {completingId === activeGoalQuest.id ? "Recording..." : "Complete Today's Focus"}
@@ -284,14 +294,14 @@ export default function Journey() {
               <p className="text-sm sm:text-base font-semibold text-foreground">
                 No commitment linked to your goal today.
               </p>
-              <p className="text-xs text-muted-foreground mt-0.5">
+              <p className="text-[13px] text-muted-foreground mt-0.5">
                 Choose today&apos;s primary focus to advance toward your milestone.
               </p>
             </div>
             <Button
               asChild
               size="sm"
-              className="rounded-[12px] min-h-[44px] px-5 font-medium tracking-tight text-[12px] shrink-0 active:scale-[0.98] bg-primary hover:bg-primary-hover text-primary-foreground transition-colors duration-150"
+              className="rounded-[12px] min-h-[44px] px-5 font-medium tracking-tight text-[13px] shrink-0 active:scale-[0.98] bg-primary hover:bg-primary-hover text-primary-foreground transition-colors duration-150 whitespace-nowrap"
             >
               <Link to="/quests">
                 <Plus className="size-4 mr-1.5" />
@@ -306,7 +316,7 @@ export default function Journey() {
       <section className="space-y-6" aria-label="Pace and Priority Breakdown">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 sm:gap-0 sm:divide-x divide-border/50">
           {/* Flex Buffer capsules */}
-          <div className="sm:pr-6 space-y-2.5 text-xs">
+          <div className="sm:pr-6 space-y-2.5 text-[13px]">
             <div className="flex items-center justify-between gap-2">
               <span className="font-medium text-muted-foreground">
                 Flex Buffer Reserve
@@ -335,18 +345,18 @@ export default function Journey() {
                 );
               })}
             </div>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-[13px] text-muted-foreground">
               ±10% buffer keeps missed days from derailing your goal.
             </p>
           </div>
 
           {/* Daily Completion Velocity */}
-          <div className="sm:pl-6 space-y-1.5 text-xs pt-4 sm:pt-0 border-t sm:border-t-0 border-border/50">
+          <div className="sm:pl-6 space-y-1.5 text-[13px] pt-4 sm:pt-0 border-t sm:border-t-0 border-border/50">
             <span className="font-medium text-muted-foreground block">
               Daily Completion Velocity
             </span>
             <div className="flex items-baseline gap-1.5 pt-0.5">
-              <span className="text-2xl sm:text-3xl font-mono font-bold text-foreground tabular-nums">
+              <span className="text-2xl sm:text-3xl font-mono font-semibold text-foreground tabular-nums">
                 {pace?.actualDailyPace ?? 0}
               </span>
               <span className="text-muted-foreground">completions / day</span>
@@ -358,12 +368,12 @@ export default function Journey() {
         </div>
 
         {/* Evidence Breakdown directly on canvas */}
-        <div className="pt-5 border-t border-border/50 text-xs space-y-3">
+        <div className="pt-5 border-t border-border/50 text-[13px] space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-foreground">
+            <span className="text-[13px] font-semibold text-foreground">
               Progress by Evidence
             </span>
-            <span className="font-mono text-muted-foreground text-[11px] tabular-nums">
+            <span className="font-mono text-muted-foreground text-[12px] tabular-nums">
               {goalStats.completed} completed / {goalStats.failed} missed ({accuracyPct}% follow-through)
             </span>
           </div>
@@ -374,7 +384,7 @@ export default function Journey() {
                 const rate = total > 0 ? Math.round((completed / total) * 100) : 0;
                 return (
                   <div key={priority} className="space-y-1.5">
-                    <div className="flex items-center justify-between text-xs">
+                    <div className="flex items-center justify-between text-[13px]">
                       <span className="font-medium text-foreground">{priority}</span>
                       <span className="font-mono text-muted-foreground tabular-nums">
                         {completed} / {total} — {rate}%
@@ -382,8 +392,8 @@ export default function Journey() {
                     </div>
                     <div className="h-1.5 w-full rounded-full bg-muted/60 overflow-hidden">
                       <div
-                        className="h-full rounded-full bg-kinetic transition-[width] duration-500 ease-smooth"
-                        style={{ width: `${rate}%` }}
+                        className="h-full w-full origin-left rounded-full bg-kinetic transition-transform duration-500 ease-smooth"
+                        style={{ transform: `scaleX(${Math.min(100, Math.max(0, rate)) / 100})` }}
                       />
                     </div>
                   </div>
@@ -391,7 +401,7 @@ export default function Journey() {
               })}
             </div>
           ) : (
-            <p className="text-xs text-muted-foreground">
+            <p className="text-[13px] text-muted-foreground">
               Complete goal-linked commitments to populate priority evidence distribution.
             </p>
           )}

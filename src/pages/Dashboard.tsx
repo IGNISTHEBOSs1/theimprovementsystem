@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { CalendarClock, Check, CheckCircle2, ChevronRight, History, Loader2, Pencil, Settings, Sparkles, Target, X } from "lucide-react";
+import { AlertCircle, CalendarClock, Check, CheckCircle2, ChevronRight, History, Loader2, Pencil, Settings, Sparkles, Target, X } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -16,15 +16,13 @@ import { useDashboardDataContext } from "@/providers/DashboardDataProvider";
 import { isQuestResolvedToday, MAX_ROUTINE_SLOTS } from "@/hooks/useDashboardData";
 import { toast } from "@/hooks/use-toast";
 import {
-  deriveFollowThroughStats,
-  deriveFollowThroughRate,
   deriveGoalPace,
   deriveGoalStats,
-  deriveWeeklyCadence,
   resolveGoalHorizonDays,
   toLocalDateKey,
 } from "@/lib/trajectory";
 import { deriveGoalCompletionEvents } from "@/lib/completionsSync";
+import { executeCompletionWithUndo } from "@/lib/completionUndoToast";
 import { deriveInsights } from "@/lib/insights";
 import { deriveGuidance } from "@/lib/guidance";
 import { triggerHaptic } from "@/lib/haptics";
@@ -82,13 +80,12 @@ function SecondaryQuestItem({ quest, completing, onComplete, onEdit, onReschedul
               x: 24,
               y: -4,
               opacity: 0,
-              filter: "blur(2px)",
               transition: {
                 duration: 0.20,
                 ease: TIS_EASINGS.exitDecel,
               },
             }
-          : { scale: 1, x: 0, opacity: 1, y: 0, filter: "blur(0px)" }
+          : { scale: 1, x: 0, opacity: 1, y: 0 }
       }
       exit={
         shouldReduceMotion
@@ -98,7 +95,6 @@ function SecondaryQuestItem({ quest, completing, onComplete, onEdit, onReschedul
               x: 24,
               y: -4,
               opacity: 0,
-              filter: "blur(2px)",
               transition: { duration: 0.20, ease: TIS_EASINGS.exitDecel },
             }
       }
@@ -106,7 +102,7 @@ function SecondaryQuestItem({ quest, completing, onComplete, onEdit, onReschedul
         layout: TIS_SPRINGS.settle,
       }}
       className={cn(
-        "flex items-center justify-between gap-2.5 sm:gap-3 px-1 sm:px-2 py-3.5 text-body-sm transition-colors duration-150 overflow-hidden",
+        "isolate flex items-center justify-between gap-2.5 sm:gap-3 px-1 sm:px-2 py-3.5 text-body-sm transition-colors duration-150 overflow-hidden",
         completionStage !== "idle" && "bg-kinetic/10 rounded-xl px-3",
       )}
     >
@@ -136,10 +132,10 @@ function SecondaryQuestItem({ quest, completing, onComplete, onEdit, onReschedul
         </div>
 
         <div className="min-w-0 flex-1 space-y-0.5">
-          <p className={cn("text-foreground font-semibold tracking-tight break-words leading-snug text-xs sm:text-sm", isCompleted && "line-through text-muted-foreground font-normal")}>
+          <p className={cn("text-foreground font-semibold tracking-tight break-words leading-snug text-[13px] sm:text-sm", isCompleted && "line-through text-muted-foreground font-normal")}>
             {quest.title}
           </p>
-          <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground truncate">
+          <div className="flex items-center gap-1.5 text-[13px] text-muted-foreground truncate">
             <span>{quest.seriesId ? "Daily routine" : "Routine"}</span>
             {quest.linkedToGoal && quest.goalName && (
               <>
@@ -187,7 +183,7 @@ function SecondaryQuestItem({ quest, completing, onComplete, onEdit, onReschedul
           size="sm"
           variant="ghost"
           className={cn(
-            "hidden sm:inline-flex min-h-9 px-3 hover:bg-muted/70 text-xs font-medium transition-colors rounded-md active:scale-[0.98]",
+            "hidden sm:inline-flex min-h-9 px-3 hover:bg-muted/70 text-[13px] font-medium transition-colors rounded-md active:scale-[0.98]",
             isCompleted ? "text-kinetic-ink font-semibold" : "text-muted-foreground hover:text-foreground",
           )}
           disabled={completing || isCompleted}
@@ -214,6 +210,7 @@ export default function Dashboard() {
     routineQuests,
     lastMissedQuest,
     completeQuest,
+    undoCompletion,
     updateQuest,
     rescheduleQuest,
     reload,
@@ -269,8 +266,15 @@ export default function Dashboard() {
 
   const handleComplete = async (questId: string) => {
     setCompleteError(false);
-    const { error: completeErr } = await completeQuest(questId);
-    if (completeErr) setCompleteError(true);
+    const questTitle = (state?.quests ?? []).find((q) => q?.id === questId)?.title;
+    await executeCompletionWithUndo({
+      questId,
+      questTitle,
+      dayKey: todayStr ?? undefined,
+      completeQuest,
+      undoCompletion,
+      onError: () => setCompleteError(true),
+    });
   };
 
   const handleRescheduleRoutine = async (questId: string) => {
@@ -409,13 +413,6 @@ export default function Dashboard() {
     console.warn("deriveInsights error:", e);
   }
 
-  let weeklyCadence: ReturnType<typeof deriveWeeklyCadence> = [];
-  try {
-    weeklyCadence = todayStr ? deriveWeeklyCadence(safeQuests, todayStr, tz) : [];
-  } catch (e) {
-    console.warn("deriveWeeklyCadence error:", e);
-  }
-
   const todayDateFormatted = new Date().toLocaleDateString(undefined, {
     weekday: "short",
     month: "short",
@@ -428,7 +425,6 @@ export default function Dashboard() {
     todayStr ? isQuestResolvedToday(q, todayStr, tz) : q.completed
   ).length;
 
-  const followThrough = deriveFollowThroughStats(safeQuests);
   const goalStats = deriveGoalStats(safeQuests, profile?.primary_goal);
   const pace = deriveGoalPace(
     safeQuests,
@@ -443,17 +439,41 @@ export default function Dashboard() {
       completionEvents,
     },
   );
-  const completionRate = deriveFollowThroughRate(safeQuests);
 
   const primaryGoal = profile?.primary_goal;
+  const resolvedHorizonDays = pace?.targetCycleQuests ?? activeHorizonDays;
   const elapsedDays = pace?.elapsedDays ?? 1;
-  const bufferDaysTotal = pace?.bufferDaysTotal ?? Math.max(1, Math.round(activeHorizonDays * 0.1));
+  const bufferDaysTotal = pace?.bufferDaysTotal ?? Math.max(1, Math.round(resolvedHorizonDays * 0.1));
   const bufferDaysRemaining = pace?.bufferDaysRemaining ?? bufferDaysTotal;
-  const daysRemaining = pace?.daysRemaining ?? null;
+  const horizonExtensionDays = pace?.horizonExtensionDays ?? 0;
+  const projectedFinish = pace?.projectedFinishDateFormatted ?? pace?.targetDateFormatted ?? "—";
+  const earlyDays =
+    pace && pace.isEarlyArrival && pace.daysRemaining > pace.remainingGoalQuests
+      ? pace.daysRemaining - pace.remainingGoalQuests
+      : 0;
+  const finishDeltaLabel =
+    pace?.paceStatus === "complete"
+      ? "Goal completed"
+      : horizonExtensionDays > 0
+        ? `Moved +${horizonExtensionDays} ${horizonExtensionDays === 1 ? "day" : "days"}`
+        : pace?.isEarlyArrival
+          ? earlyDays > 0
+            ? `${earlyDays} ${earlyDays === 1 ? "day" : "days"} early`
+            : "Ahead of target"
+          : "On your date";
 
   const activeFocus = primaryFocusQuest;
   const activeRoutines = routineQuests;
-  const topMentorSignal = insights[0]?.observation || guidance[0]?.text;
+  const bufferMentorNote = pace
+    ? pace.paceStatus === "complete"
+      ? "Goal complete. View your full record on Journey."
+      : horizonExtensionDays > 0
+        ? `Your finish moved to ${projectedFinish}. One task today holds it.`
+        : bufferDaysRemaining > 0
+          ? `${bufferDaysRemaining} flex ${bufferDaysRemaining === 1 ? "day" : "days"} left. One task today keeps ${projectedFinish}.`
+          : `0 flex days left. One task today holds ${projectedFinish}.`
+    : null;
+  const topMentorSignal = bufferMentorNote || guidance[0]?.text || insights[0]?.observation;
   const greetingName = name !== "there" ? name : systemPrefs?.signatureName || "";
 
   return (
@@ -461,7 +481,7 @@ export default function Dashboard() {
       initial={shouldReduceMotion ? false : { opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: shouldReduceMotion ? 0 : 0.35, ease: [0.16, 1, 0.3, 1] }}
-      className="w-full px-5 sm:px-6 lg:px-8 pt-2 pb-2 sm:py-6"
+      className="w-full px-5 sm:px-6 lg:px-8 pt-2 pb-2 sm:py-6 isolate"
     >
       <AppTour />
 
@@ -474,13 +494,13 @@ export default function Dashboard() {
           <p className="text-xs text-muted-foreground flex flex-wrap items-center gap-1.5 font-mono mt-1">
             <span>{todayDateFormatted}</span>
             <span className="text-muted-foreground/40" aria-hidden="true">/</span>
-            <span className="tabular-nums">Day {elapsedDays} of {activeHorizonDays}</span>
+            <span className="tabular-nums">Day {elapsedDays} of {resolvedHorizonDays}</span>
           </p>
         </div>
 
         {/* Quiet Commitment Capacity Pill + 1-Click Utility Links (3-Click Rule) */}
         <div className="flex items-center gap-2 shrink-0">
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-[12px] border border-border bg-card text-[12px] font-mono font-medium text-foreground">
+          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-[12px] border border-border bg-card text-[12px] font-mono font-medium text-foreground tabular-nums">
             <span
               className={cn(
                 "size-2 rounded-full shrink-0",
@@ -488,11 +508,11 @@ export default function Dashboard() {
               )}
               aria-hidden="true"
             />
-            <span>
+            <span className="whitespace-nowrap">
               {activeFocus ? "1 Focus" : completedFocusToday ? "1 Focus (Done)" : "0 Focus"}
             </span>
             <span className="text-muted-foreground/50">/</span>
-            <span className="text-muted-foreground">{activeRoutines.length}/5 Routines</span>
+            <span className="text-muted-foreground whitespace-nowrap">{activeRoutines.length}/5 Routines</span>
           </div>
 
           <Link
@@ -520,7 +540,7 @@ export default function Dashboard() {
           role="region"
           aria-label="Early Access Pro preview status"
           className={cn(
-            "mt-4 rounded-[12px] border px-4 py-2.5 flex items-center justify-between gap-3 text-[12px]",
+            "mt-4 rounded-[12px] border px-4 py-2.5 flex items-center justify-between gap-3 text-[13px]",
             reverseTrial.inReminderWindow
               ? "border-primary/40 bg-primary/10 text-foreground"
               : "border-border bg-card text-muted-foreground"
@@ -592,6 +612,7 @@ export default function Dashboard() {
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: -6, scale: 0.985 }}
                   transition={TIS_SPRINGS.settle}
+                  className="isolate"
                 >
                   <PrimaryActionPanel
                     quest={activeFocus}
@@ -600,11 +621,16 @@ export default function Dashboard() {
                     onEdit={setEditingQuest}
                     onChooseQuest={chooseQuest}
                     completedGoalQuests={goalStats.completed}
+                    horizonDays={pace?.targetCycleQuests ?? activeHorizonDays}
                   />
                   {completeError && (
-                    <p className="mt-3 text-body-sm text-destructive" role="alert">
-                      That didn’t go through. You can try again.
-                    </p>
+                    <div
+                      role="alert"
+                      className="mt-3 rounded-[12px] border border-border bg-muted/60 px-3.5 py-2.5 flex items-center gap-2 text-[13px] font-medium text-foreground"
+                    >
+                      <AlertCircle className="size-4 shrink-0" aria-hidden="true" />
+                      <span>That didn’t go through. You can try again.</span>
+                    </div>
                   )}
                 </motion.div>
               ) : completedFocusToday ? (
@@ -614,7 +640,7 @@ export default function Dashboard() {
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: -6, scale: 0.985 }}
                   transition={TIS_SPRINGS.settle}
-                  className="rounded-[20px] milled-slab p-5 sm:p-7 border border-primary/35 bg-primary/[0.04]"
+                  className="isolate rounded-[20px] milled-slab p-5 sm:p-7 border border-primary/35 bg-primary/[0.04]"
                 >
                   <div className="flex items-center gap-2">
                     <span className="flex size-7 items-center justify-center rounded-[12px] bg-primary/10 text-kinetic-ink border border-primary/25">
@@ -627,7 +653,7 @@ export default function Dashboard() {
                   <h2 className="mt-3 text-xl sm:text-2xl font-bold tracking-tight text-foreground">
                     {completedFocusToday.title}
                   </h2>
-                  <p className="mt-1.5 text-xs sm:text-sm text-muted-foreground">
+                  <p className="mt-1.5 text-[13px] sm:text-sm text-muted-foreground">
                     Today&apos;s non-negotiable anchor is complete. Proceed with your supporting routines below or conclude your session.
                   </p>
                 </motion.div>
@@ -638,7 +664,7 @@ export default function Dashboard() {
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: -6, scale: 0.985 }}
                   transition={TIS_SPRINGS.settle}
-                  className="rounded-xl border border-dashed border-primary/30 bg-primary/[0.02] p-5 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                  className="isolate rounded-[20px] border border-dashed border-primary/30 bg-primary/[0.02] p-5 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                 >
                   <div>
                     <span className="text-xs font-mono font-medium text-primary">
@@ -647,13 +673,13 @@ export default function Dashboard() {
                     <h2 className="text-base sm:text-lg font-bold tracking-tight text-foreground mt-0.5">
                       Anchor today with one decisive commitment
                     </h2>
-                    <p className="text-xs text-muted-foreground mt-0.5 max-w-lg">
+                    <p className="text-[13px] text-muted-foreground mt-0.5 max-w-lg">
                       Your routines are active below. Set your primary milestone to establish deterministic forward momentum.
                     </p>
                   </div>
                   <Button
                     onClick={chooseQuest}
-                    className="rounded-[12px] px-5 py-2.5 min-h-[44px] text-[12px] font-medium tracking-tight shrink-0 bg-primary hover:bg-primary-hover text-primary-foreground transition-colors duration-150 active:scale-[0.98]"
+                    className="rounded-[12px] px-5 py-2.5 min-h-[44px] text-[13px] font-medium tracking-tight shrink-0 bg-primary hover:bg-primary-hover text-primary-foreground transition-colors duration-150 active:scale-[0.98] whitespace-nowrap"
                   >
                     Commit to Focus
                     <ChevronRight className="size-3.5 ml-1" />
@@ -680,12 +706,12 @@ export default function Dashboard() {
           <section aria-labelledby="supporting-routines-heading" className="space-y-3">
             <div className="flex items-center justify-between px-1">
               <div className="flex items-center gap-2">
-                <h2 id="supporting-routines-heading" className="text-xs font-sans font-semibold text-muted-foreground">
+                <h2 id="supporting-routines-heading" className="text-[13px] font-sans font-semibold text-muted-foreground">
                   Supporting Routines ({activeRoutines.length} of 5)
                 </h2>
-                <span className="text-[11px] text-muted-foreground hidden sm:inline">/ Tap to complete</span>
+                <span className="text-[13px] text-muted-foreground hidden sm:inline">/ Tap to complete</span>
               </div>
-              <Link to="/quests" className="text-xs font-medium text-primary hover:underline">
+              <Link to="/quests" className="text-[13px] font-medium text-primary hover:underline whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md">
                 Manage routines →
               </Link>
             </div>
@@ -706,12 +732,12 @@ export default function Dashboard() {
                 </AnimatePresence>
               </ul>
             ) : activeFocus ? (
-              <div className="rounded-2xl border border-dashed border-border/70 px-4 py-3.5 flex items-center justify-between gap-3 text-xs">
+              <div className="rounded-2xl border border-dashed border-border/70 px-4 py-3.5 flex items-center justify-between gap-3 text-[13px]">
                 <div>
                   <p className="font-medium text-foreground">No supporting routines active today</p>
                   <p className="text-muted-foreground mt-0.5">Add regular routines to reinforce daily habits alongside your focus.</p>
                 </div>
-                <Link to="/quests" className="text-kinetic-ink font-semibold hover:underline shrink-0">
+                <Link to="/quests" className="text-kinetic-ink font-semibold hover:underline shrink-0 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md">
                   Add routine
                 </Link>
               </div>
@@ -722,89 +748,85 @@ export default function Dashboard() {
         {/* Right Column: Borderless Telemetry Rail & Left-Accented Mentor Callout */}
         <div className="lg:col-span-5 space-y-6 lg:border-l lg:border-border/50 lg:pl-6">
           <aside
-            aria-label="System Telemetry Console"
+            aria-label="Goal projection and safety buffer"
             className="divide-y divide-border/50 border-y border-border/50 lg:border-t-0"
           >
-            {/* Metric 1: Follow-Through Rate */}
+            {/* Metric 1: Projected Finish Hero */}
             <div className="py-4 first:pt-2 space-y-1.5">
-              <div className="flex items-baseline justify-between">
-                <span className="text-xs font-medium text-muted-foreground">Follow-Through</span>
-                <span className="font-mono text-base font-bold text-foreground tabular-nums">
-                  {completionRate !== null ? `${completionRate}%` : "—"}
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[12px] font-medium text-muted-foreground">
+                  Projected finish
                 </span>
-              </div>
-              <div className="flex items-center justify-between gap-3">
-                <p className="text-xs text-muted-foreground leading-snug">
-                  {completionRate !== null
-                    ? `${followThrough.completed} of ${followThrough.total} honored`
-                    : "No resolved tasks yet"}
-                </p>
-                {completionRate !== null && (
-                  <div className="w-24 h-1 rounded-full bg-muted overflow-hidden shrink-0">
-                    <div
-                      className="h-full bg-foreground rounded-full transition-[width] duration-500 ease-smooth"
-                      style={{ width: `${Math.min(100, Math.max(0, completionRate))}%` }}
-                    />
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Metric 2: Horizon Milestone Progress */}
-            <div className="py-4 space-y-1.5">
-              <div className="flex items-baseline justify-between">
-                <span className="text-xs font-medium text-muted-foreground">{activeHorizonDays}-Day Milestone</span>
-                <span className="font-mono text-base font-bold text-foreground tabular-nums">
-                  {goalStats.completed} / {activeHorizonDays}
-                </span>
-              </div>
-              <div className="flex items-center justify-between gap-3">
                 <Link
                   to="/journey"
-                  className="text-kinetic-ink text-xs font-medium hover:underline inline-flex items-center gap-0.5 shrink-0"
+                  className="text-kinetic-ink text-[13px] font-medium hover:underline inline-flex items-center gap-0.5 min-h-[44px] -my-2 shrink-0 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md"
                 >
-                  <span>View curve ({Math.min(100, Math.round((goalStats.completed / activeHorizonDays) * 100))}%)</span>
-                  <ChevronRight className="size-3" aria-hidden="true" />
+                  <span>View curve</span>
+                  <ChevronRight className="size-3.5" aria-hidden="true" />
                 </Link>
-                <div className="w-24 h-1 rounded-full bg-muted overflow-hidden shrink-0">
-                  <div
-                    className="h-full bg-kinetic rounded-full transition-[width] duration-500 ease-smooth"
-                    style={{ width: `${Math.min(100, (goalStats.completed / activeHorizonDays) * 100)}%` }}
-                  />
-                </div>
+              </div>
+              <div className="font-mono text-[40px] leading-none font-semibold tracking-tight text-foreground tabular-nums">
+                {projectedFinish}
+              </div>
+              <p
+                className={cn(
+                  "text-[13px] font-medium leading-snug pt-0.5",
+                  pace?.paceStatus === "complete" || pace?.isEarlyArrival
+                    ? "text-kinetic-ink"
+                    : "text-muted-foreground",
+                )}
+              >
+                {finishDeltaLabel}
+              </p>
+            </div>
+
+            {/* Metric 2: Safety Buffer Dots (exact count == bufferDaysTotal) */}
+            <div className="py-4 space-y-2.5">
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="text-[13px] font-medium text-muted-foreground">
+                  Safety buffer
+                </span>
+                <span className="font-mono text-[13px] font-semibold text-kinetic-ink tabular-nums">
+                  {bufferDaysRemaining} flex {bufferDaysRemaining === 1 ? "day" : "days"} left
+                </span>
+              </div>
+              <div
+                className="flex flex-wrap items-center gap-1.5"
+                role="img"
+                aria-label={`${bufferDaysRemaining} of ${bufferDaysTotal} flex buffer days remaining`}
+              >
+                {Array.from({ length: bufferDaysTotal }, (_, index) => {
+                  const isFilled = index < bufferDaysRemaining;
+                  return (
+                    <span
+                      key={index}
+                      className={cn(
+                        "size-2 rounded-full transition-colors",
+                        isFilled ? "bg-kinetic" : "bg-muted-foreground/25",
+                      )}
+                    />
+                  );
+                })}
               </div>
             </div>
 
-            {/* Metric 3: Buffer Margin & 7-Day Rhythm */}
+            {/* Metric 3: Horizon Cycle Progress */}
             <div className="py-4 space-y-2">
-              <div className="flex items-baseline justify-between">
-                <span className="text-xs font-medium text-muted-foreground">Buffer Reserve</span>
-                <span className="font-mono text-base font-bold text-kinetic-ink tabular-nums">
-                  {bufferDaysRemaining} / {bufferDaysTotal} flex days
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="text-[13px] font-medium text-muted-foreground">
+                  Cycle progress
+                </span>
+                <span className="font-mono text-[13px] font-semibold text-foreground tabular-nums">
+                  {elapsedDays} / {resolvedHorizonDays} days
                 </span>
               </div>
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-xs text-muted-foreground truncate">
-                  ±10% margin intact
-                </p>
-                {weeklyCadence.length === 7 && (
-                  <div
-                    className="inline-flex items-center gap-1.5 shrink-0"
-                    aria-label="7-day completion rhythm"
-                    title="7-day completion cadence"
-                  >
-                    {weeklyCadence.map((day) => (
-                      <span
-                        key={day.dateStr}
-                        className={cn(
-                          "size-1.5 rounded-full transition-colors",
-                          day.completed ? "bg-kinetic" : "bg-muted-foreground/25",
-                        )}
-                      />
-                    ))}
-                    <span className="text-[10px] font-mono text-muted-foreground ml-0.5">7d</span>
-                  </div>
-                )}
+              <div className="h-1.5 w-full rounded-full bg-muted overflow-hidden">
+                <div
+                  className="h-full w-full origin-left bg-kinetic rounded-full transition-transform duration-500 ease-smooth"
+                  style={{
+                    transform: `scaleX(${Math.min(100, Math.round((elapsedDays / Math.max(1, resolvedHorizonDays)) * 100)) / 100})`,
+                  }}
+                />
               </div>
             </div>
           </aside>
@@ -816,16 +838,16 @@ export default function Dashboard() {
               className="border-l-2 border-kinetic-ink pl-3.5 py-1 flex items-center justify-between gap-3"
             >
               <div className="min-w-0">
-                <p className="text-[11px] font-medium text-kinetic-ink">
+                <p className="text-[13px] font-medium text-kinetic-ink">
                   Mentor Note
                 </p>
-                <p className="text-xs text-foreground/90 mt-0.5 leading-relaxed line-clamp-2">
+                <p className="text-[13px] text-foreground/90 mt-0.5 leading-relaxed line-clamp-2">
                   {topMentorSignal}
                 </p>
               </div>
               <Link
                 to="/mentor"
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-secondary hover:bg-secondary/80 text-xs font-medium text-foreground shrink-0 active:scale-[0.98]"
+                className="inline-flex items-center gap-1 min-h-[44px] px-3 rounded-[12px] bg-secondary hover:bg-secondary/80 text-[13px] font-medium text-foreground shrink-0 active:scale-[0.98] whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <span>Review</span>
                 <ChevronRight className="size-3.5" aria-hidden="true" />

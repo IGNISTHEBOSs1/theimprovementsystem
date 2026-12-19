@@ -427,3 +427,22 @@ function trimmedOrFallback(inputTarget: string | null | undefined, resolvedKey: 
   const trimmed = typeof inputTarget === "string" ? inputTarget.trim() : "";
   return trimmed || resolvedKey;
 }
+
+/**
+ * Computes evenly spaced interior milestone day markers for the TrajectoryVisualizer x-axis
+ * so short cycles (e.g. 14d or 30d) never print marks beyond D{cycleTotalDays}.
+ */
+export function deriveTrajectoryMilestoneDays(cycleTotalDays: number): number[] {
+  const total = Math.max(1, Math.round(cycleTotalDays));
+  if (total <= 6) return [];
+  if (total <= 14) return [Math.round(total / 2)];
+  if (total <= 35) return [10, 20].filter((d) => d < total - 3);
+  if (total <= 65) return [15, 30, 45].filter((d) => d < total - 4);
+  const step = total > 180 ? 30 : 15;
+  const days: number[] = [];
+  for (let d = step; d < total - 5; d += step) {
+    days.push(d);
+  }
+  return days;
+}
+

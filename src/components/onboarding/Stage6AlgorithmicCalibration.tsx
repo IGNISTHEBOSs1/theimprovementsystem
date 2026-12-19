@@ -1,5 +1,5 @@
 // src/components/onboarding/Stage6AlgorithmicCalibration.tsx
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { ArrowRight } from "lucide-react";
 import { triggerHaptic } from "@/lib/haptics";
@@ -7,6 +7,7 @@ import { soundEngine } from "@/hooks/useSoundEffects";
 import { OnboardingState } from "./types";
 import { TIS_SPRINGS } from "@/lib/motion-tokens";
 import { useSafeReducedMotion } from "@/lib/useSafeReducedMotion";
+import { useSvgFontUnits } from "@/hooks/useSvgFontUnits";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -26,6 +27,8 @@ export function Stage6AlgorithmicCalibration({ state, onComplete }: Stage6Props)
   const [scenario, setScenario] = useState<CalibrationScenario>("steady");
   const routineCount = state.supportingRoutines.length;
   const isDisrupted = scenario === "disrupted";
+  const svgRef = useRef<SVGSVGElement>(null);
+  const fontUnits = useSvgFontUnits(svgRef, 350, 180);
 
   useEffect(() => {
     if (prefersReduced) {
@@ -56,7 +59,7 @@ export function Stage6AlgorithmicCalibration({ state, onComplete }: Stage6Props)
           <p
             role="status"
             className={cn(
-              "text-xs sm:text-sm font-medium transition-colors",
+              "text-[13px] sm:text-sm font-medium transition-colors",
               calibrated ? "text-kinetic-ink" : "text-muted-foreground",
             )}
           >
@@ -73,7 +76,7 @@ export function Stage6AlgorithmicCalibration({ state, onComplete }: Stage6Props)
         {/* Interactive Trajectory & Buffer Cone Card */}
         <div className="w-full rounded-[20px] border border-border bg-card p-5 space-y-4">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[12px] font-semibold text-foreground text-left">
+            <span className="text-[13px] font-semibold text-foreground text-left">
               Test your ±10% buffer
             </span>
 
@@ -100,7 +103,7 @@ export function Stage6AlgorithmicCalibration({ state, onComplete }: Stage6Props)
                       setScenario(option.id);
                     }}
                     className={cn(
-                      "relative min-h-[44px] px-3 rounded-[12px] text-[12px] font-medium transition-colors cursor-pointer active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                      "relative min-h-[44px] px-3 rounded-[12px] text-[13px] font-medium transition-colors cursor-pointer whitespace-nowrap active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                       active
                         ? "text-foreground font-semibold"
                         : "text-muted-foreground hover:text-foreground",
@@ -122,7 +125,10 @@ export function Stage6AlgorithmicCalibration({ state, onComplete }: Stage6Props)
 
           <div className="relative h-48 sm:h-56 w-full">
             <svg
-              className="w-full h-full overflow-visible"
+              ref={svgRef}
+              width={350}
+              height={180}
+              className="w-full h-full aspect-[350/180] overflow-visible"
               viewBox="0 0 350 180"
               role="img"
               aria-label={
@@ -161,9 +167,8 @@ export function Stage6AlgorithmicCalibration({ state, onComplete }: Stage6Props)
               <text
                 x="24"
                 y="168"
-                fill="currentColor"
-                opacity="0.55"
-                fontSize="9.5"
+                fill="hsl(var(--muted-foreground))"
+                fontSize={fontUnits(12)}
                 fontFamily="monospace"
               >
                 Day 1
@@ -171,9 +176,8 @@ export function Stage6AlgorithmicCalibration({ state, onComplete }: Stage6Props)
               <text
                 x="164"
                 y="168"
-                fill="currentColor"
-                opacity="0.55"
-                fontSize="9.5"
+                fill="hsl(var(--muted-foreground))"
+                fontSize={fontUnits(12)}
                 fontFamily="monospace"
               >
                 Day 45
@@ -181,9 +185,8 @@ export function Stage6AlgorithmicCalibration({ state, onComplete }: Stage6Props)
               <text
                 x="302"
                 y="168"
-                fill="currentColor"
-                opacity="0.55"
-                fontSize="9.5"
+                fill="hsl(var(--muted-foreground))"
+                fontSize={fontUnits(12)}
                 fontFamily="monospace"
               >
                 Day 90
@@ -216,7 +219,11 @@ export function Stage6AlgorithmicCalibration({ state, onComplete }: Stage6Props)
                 stroke="hsl(var(--kinetic-emerald))"
                 strokeWidth="3"
                 strokeLinecap="round"
-                initial={prefersReduced ? { pathLength: 1 } : { pathLength: 0 }}
+                initial={
+                  prefersReduced
+                    ? { pathLength: 1, d: STEADY_CURVE }
+                    : { pathLength: 0, d: STEADY_CURVE }
+                }
                 animate={{
                   pathLength: 1,
                   d: isDisrupted ? DISRUPTED_CURVE : STEADY_CURVE,
@@ -242,6 +249,7 @@ export function Stage6AlgorithmicCalibration({ state, onComplete }: Stage6Props)
               {/* Origin & Target Endcaps */}
               <circle cx="28" cy="150" r="4" fill="hsl(var(--kinetic-emerald))" />
               <motion.circle
+                initial={{ cy: 55 }}
                 cx="332"
                 cy={isDisrupted ? 64 : 55}
                 r="5"

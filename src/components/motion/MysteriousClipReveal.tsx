@@ -37,7 +37,7 @@ export function MysteriousClipReveal({
   const animateClip = 'inset(0 0% 0 0)';
 
   return (
-    <div className={`relative overflow-hidden ${className}`}>
+    <div className={`relative isolate overflow-x-clip ${className}`}>
       {/* Masked Content Layer */}
       <motion.div
         initial={{
@@ -58,18 +58,20 @@ export function MysteriousClipReveal({
         {children}
       </motion.div>
 
-      {/* Traveling Specular Laser Glint (The Mysterious Scanning Line) */}
+      {/* Traveling Specular Laser Glint (GPU-composited transform translation) */}
       {showLaserGlint && !isCenterOut && (
         <motion.div
           aria-hidden="true"
-          initial={{
-            [isHorizontal ? 'left' : 'top']: '0%',
-            opacity: 0,
-          }}
-          whileInView={{
-            [isHorizontal ? 'left' : 'top']: '100%',
-            opacity: [0, 1, 1, 0],
-          }}
+          initial={
+            isHorizontal
+              ? { x: '0%', opacity: 0 }
+              : { y: '0%', opacity: 0 }
+          }
+          whileInView={
+            isHorizontal
+              ? { x: '100%', opacity: [0, 1, 1, 0] }
+              : { y: '100%', opacity: [0, 1, 1, 0] }
+          }
           viewport={{ once: true, margin: '-6% 0px' }}
           transition={{
             duration,
@@ -77,21 +79,25 @@ export function MysteriousClipReveal({
             ease: TIS_EASINGS.exitDecel,
             times: [0, 0.12, 0.88, 1],
           }}
-          className={
-            isHorizontal
-              ? "absolute top-0 bottom-0 w-[1.5px] bg-gradient-to-b from-transparent via-foreground to-transparent pointer-events-none z-30"
-              : "absolute left-0 right-0 h-[1.5px] bg-gradient-to-r from-transparent via-foreground to-transparent pointer-events-none z-30"
-          }
-        />
+          className="absolute inset-0 pointer-events-none z-30"
+        >
+          <div
+            className={
+              isHorizontal
+                ? "h-full w-[1.5px] bg-gradient-to-b from-transparent via-foreground to-transparent"
+                : "w-full h-[1.5px] bg-gradient-to-r from-transparent via-foreground to-transparent"
+            }
+          />
+        </motion.div>
       )}
 
-      {/* Bilateral Specular Glints for Center-Out Direction */}
+      {/* Bilateral Specular Glints for Center-Out Direction (GPU-composited transform translation) */}
       {showLaserGlint && isCenterOut && (
         <>
           <motion.div
             aria-hidden="true"
-            initial={{ left: '50%', opacity: 0 }}
-            whileInView={{ left: '0%', opacity: [0, 1, 1, 0] }}
+            initial={{ x: '0%', opacity: 0 }}
+            whileInView={{ x: '-50%', opacity: [0, 1, 1, 0] }}
             viewport={{ once: true, margin: '-6% 0px' }}
             transition={{
               duration,
@@ -99,12 +105,14 @@ export function MysteriousClipReveal({
               ease: TIS_EASINGS.exitDecel,
               times: [0, 0.12, 0.88, 1],
             }}
-            className="absolute top-0 bottom-0 w-[1.5px] bg-gradient-to-b from-transparent via-foreground to-transparent pointer-events-none z-30"
-          />
+            className="absolute inset-0 flex justify-center pointer-events-none z-30"
+          >
+            <div className="h-full w-[1.5px] bg-gradient-to-b from-transparent via-foreground to-transparent" />
+          </motion.div>
           <motion.div
             aria-hidden="true"
-            initial={{ right: '50%', opacity: 0 }}
-            whileInView={{ right: '0%', opacity: [0, 1, 1, 0] }}
+            initial={{ x: '0%', opacity: 0 }}
+            whileInView={{ x: '50%', opacity: [0, 1, 1, 0] }}
             viewport={{ once: true, margin: '-6% 0px' }}
             transition={{
               duration,
@@ -112,8 +120,10 @@ export function MysteriousClipReveal({
               ease: TIS_EASINGS.exitDecel,
               times: [0, 0.12, 0.88, 1],
             }}
-            className="absolute top-0 bottom-0 w-[1.5px] bg-gradient-to-b from-transparent via-foreground to-transparent pointer-events-none z-30"
-          />
+            className="absolute inset-0 flex justify-center pointer-events-none z-30"
+          >
+            <div className="h-full w-[1.5px] bg-gradient-to-b from-transparent via-foreground to-transparent" />
+          </motion.div>
         </>
       )}
     </div>

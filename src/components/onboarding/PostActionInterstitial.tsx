@@ -95,10 +95,10 @@ export function PostActionInterstitial({
           transition={
             prefersReduced ? { duration: 0.01 } : { duration: 0.35, ease: [0.16, 1, 0.3, 1] }
           }
-          className="w-full max-w-[250px] rounded-[20px] border border-border bg-card p-4"
+          className="isolate w-full max-w-[250px] rounded-[20px] border border-border bg-card p-4"
           aria-hidden="true"
         >
-          <svg viewBox="0 0 240 84" className="w-full h-auto overflow-visible" aria-hidden="true">
+          <svg width={240} height={84} viewBox="0 0 240 84" className="w-full h-auto aspect-[240/84] overflow-visible" aria-hidden="true">
             <defs>
               <linearGradient id="interstitialCone" x1="0%" y1="0%" x2="100%" y2="0%">
                 <stop offset="0%" stopColor="hsl(var(--kinetic-emerald))" stopOpacity="0.04" />
@@ -156,16 +156,16 @@ export function PostActionInterstitial({
           </svg>
         </motion.div>
 
-        <div className="space-y-3">
+        <div className="space-y-3 text-left">
           <span
             role="status"
-            className="inline-block text-[12px] font-semibold text-kinetic-ink px-3.5 py-1 rounded-[12px] bg-primary/10"
+            className="inline-block text-[13px] font-semibold text-kinetic-ink px-3.5 py-1 rounded-[12px] bg-primary/10"
           >
             {badgeText}
           </span>
 
           {variant === "goal" && goal.trim() && (
-            <p className="text-xs text-muted-foreground font-medium truncate max-w-xs mx-auto">
+            <p className="text-[13px] text-muted-foreground font-medium truncate max-w-xs pl-[0.44em] hanging-quote">
               &ldquo;{goal.trim()}&rdquo;
             </p>
           )}
@@ -174,7 +174,7 @@ export function PostActionInterstitial({
             {headlineText}
           </h2>
 
-          <p className="text-sm text-muted-foreground leading-relaxed text-pretty max-w-sm mx-auto">
+          <p className="text-sm text-muted-foreground leading-relaxed text-pretty max-w-sm">
             {detailText}
           </p>
         </div>

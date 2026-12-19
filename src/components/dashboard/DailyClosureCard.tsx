@@ -28,7 +28,7 @@ export function DailyClosureCard({
 
       <h2
         id="closure-heading"
-        className="mt-3 text-[20px] font-bold tracking-tight text-foreground"
+        className="mt-3 text-[20px] font-semibold tracking-tight text-foreground"
       >
         You&apos;re done for today.
       </h2>

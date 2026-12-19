@@ -64,7 +64,7 @@ export function Stage1BurnoutAudit({ selectedReasons, onToggle, onNext }: Stage1
         <h2 className="text-xl sm:text-2xl font-bold text-foreground leading-snug text-balance">
           What broke your consistency?
         </h2>
-        <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed text-pretty">
+        <p className="text-[13px] sm:text-sm text-muted-foreground leading-relaxed text-pretty">
           Select all obstacles you encountered in past attempts.
         </p>
       </div>
@@ -131,7 +131,7 @@ export function Stage1BurnoutAudit({ selectedReasons, onToggle, onNext }: Stage1
                       {isSelected && <Check className="size-3 stroke-[3]" />}
                     </span>
                   </div>
-                  <p className="text-xs text-muted-foreground leading-relaxed text-pretty">
+                  <p className="text-[13px] text-muted-foreground leading-relaxed text-pretty">
                     {card.description}
                   </p>
                 </div>

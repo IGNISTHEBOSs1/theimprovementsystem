@@ -297,7 +297,7 @@ export default function Settings() {
         title="Settings."
         description="Appearance, audio feedback, timezone schedule, and account controls."
       >
-        <Button variant="outline" size="sm" asChild className="shrink-0 gap-1.5 rounded-xl border-border/80 text-xs font-medium active:scale-[0.98]">
+        <Button variant="outline" size="sm" asChild className="shrink-0 gap-1.5 rounded-xl border-border/80 text-[13px] font-medium active:scale-[0.98]">
           <Link to="/profile">
             <ArrowLeft className="size-3.5" aria-hidden="true" />
             <span>Back to profile</span>
@@ -322,7 +322,7 @@ export default function Settings() {
                   <span className="text-[14px] font-semibold text-foreground tracking-tight block">
                     Appearance
                   </span>
-                  <p className="text-[12px] text-muted-foreground">
+                  <p className="text-[13px] text-muted-foreground">
                     {mode === "light"
                       ? "Solar Light: High contrast surfaces for well-lit environments."
                       : mode === "dark"
@@ -378,7 +378,7 @@ export default function Settings() {
                     <span className="text-[14px] font-semibold text-foreground tracking-tight block">
                       Sound Effects
                     </span>
-                    <p className="text-[12px] text-muted-foreground">
+                    <p className="text-[13px] text-muted-foreground">
                       Tactile acoustic feedback on completions, toggles, and buttons.
                     </p>
                   </label>
@@ -392,7 +392,7 @@ export default function Settings() {
                   size="sm"
                   onClick={() => playSuccess()}
                   disabled={!soundEnabled}
-                  className="h-8 px-3 text-[12px] font-medium tracking-tight gap-1.5 rounded-lg border-border/80 transition-all duration-150 active:scale-[0.97]"
+                  className="h-9 px-3 text-[13px] font-medium tracking-tight gap-1.5 rounded-lg border-border/80 transition-colors duration-150 active:scale-[0.97] whitespace-nowrap"
                 >
                   <span>Tone</span>
                 </Button>
@@ -402,7 +402,7 @@ export default function Settings() {
                   size="sm"
                   onClick={() => playButtonPress()}
                   disabled={!soundEnabled}
-                  className="h-8 px-3 text-[12px] font-medium tracking-tight gap-1.5 rounded-lg border-border/80 transition-all duration-150 active:scale-[0.97]"
+                  className="h-9 px-3 text-[13px] font-medium tracking-tight gap-1.5 rounded-lg border-border/80 transition-colors duration-150 active:scale-[0.97] whitespace-nowrap"
                 >
                   <span>Click</span>
                 </Button>
@@ -436,7 +436,7 @@ export default function Settings() {
                   <span className="text-[14px] font-semibold text-foreground tracking-tight block">
                     Daily Reset Schedule
                   </span>
-                  <p className="text-[12px] text-muted-foreground">
+                  <p className="text-[13px] text-muted-foreground">
                     Detected zone: <strong className="text-foreground font-mono font-medium">{detectedTz}</strong>
                   </p>
                 </div>
@@ -449,13 +449,13 @@ export default function Settings() {
                   size="sm"
                   onClick={() => void handleSyncDetectedTimezone()}
                   disabled={tzSaving}
-                  className="h-8 px-3 text-[12px] font-medium gap-1.5 active:scale-[0.98] self-start sm:self-auto rounded-lg border-border/80"
+                  className="h-9 px-3 text-[13px] font-medium gap-1.5 active:scale-[0.98] self-start sm:self-auto rounded-lg border-border/80 whitespace-nowrap"
                 >
                   <RefreshCw className={`size-3 ${tzSaving ? "animate-spin" : ""}`} />
                   <span>Sync to Browser</span>
                 </Button>
               ) : (
-                <span className="text-[12px] text-kinetic-ink font-medium flex items-center gap-1.5 self-start sm:self-auto px-2.5 py-1 rounded-[12px] bg-primary/10">
+                <span className="text-[13px] text-kinetic-ink font-medium flex items-center gap-1.5 self-start sm:self-auto px-2.5 py-1 rounded-[12px] bg-primary/10">
                   <CheckCircle2 className="size-3.5" />
                   Synchronized
                 </span>
@@ -480,7 +480,7 @@ export default function Settings() {
                 </div>
                 <Button
                   type="submit"
-                  className="min-h-[44px] px-5 shrink-0 font-medium tracking-tight text-[12px] bg-primary hover:bg-primary-hover text-primary-foreground transition-colors duration-150 active:scale-[0.98] rounded-[12px]"
+                  className="min-h-[44px] px-5 shrink-0 font-medium tracking-tight text-[13px] bg-primary hover:bg-primary-hover text-primary-foreground transition-colors duration-150 active:scale-[0.98] rounded-[12px]"
                   disabled={tzSaving || !timezone}
                 >
                   {tzSaving ? "Saving…" : "Save Region"}
@@ -488,13 +488,13 @@ export default function Settings() {
               </form>
 
               {tzError && (
-                <div className="p-3.5 rounded-xl bg-destructive/10 border border-destructive/30 text-xs text-destructive flex items-center gap-2" role="alert">
+                <div className="p-3.5 rounded-xl bg-destructive/10 border border-destructive/30 text-[13px] text-destructive flex items-center gap-2" role="alert">
                   <AlertTriangle className="size-3.5 shrink-0" />
                   <span>{tzError}</span>
                 </div>
               )}
               {tzSuccess && !tzError && (
-                <div className="p-3.5 rounded-[12px] bg-primary/10 border border-primary/30 text-[12px] text-kinetic-ink flex items-center gap-2" role="status">
+                <div className="p-3.5 rounded-[12px] bg-primary/10 border border-primary/30 text-[13px] text-kinetic-ink flex items-center gap-2" role="status">
                   <CheckCircle2 className="size-3.5 shrink-0" />
                   <span>Timezone updated. Daily commitments will reset at midnight in this zone.</span>
                 </div>
@@ -521,12 +521,12 @@ export default function Settings() {
                   <span className="text-[14px] font-semibold text-foreground tracking-tight block">
                     Hybrid Storage &amp; Sync
                   </span>
-                  <p className="text-[12px] text-muted-foreground">
+                  <p className="text-[13px] text-muted-foreground">
                     UI preferences stay cached on your device for instant responsiveness; signed-in trajectory data syncs over HTTPS.
                   </p>
                 </div>
               </div>
-              <span className="text-[12px] text-kinetic-ink font-medium px-2.5 py-0.5 rounded-[12px] bg-primary/10 shrink-0">
+              <span className="text-[13px] text-kinetic-ink font-medium px-2.5 py-0.5 rounded-[12px] bg-primary/10 shrink-0">
                 Active
               </span>
             </div>
@@ -540,12 +540,12 @@ export default function Settings() {
                   <span className="text-[14px] font-semibold text-foreground tracking-tight block">
                     Zero Third-Party Trackers
                   </span>
-                  <p className="text-[12px] text-muted-foreground">
+                  <p className="text-[13px] text-muted-foreground">
                     No analytics trackers, advertising pixels, or external telemetry brokers.
                   </p>
                 </div>
               </div>
-              <span className="text-[12px] text-kinetic-ink font-medium px-2.5 py-0.5 rounded-[12px] bg-primary/10 shrink-0">
+              <span className="text-[13px] text-kinetic-ink font-medium px-2.5 py-0.5 rounded-[12px] bg-primary/10 shrink-0">
                 Enforced
               </span>
             </div>
@@ -559,7 +559,7 @@ export default function Settings() {
                   <span className="text-[14px] font-semibold text-foreground tracking-tight block">
                     Export Data Backup
                   </span>
-                  <p className="text-[12px] text-muted-foreground">
+                  <p className="text-[13px] text-muted-foreground">
                     Download a complete JSON backup of your profile, timezone, and commitment history.
                   </p>
                 </div>
@@ -570,7 +570,7 @@ export default function Settings() {
                 size="sm"
                 onClick={handleExportVault}
                 disabled={exporting}
-                className="h-9 px-4 text-[12px] font-medium gap-2 active:scale-[0.98] shrink-0 rounded-xl border-border/80 self-start sm:self-auto"
+                className="min-h-[44px] px-4 text-[13px] font-medium gap-2 active:scale-[0.98] shrink-0 rounded-xl border-border/80 self-start sm:self-auto whitespace-nowrap"
               >
                 <Download className="size-3.5" />
                 <span>{exporting ? "Generating…" : "Export JSON"}</span>
@@ -601,7 +601,7 @@ export default function Settings() {
                     {user?.email || profile?.username || "Authenticated User"}
                   </span>
                   {profile?.created_at && (
-                    <p className="text-[12px] text-muted-foreground mt-0.5">
+                    <p className="text-[13px] text-muted-foreground mt-0.5">
                       Member since {new Date(profile.created_at).toLocaleDateString()}
                     </p>
                   )}
@@ -610,7 +610,7 @@ export default function Settings() {
 
               <Button
                 variant="outline"
-                className="h-9 px-4 text-[12px] font-medium gap-2 active:scale-[0.98] shrink-0 rounded-xl border-border/80 self-start sm:self-auto"
+                className="min-h-[44px] px-4 text-[13px] font-medium gap-2 active:scale-[0.98] shrink-0 rounded-xl border-border/80 self-start sm:self-auto whitespace-nowrap"
                 onClick={() => void handleSignOut()}
                 disabled={signingOut}
               >
@@ -636,7 +636,7 @@ export default function Settings() {
                   <span className="text-[14px] font-semibold text-foreground tracking-tight block">
                     Early Access · 14-Day Pro Preview
                   </span>
-                  <p className="text-[12px] text-muted-foreground mt-0.5">
+                  <p className="text-[13px] text-muted-foreground mt-0.5">
                     Includes a zero-card 14-day Pro preview. Core 1+5 and the 30-day ±10% buffer stay free, and Early Access remains unblocked while live billing is offline.
                   </p>
                 </div>
@@ -653,7 +653,7 @@ export default function Settings() {
             <div className="p-4 sm:p-5 flex flex-col sm:flex-row gap-2.5">
               <Button
                 type="button"
-                className="min-h-[44px] px-5 text-[12px] font-medium tracking-tight rounded-[12px] bg-primary hover:bg-primary-hover text-primary-foreground transition-colors duration-150 active:scale-[0.98] cursor-pointer"
+                className="min-h-[44px] px-5 text-[13px] font-medium tracking-tight rounded-[12px] bg-primary hover:bg-primary-hover text-primary-foreground transition-colors duration-150 active:scale-[0.98] cursor-pointer"
                 onClick={() => navigate("/subscription")}
               >
                 <span>View Early Access &amp; Planned Tiers</span>
@@ -672,23 +672,23 @@ export default function Settings() {
           </h2>
           <div className="apple-grouped-card divide-y divide-border/40">
             <div className="p-4 sm:p-5 flex flex-wrap gap-2.5">
-              <Link to="/privacy" className="min-h-[44px] inline-flex items-center text-[12px] font-medium text-kinetic-ink hover:underline px-2 py-1 rounded-[12px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <Link to="/privacy" className="min-h-[44px] inline-flex items-center text-[13px] font-medium text-kinetic-ink hover:underline px-2 py-1 rounded-[12px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                 Privacy Policy
               </Link>
-              <Link to="/terms" className="min-h-[44px] inline-flex items-center text-[12px] font-medium text-kinetic-ink hover:underline px-2 py-1 rounded-[12px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <Link to="/terms" className="min-h-[44px] inline-flex items-center text-[13px] font-medium text-kinetic-ink hover:underline px-2 py-1 rounded-[12px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                 Terms &amp; Conditions
               </Link>
-              <Link to="/cookies" className="min-h-[44px] inline-flex items-center text-[12px] font-medium text-kinetic-ink hover:underline px-2 py-1 rounded-[12px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <Link to="/cookies" className="min-h-[44px] inline-flex items-center text-[13px] font-medium text-kinetic-ink hover:underline px-2 py-1 rounded-[12px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                 Cookie &amp; Hybrid Storage Policy
               </Link>
-              <Link to="/refund-policy" className="min-h-[44px] inline-flex items-center text-[12px] font-medium text-kinetic-ink hover:underline px-2 py-1 rounded-[12px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <Link to="/refund-policy" className="min-h-[44px] inline-flex items-center text-[13px] font-medium text-kinetic-ink hover:underline px-2 py-1 rounded-[12px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                 Refund Policy
               </Link>
-              <Link to="/account-deletion" className="min-h-[44px] inline-flex items-center text-[12px] font-medium text-kinetic-ink hover:underline px-2 py-1 rounded-[12px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <Link to="/account-deletion" className="min-h-[44px] inline-flex items-center text-[13px] font-medium text-kinetic-ink hover:underline px-2 py-1 rounded-[12px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                 Account Deletion Guide
               </Link>
             </div>
-            <div className="p-4 sm:p-5 space-y-1.5 text-[12px] text-muted-foreground leading-relaxed">
+            <div className="p-4 sm:p-5 space-y-1.5 text-[13px] text-muted-foreground leading-relaxed">
               <p className="font-semibold text-foreground text-[15px]">Open-Source Software &amp; Font Notices</p>
               <p>
                 Built with React, Vite, Tailwind CSS, Radix UI, Framer Motion, and Lucide Icons (MIT / ISC), Supabase JS SDK (MIT), Remix Icon (Remix Icon License v1.0), Cuelume (MIT), DOMPurify / bundled dependencies (MPL-2.0 / Apache-2.0), self-hosted Inter and JetBrains Mono typefaces (SIL Open Font License 1.1), and Natural Earth 110m map geometry (Public Domain).
@@ -714,11 +714,11 @@ export default function Settings() {
                     <span className="text-[15px] font-semibold text-foreground tracking-tight">
                       Reset Trajectory Progress
                     </span>
-                    <Badge variant="outline" className="border-border text-muted-foreground text-[12px] px-2 py-0 font-medium">
+                    <Badge variant="outline" className="border-border text-muted-foreground text-[13px] px-2 py-0 font-medium">
                       Data Reset
                     </Badge>
                   </div>
-                  <p className="text-[12px] text-muted-foreground leading-relaxed">
+                  <p className="text-[13px] text-muted-foreground leading-relaxed">
                     Clears all completed and active task records to start your trajectory anew. Your login credentials, username, and primary goal remain completely safe.
                   </p>
                 </div>
@@ -726,7 +726,7 @@ export default function Settings() {
 
               <Button
                 variant="outline"
-                className="min-h-[44px] px-4 shrink-0 border-border text-foreground hover:bg-muted font-medium tracking-tight text-[12px] transition-colors duration-150 active:scale-[0.98] rounded-[12px] self-start sm:self-auto"
+                className="min-h-[44px] px-4 shrink-0 border-border text-foreground hover:bg-muted font-medium tracking-tight text-[13px] transition-colors duration-150 active:scale-[0.98] rounded-[12px] self-start sm:self-auto whitespace-nowrap"
                 onClick={() => setResetDialogOpen(true)}
                 disabled={resetting}
               >
@@ -737,19 +737,19 @@ export default function Settings() {
             {/* Level 2: Permanently Delete Account */}
             <div className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
               <div className="flex items-start gap-3 max-w-xl">
-                <div className="apple-icon-badge bg-destructive/15 border border-destructive/30 text-destructive shrink-0 mt-0.5">
+                <div className="apple-icon-badge bg-muted border border-foreground/25 text-foreground shrink-0 mt-0.5">
                   <AlertTriangle className="size-4" aria-hidden="true" />
                 </div>
                 <div className="space-y-0.5">
-                  <div className="flex items-center gap-2">
-                    <span className="text-[14px] font-semibold text-destructive tracking-tight">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-[15px] font-semibold text-foreground tracking-tight">
                       Permanently Delete Account
                     </span>
-                    <Badge variant="destructive" className="text-[10px] px-1.5 py-0 font-semibold">
+                    <Badge variant="outline" className="border-foreground/35 text-foreground text-[12px] px-2 py-0 font-semibold whitespace-nowrap">
                       Irreversible
                     </Badge>
                   </div>
-                  <p className="text-[12px] text-muted-foreground leading-relaxed">
+                  <p className="text-[13px] text-muted-foreground leading-relaxed">
                     Permanently deletes your account login, profile, primary focus, and all stored task history from the server. You will be signed out immediately.
                   </p>
                 </div>
@@ -757,7 +757,7 @@ export default function Settings() {
 
               <Button
                 variant="outline"
-                className="min-h-[44px] px-4 shrink-0 border-foreground/30 text-foreground hover:bg-muted font-medium tracking-tight text-[12px] transition-colors duration-150 active:scale-[0.98] rounded-[12px] self-start sm:self-auto"
+                className="min-h-[44px] px-4 shrink-0 border-foreground/35 text-foreground hover:bg-muted font-semibold tracking-tight text-[13px] transition-colors duration-150 active:scale-[0.98] rounded-[12px] self-start sm:self-auto whitespace-nowrap"
                 onClick={() => setDeleteDialogOpen(true)}
                 disabled={deleting}
               >
@@ -766,19 +766,19 @@ export default function Settings() {
             </div>
           </div>
           {resetError && (
-            <p className="text-[12px] text-foreground flex items-center gap-1.5 px-4 pt-2" role="alert">
+            <p className="text-[13px] text-foreground flex items-center gap-1.5 px-4 pt-2" role="alert">
               <AlertTriangle className="size-3.5" />
               <span>Unable to reset progress. Please try again.</span>
             </p>
           )}
           {resetSuccess && !resetError && (
-            <p className="text-[12px] text-kinetic-ink flex items-center gap-1.5 px-4 pt-2" role="status">
+            <p className="text-[13px] text-kinetic-ink flex items-center gap-1.5 px-4 pt-2" role="status">
               <CheckCircle2 className="size-3.5" />
               <span>Trajectory progress has been reset.</span>
             </p>
           )}
           {deleteError && (
-            <p className="text-[12px] text-foreground flex items-center gap-1.5 px-4 pt-2" role="alert">
+            <p className="text-[13px] text-foreground flex items-center gap-1.5 px-4 pt-2" role="alert">
               <AlertTriangle className="size-3.5 shrink-0" />
               <span>
                 Unable to delete account. Please try again or email{" "}
@@ -806,14 +806,14 @@ export default function Settings() {
               <AlertTriangle className="size-5" aria-hidden="true" />
               <AlertDialogTitle>Reset trajectory progress?</AlertDialogTitle>
             </div>
-            <AlertDialogDescription className="text-[12px] sm:text-[15px]">
+            <AlertDialogDescription className="text-[13px] sm:text-[15px]">
               Your login credentials and primary goal remain safe and intact. Only active and historical task records will be cleared. This action cannot be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="mt-4 gap-2">
-            <AlertDialogCancel className="min-h-[44px] text-[12px] sm:text-[15px]">Keep my progress</AlertDialogCancel>
+            <AlertDialogCancel className="min-h-[44px] text-[13px] sm:text-[15px]">Keep my progress</AlertDialogCancel>
             <AlertDialogAction
-              className="min-h-[44px] bg-primary text-primary-foreground hover:bg-primary-hover text-[12px] sm:text-[15px] font-semibold"
+              className="min-h-[44px] bg-primary text-primary-foreground hover:bg-primary-hover text-[13px] sm:text-[15px] font-semibold"
               onClick={() => void executeReset()}
             >
               Reset progress data
@@ -830,14 +830,14 @@ export default function Settings() {
               <AlertTriangle className="size-5" aria-hidden="true" />
               <AlertDialogTitle>Permanently delete account?</AlertDialogTitle>
             </div>
-            <AlertDialogDescription className="text-[12px] sm:text-[15px]">
+            <AlertDialogDescription className="text-[13px] sm:text-[15px]">
               This will permanently remove your goal, profile, and all trajectory history. You will be signed out immediately. This cannot be reversed.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="mt-4 gap-2">
-            <AlertDialogCancel className="min-h-[44px] text-[12px] sm:text-[15px]">Cancel</AlertDialogCancel>
+            <AlertDialogCancel className="min-h-[44px] text-[13px] sm:text-[15px]">Cancel</AlertDialogCancel>
             <AlertDialogAction
-              className="min-h-[44px] border border-foreground/40 bg-card text-foreground hover:bg-muted text-[12px] sm:text-[15px] font-medium"
+              className="min-h-[44px] border border-foreground/40 bg-card text-foreground hover:bg-muted text-[13px] sm:text-[15px] font-medium"
               onClick={() => void executeDelete()}
             >
               Delete account

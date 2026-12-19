@@ -198,6 +198,7 @@ import {
   questsToCompletionEvents,
   resolveGoalDates,
   toLocalDateKey,
+  deriveTrajectoryMilestoneDays,
   type CompletionEvent,
   type GoalPaceEngineInput,
   type GoalPaceResult,
@@ -218,6 +219,7 @@ export {
   questsToCompletionEvents,
   resolveGoalDates,
   toLocalDateKey,
+  deriveTrajectoryMilestoneDays,
   type CompletionEvent,
   type GoalPaceEngineInput,
   type GoalPaceResult,
@@ -549,4 +551,5 @@ export function deriveGoalPace(
     horizonDays: options?.horizonDays,
   });
 }
+
 

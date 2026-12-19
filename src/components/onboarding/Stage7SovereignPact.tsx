@@ -53,7 +53,7 @@ export function Stage7SovereignPact({ state, onCommit, onBack }: Stage7Props) {
         <h2 className="text-xl sm:text-2xl font-bold text-foreground leading-snug text-balance">
           Review &amp; Sign
         </h2>
-        <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed max-w-sm mx-auto text-pretty">
+        <p className="text-[13px] sm:text-sm text-muted-foreground leading-relaxed max-w-sm mx-auto text-pretty">
           Read through your 90-day commitment and sign below to begin.
         </p>
       </div>
@@ -74,7 +74,7 @@ export function Stage7SovereignPact({ state, onCommit, onBack }: Stage7Props) {
         </div>
 
         {/* Document Clauses */}
-        <div className="p-5 space-y-3.5 text-xs">
+        <div className="p-5 space-y-3.5 text-[13px]">
           <p className="text-muted-foreground leading-relaxed text-pretty">
             I,{" "}
             <span className="font-semibold text-foreground underline decoration-border underline-offset-4">
@@ -89,19 +89,19 @@ export function Stage7SovereignPact({ state, onCommit, onBack }: Stage7Props) {
 
           <div className="space-y-3 pt-2 border-t border-border/45">
             <div className="space-y-0.5">
-              <span className="text-xs font-medium text-muted-foreground">
+              <span className="text-[13px] font-medium text-muted-foreground">
                 1. Primary Focus (90 Days)
               </span>
-              <p className="text-foreground font-semibold text-xs sm:text-sm leading-snug text-pretty">
+              <p className="text-foreground font-semibold text-[13px] sm:text-sm leading-snug text-pretty">
                 {state.primaryGoal}
               </p>
             </div>
 
             <div className="space-y-1">
-              <span className="text-xs font-medium text-muted-foreground">
+              <span className="text-[13px] font-medium text-muted-foreground">
                 2. Daily Supporting Routines
               </span>
-              <ul className="text-foreground/90 list-disc list-inside space-y-0.5 text-xs">
+              <ul className="text-foreground/90 list-disc list-inside space-y-0.5 text-[13px]">
                 {state.supportingRoutines.map((r, i) => (
                   <li key={i}>{r}</li>
                 ))}
@@ -110,7 +110,7 @@ export function Stage7SovereignPact({ state, onCommit, onBack }: Stage7Props) {
 
             <div className="pt-2 border-t border-border/45">
               <div className="space-y-0.5">
-                <span className="text-xs font-medium text-muted-foreground block">
+                <span className="text-[13px] font-medium text-muted-foreground block">
                   3. Recovery Margin
                 </span>
                 <span className="text-kinetic-ink font-semibold text-xs block tabular-nums">
@@ -125,7 +125,7 @@ export function Stage7SovereignPact({ state, onCommit, onBack }: Stage7Props) {
             <div className="flex items-center justify-between gap-2">
               <label
                 htmlFor="onboarding-signature-input"
-                className="text-xs font-semibold text-foreground flex items-center gap-1.5"
+                className="text-[13px] font-semibold text-foreground flex items-center gap-1.5"
               >
                 <PenLine className="size-3.5 text-kinetic-ink" aria-hidden="true" />
                 <span>Sign your name</span>
@@ -135,7 +135,7 @@ export function Stage7SovereignPact({ state, onCommit, onBack }: Stage7Props) {
                   initial={prefersReduced ? false : { opacity: 0, scale: 0.85 }}
                   animate={{ opacity: 1, scale: 1 }}
                   transition={prefersReduced ? { duration: 0.01 } : TIS_SPRINGS.snap}
-                  className="inline-flex items-center gap-1 rounded-full bg-kinetic/10 px-2.5 py-0.5 text-[11px] font-semibold text-kinetic-ink"
+                  className="inline-flex items-center gap-1 rounded-full bg-kinetic/10 px-2.5 py-0.5 text-[12px] font-semibold text-kinetic-ink"
                 >
                   <CheckCircle2 className="size-3.5" aria-hidden="true" />
                   Signed
@@ -169,11 +169,11 @@ export function Stage7SovereignPact({ state, onCommit, onBack }: Stage7Props) {
                 }
               }}
               placeholder="Type your full name…"
-              className="w-full min-h-[44px] h-12 rounded-[12px] border border-input bg-muted/50 px-4 text-[15px] text-foreground placeholder:text-muted-foreground focus:bg-background focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring transition-colors"
+              className="w-full min-h-[44px] h-12 rounded-[12px] border border-input bg-muted/50 px-4 text-[15px] text-foreground placeholder:text-muted-foreground focus:bg-background focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors"
             />
 
             {signatureName.trim().length === 1 && (
-              <p id="signature-hint" className="text-[12px] text-muted-foreground">
+              <p id="signature-hint" className="text-[13px] text-muted-foreground">
                 Enter at least 2 characters to sign.
               </p>
             )}
@@ -195,7 +195,7 @@ export function Stage7SovereignPact({ state, onCommit, onBack }: Stage7Props) {
                       {trimmedName}
                     </motion.span>
                   ) : (
-                    <span className="text-[12px] italic text-muted-foreground">
+                    <span className="text-[13px] italic text-muted-foreground">
                       Signature appears here
                     </span>
                   )}
@@ -204,7 +204,7 @@ export function Stage7SovereignPact({ state, onCommit, onBack }: Stage7Props) {
                   {formattedDate}
                 </span>
               </div>
-              <div className="flex items-center justify-between text-[12px] text-muted-foreground">
+              <div className="flex items-center justify-between text-[13px] text-muted-foreground">
                 <span>Participant Signature</span>
                 <span>90-Day Horizon</span>
               </div>
@@ -213,8 +213,8 @@ export function Stage7SovereignPact({ state, onCommit, onBack }: Stage7Props) {
         </div>
 
         {/* Non-Legal / Plain-Truth Disclosure */}
-        <div className="px-5 py-3 bg-muted/25 border-t border-border text-center">
-          <p className="text-[12px] text-muted-foreground leading-snug text-pretty">
+        <div className="px-5 py-3 bg-muted/25 border-t border-border text-left">
+          <p className="text-[13px] text-muted-foreground leading-snug text-pretty">
             Personal focus plan only, not a binding contract. Includes a zero-card 14-day Pro preview
             (90-day horizon, Mentor rebalance &amp; Pause Mode); Free tier keeps 1 Focus + 5 Routines
             on a 30-day cycle (3 flex days).

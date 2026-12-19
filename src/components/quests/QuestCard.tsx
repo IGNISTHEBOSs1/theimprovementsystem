@@ -101,7 +101,7 @@ export function QuestCard({ quest, completing, onComplete, onEdit, onReschedule,
         layout: { type: "spring", stiffness: 360, damping: 28 },
       }}
       className={cn(
-        "group relative flex flex-col justify-between gap-2.5 transition-colors duration-150 sm:flex-row sm:items-center sm:gap-4 overflow-hidden",
+        "isolate group relative flex flex-col justify-between gap-2.5 transition-colors duration-150 sm:flex-row sm:items-center sm:gap-4 overflow-x-clip",
         grouped
           ? "px-1 sm:px-2 py-3.5"
           : "rounded-[20px] border border-border bg-card milled-slab p-4 sm:px-5 sm:py-4",
@@ -159,19 +159,19 @@ export function QuestCard({ quest, completing, onComplete, onEdit, onReschedule,
           </div>
 
           {/* Metadata line */}
-          <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted-foreground">
+          <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] text-muted-foreground">
             {quest.linkedToGoal && quest.goalName && (
               <span className="inline-flex items-center gap-1 font-medium text-foreground/85 max-w-[160px] truncate">
                 <Target className="size-3 text-primary shrink-0" aria-hidden="true" />
                 <span className="truncate">{quest.goalName}</span>
               </span>
             )}
-            <span className="inline-flex items-center gap-1 text-xs">
+            <span className="inline-flex items-center gap-1 text-[13px]">
               {quest.seriesId ? <Repeat className="size-3 text-primary/70" /> : <Zap className="size-3 text-muted-foreground" />}
               <span>{quest.seriesId ? "Daily routine" : "Today"}</span>
             </span>
             {isFocus && !isDone && (
-              <span className="inline-flex items-center gap-1 text-[11px] font-mono text-muted-foreground">
+              <span className="inline-flex items-center gap-1 text-[12px] font-mono text-muted-foreground">
                 <Lock className="size-3" aria-hidden="true" />
                 <span>Locked today</span>
               </span>
@@ -220,7 +220,7 @@ export function QuestCard({ quest, completing, onComplete, onEdit, onReschedule,
                   onCancel!(quest.id);
                 }}
                 disabled={cancelling || completing}
-                className="size-11 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-muted-foreground/60 hover:text-destructive hover:bg-destructive/10 active:scale-[0.97] transition-colors duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-destructive/35"
+                className="size-11 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-muted-foreground/60 hover:text-destructive hover:bg-destructive/10 active:scale-[0.97] transition-colors duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 title="Delete task"
                 aria-label={`Delete task "${quest.title}"`}
               >
@@ -232,7 +232,7 @@ export function QuestCard({ quest, completing, onComplete, onEdit, onReschedule,
       </div>
 
       {/* RIGHT AXIS (Tablet/Desktop): Streamlined metadata & actions */}
-      <div className="hidden sm:flex items-center gap-3 shrink-0 text-xs">
+      <div className="hidden sm:flex items-center gap-3 shrink-0 text-[13px]">
         {/* Goal Indicator */}
         {quest.linkedToGoal && quest.goalName && (
           <div
@@ -245,13 +245,13 @@ export function QuestCard({ quest, completing, onComplete, onEdit, onReschedule,
         )}
 
         {/* Cadence Tag */}
-        <span className="text-muted-foreground font-sans text-xs">
+        <span className="text-muted-foreground font-sans text-[13px]">
           {quest.seriesId ? "Daily" : "Today"}
         </span>
 
         {/* Status or Secondary Actions */}
         {isCompleted ? (
-          <div className="flex items-center gap-1.5 font-semibold text-kinetic-ink text-[12px] pl-1">
+          <div className="flex items-center gap-1.5 font-semibold text-kinetic-ink text-[13px] pl-1">
             <Check className="size-3.5 stroke-[2.5]" aria-hidden="true" />
             <span>Done</span>
           </div>
@@ -298,7 +298,7 @@ export function QuestCard({ quest, completing, onComplete, onEdit, onReschedule,
                     onCancel!(quest.id);
                   }}
                   disabled={cancelling || completing || isCompleted}
-                  className="size-9 flex items-center justify-center rounded-xl text-muted-foreground/60 hover:text-destructive hover:bg-destructive/10 active:scale-[0.97] transition-colors duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-destructive/35"
+                  className="size-9 flex items-center justify-center rounded-xl text-muted-foreground/60 hover:text-destructive hover:bg-destructive/10 active:scale-[0.97] transition-colors duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   title="Delete task"
                   aria-label={`Delete task "${quest.title}"`}
                 >

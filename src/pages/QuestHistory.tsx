@@ -63,12 +63,12 @@ function HistoryItem({ quest }: { quest: Quest }) {
 
           {/* Clear Goal Connection with Full Naturally Wrapping Name */}
           {quest.linkedToGoal && quest.goalName && (
-            <div className="flex items-start gap-1.5 text-xs text-muted-foreground pt-0.5">
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono font-semibold border border-primary/20 bg-primary/10 text-primary shrink-0 mt-0.5">
+            <div className="flex items-start gap-1.5 text-[13px] text-muted-foreground pt-0.5">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[12px] font-mono font-semibold border border-primary/20 bg-primary/10 text-primary shrink-0 mt-0.5">
                 <Target className="size-2.5 shrink-0" aria-hidden="true" />
                 <span>Goal</span>
               </span>
-              <p className="text-xs text-foreground/90 font-medium break-words leading-relaxed">
+              <p className="text-[13px] text-foreground/90 font-medium break-words leading-relaxed">
                 {quest.goalName}
               </p>
             </div>
@@ -77,12 +77,12 @@ function HistoryItem({ quest }: { quest: Quest }) {
       </div>
 
       {/* RIGHT: Date & Status Pill */}
-      <div className="flex items-center justify-between sm:justify-end gap-3 pl-10 sm:pl-0 shrink-0 text-xs">
-        <span className="font-mono text-xs text-muted-foreground">{resolvedDate}</span>
+      <div className="flex items-center justify-between sm:justify-end gap-3 pl-10 sm:pl-0 shrink-0 text-[13px]">
+        <span className="font-mono text-xs text-muted-foreground tabular-nums">{resolvedDate}</span>
 
         <span
           className={cn(
-            "inline-flex items-center rounded-[12px] px-2.5 py-0.5 text-[12px] font-mono font-medium border",
+            "inline-flex items-center rounded-[12px] px-2.5 py-0.5 text-[12px] font-mono font-medium border whitespace-nowrap",
             isCompleted
               ? "bg-primary/10 text-kinetic-ink border-primary/30"
               : "bg-muted text-muted-foreground border-border"
@@ -139,7 +139,7 @@ export default function QuestHistory() {
         title="Task history"
         description="Chronological record of completed primary focus tasks, routines, and goal progress."
       >
-        <Button variant="outline" size="sm" asChild className="shrink-0 gap-1.5 rounded-xl border-border/80 text-xs font-semibold">
+        <Button variant="outline" size="sm" asChild className="shrink-0 gap-1.5 rounded-xl border-border/80 text-[13px] font-semibold">
           <Link to="/profile">
             <ArrowLeft className="size-3.5" aria-hidden="true" />
             <span>Back to profile</span>
@@ -159,7 +159,7 @@ export default function QuestHistory() {
             className="rounded-2xl border border-border bg-card p-7"
             aria-label="Task history unavailable"
           >
-            <p className="text-xs font-semibold text-muted-foreground">Your history</p>
+            <p className="text-[13px] font-semibold text-muted-foreground">Your history</p>
             <h2 className="mt-2 text-lg font-semibold text-foreground">
               We couldn't load your task history.
             </h2>
@@ -183,17 +183,17 @@ export default function QuestHistory() {
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                 <div className="flex items-center gap-4 min-w-0">
                   <div className="size-14 shrink-0 flex flex-col items-center justify-center rounded-xl bg-primary/10 border border-primary/20 text-primary">
-                    <span className="font-mono font-bold text-lg leading-none">{completionRate}%</span>
-                    <span className="text-[10px] font-mono text-muted-foreground font-medium mt-0.5">Rate</span>
+                    <span className="font-mono font-semibold text-lg leading-none tabular-nums">{completionRate}%</span>
+                    <span className="text-[12px] font-mono text-muted-foreground font-medium mt-0.5">Rate</span>
                   </div>
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
                       <p className="text-xs font-mono font-medium text-muted-foreground">Historical Telemetry</p>
                     </div>
-                    <h3 className="text-base sm:text-lg font-semibold tracking-tight text-foreground mt-0.5">
+                    <h3 className="text-base sm:text-lg font-semibold tracking-tight text-foreground mt-0.5 tabular-nums">
                       {completionRate}% All-Time Follow-Through Rate
                     </h3>
-                    <p className="text-xs text-muted-foreground mt-0.5 font-mono">
+                    <p className="text-xs text-muted-foreground mt-0.5 font-mono tabular-nums">
                       {completedCount} completed / {failedCount} unlogged (buffered) / {resolved.length} total tasks
                     </p>
                   </div>
@@ -202,7 +202,7 @@ export default function QuestHistory() {
                 <div className="flex items-center gap-2 shrink-0">
                   <span
                     className={cn(
-                      "inline-flex items-center rounded-[12px] px-3 py-1 text-[12px] font-mono font-semibold border",
+                      "inline-flex items-center rounded-[12px] px-3 py-1 text-[12px] font-mono font-semibold border whitespace-nowrap",
                       completionRate >= 80
                         ? "border-primary/30 bg-primary/10 text-kinetic-ink"
                         : completionRate >= 60
@@ -219,8 +219,8 @@ export default function QuestHistory() {
               <div className="space-y-1.5 pt-1">
                 <div className="recessed-track h-2 w-full overflow-hidden rounded-full">
                   <div
-                    className="h-full rounded-full bg-primary transition-[width] duration-150 ease-out"
-                    style={{ width: `${Math.min(100, Math.max(0, completionRate))}%` }}
+                    className="h-full w-full origin-left rounded-full bg-primary transition-transform duration-150 ease-out"
+                    style={{ transform: `scaleX(${Math.min(100, Math.max(0, completionRate)) / 100})` }}
                     role="progressbar"
                     aria-valuenow={completionRate}
                     aria-valuemin={0}
@@ -241,19 +241,19 @@ export default function QuestHistory() {
                 <TabsList className="grid w-full grid-cols-3 sm:w-auto p-1 rounded-[12px] milled-slab">
                   <TabsTrigger
                     value="all"
-                    className="text-[12px] font-medium rounded-[12px] text-muted-foreground hover:text-foreground data-[state=active]:bg-background data-[state=active]:text-foreground transition-colors active:scale-[0.98]"
+                    className="text-[13px] font-medium rounded-[12px] text-muted-foreground hover:text-foreground data-[state=active]:bg-background data-[state=active]:text-foreground transition-colors active:scale-[0.98]"
                   >
                     All ({resolved.length})
                   </TabsTrigger>
                   <TabsTrigger
                     value="completed"
-                    className="text-[12px] font-medium rounded-[12px] text-muted-foreground hover:text-foreground data-[state=active]:bg-background data-[state=active]:text-foreground transition-colors active:scale-[0.98]"
+                    className="text-[13px] font-medium rounded-[12px] text-muted-foreground hover:text-foreground data-[state=active]:bg-background data-[state=active]:text-foreground transition-colors active:scale-[0.98]"
                   >
                     Completed ({completedCount})
                   </TabsTrigger>
                   <TabsTrigger
                     value="failed"
-                    className="text-[12px] font-medium rounded-[12px] text-muted-foreground hover:text-foreground data-[state=active]:bg-background data-[state=active]:text-foreground transition-colors active:scale-[0.98]"
+                    className="text-[13px] font-medium rounded-[12px] text-muted-foreground hover:text-foreground data-[state=active]:bg-background data-[state=active]:text-foreground transition-colors active:scale-[0.98]"
                   >
                     Unlogged ({failedCount})
                   </TabsTrigger>
@@ -270,7 +270,7 @@ export default function QuestHistory() {
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Filter by title or goal…"
-                  className="pl-8 text-[12px] min-h-[44px] bg-card rounded-[12px] border-border"
+                  className="pl-8 text-[13px] min-h-[44px] bg-card rounded-[12px] border-border"
                   aria-label="Filter tasks"
                 />
               </div>
@@ -294,7 +294,7 @@ export default function QuestHistory() {
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="mt-2 text-xs text-primary active:scale-95"
+                    className="mt-2 text-[13px] text-primary active:scale-95"
                     onClick={() => setSearch("")}
                   >
                     Clear search

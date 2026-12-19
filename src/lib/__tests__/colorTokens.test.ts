@@ -5,6 +5,7 @@ import { describe, it } from "node:test";
 import {
   COLOR_PALETTE,
   WOODSMOKE,
+  FIELD_BORDER,
   ACCENT,
   SEMANTIC_HEX,
   buildThemeCssVars,
@@ -26,10 +27,10 @@ function parseCssBlockVars(cssText: string, selectorRegex: RegExp): Record<strin
   return vars;
 }
 
-describe("Phase C Design Tokens (Woodsmoke + Electric Blue #5E8BFF)", () => {
-  it("defines exact Woodsmoke 50-950 stops and Electric Blue #5E8BFF", () => {
+describe("Phase C Design Tokens (Woodsmoke + Neon Emerald #34D399 / #047857)", () => {
+  it("defines exact Woodsmoke 50-950 stops and Neon Emerald #34D399", () => {
     assert.deepEqual(COLOR_PALETTE.woodsmoke, {
-      "50": "#fafafa",
+      "50": "#fafbfc",
       "100": "#f4f5f5",
       "200": "#e5e6e7",
       "300": "#d5d6d7",
@@ -41,11 +42,12 @@ describe("Phase C Design Tokens (Woodsmoke + Electric Blue #5E8BFF)", () => {
       "900": "#181a1b",
       "950": "#0e0f10",
     });
-    assert.equal(ACCENT.DEFAULT, "#5E8BFF");
+    assert.equal(ACCENT.DEFAULT, "#34D399");
+    assert.equal(ACCENT.inkLight, "#047857");
     assert.equal(WOODSMOKE["950"], "#0e0f10");
   });
 
-  it("enforces WCAG AA >= 4.5:1 contrast across dark (90% #0e0f10 / 10% #5E8BFF) and light tokens", () => {
+  it("enforces WCAG AA >= 4.5:1 contrast across dark (90% #0e0f10 / 10% #34D399) and light tokens", () => {
     const dark = SEMANTIC_HEX.dark;
     assert.equal(dark.background, WOODSMOKE["950"]);
     assert.equal(dark.card, WOODSMOKE["900"]);
@@ -67,6 +69,8 @@ describe("Phase C Design Tokens (Woodsmoke + Electric Blue #5E8BFF)", () => {
     assert.ok(getContrastRatio(light.primary, light.background) >= 4.5);
     assert.ok(getContrastRatio(light.primaryForeground, light.primary) >= 4.5);
     assert.ok(getContrastRatio(light.primaryForeground, ACCENT.inkLightHover) >= 4.5);
+    assert.ok(getContrastRatio(light.accentFill, light.background) >= 3);
+    assert.ok(getContrastRatio(light.accentFill, light.card) >= 3);
   });
 
   it("keeps src/index.css :root and .dark variables synced with buildThemeCssVars()", () => {
@@ -90,6 +94,8 @@ describe("Phase C Design Tokens (Woodsmoke + Electric Blue #5E8BFF)", () => {
         "--muted-foreground",
         "--border",
         "--ring",
+        "--sidebar-primary",
+        "--sidebar-ring",
         "--kinetic-accent-hex",
         "--kinetic-accent-rgb",
       ]) {
@@ -101,8 +107,8 @@ describe("Phase C Design Tokens (Woodsmoke + Electric Blue #5E8BFF)", () => {
       }
     }
 
-    assert.equal(hexToHslChannels("#5E8BFF"), "223 100% 68%");
-    assert.equal(hexToRgba("#5E8BFF", 0.5), "rgba(94, 139, 255, 0.5)");
+    assert.equal(hexToHslChannels("#34D399"), "158 64% 52%");
+    assert.equal(hexToRgba("#34D399", 0.5), "rgba(52, 211, 153, 0.5)");
   });
 
   it("removes Orbitron and Instrument Serif fonts everywhere and enforces strict font scale", () => {
@@ -175,7 +181,7 @@ describe("Phase C Design Tokens (Woodsmoke + Electric Blue #5E8BFF)", () => {
     );
   });
 
-  it("keeps PWA manifest and Android widget resources synced with Woodsmoke + Electric Blue", () => {
+  it("keeps PWA manifest and Android widget resources synced with Woodsmoke + Neon Emerald", () => {
     const manifest = JSON.parse(
       fs.readFileSync(path.resolve(process.cwd(), "public/site.webmanifest"), "utf8"),
     ) as { theme_color: string; background_color: string };
@@ -188,6 +194,45 @@ describe("Phase C Design Tokens (Woodsmoke + Electric Blue #5E8BFF)", () => {
     );
     assert.match(nightColors, /#0E0F10/i);
     assert.match(nightColors, /#181A1B/i);
-    assert.match(nightColors, /#5E8BFF/i);
+    assert.match(nightColors, /#34D399/i);
+  });
+
+  it("enforces >= 3:1 form-field border contrast and light-mode layered elevation (dark flat)", () => {
+    assert.equal(SEMANTIC_HEX.light.input, FIELD_BORDER.light);
+    assert.equal(SEMANTIC_HEX.dark.input, FIELD_BORDER.dark);
+
+    for (const mode of ["light", "dark"] as const) {
+      const s = SEMANTIC_HEX[mode];
+      assert.ok(getContrastRatio(s.input, s.background) >= 3, `${mode} input vs background must be >= 3:1`);
+      assert.ok(getContrastRatio(s.input, s.card) >= 3, `${mode} input vs card must be >= 3:1`);
+    }
+
+    const css = fs.readFileSync(path.resolve(process.cwd(), "src/index.css"), "utf8");
+    const rootVars = parseCssBlockVars(css, /:root\s*\{([\s\S]*?)\r?\n\s*\}/);
+    const darkVars = parseCssBlockVars(css, /\.dark\s*\{([\s\S]*?)\r?\n\s*\}/);
+
+    assert.equal(rootVars["--input"], buildThemeCssVars("light")["--input"]);
+    assert.equal(darkVars["--input"], buildThemeCssVars("dark")["--input"]);
+
+    const splitTopLevelCommas = (val: string): string[] => {
+      const parts: string[] = [];
+      let depth = 0;
+      let start = 0;
+      for (let i = 0; i < val.length; i++) {
+        if (val[i] === "(") depth++;
+        else if (val[i] === ")") depth = Math.max(0, depth - 1);
+        else if (val[i] === "," && depth === 0) {
+          parts.push(val.slice(start, i).trim());
+          start = i + 1;
+        }
+      }
+      parts.push(val.slice(start).trim());
+      return parts.filter(Boolean);
+    };
+
+    assert.equal(splitTopLevelCommas(rootVars["--shadow-card"]).length, 3);
+    assert.equal(splitTopLevelCommas(rootVars["--shadow-elevated"]).length, 3);
+    assert.equal(darkVars["--shadow-card"], "none");
+    assert.equal(darkVars["--shadow-elevated"], "none");
   });
 });

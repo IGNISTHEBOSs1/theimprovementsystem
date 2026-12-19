@@ -115,7 +115,7 @@ export default function Mentor() {
     return (
       <div className="w-full max-w-full min-w-0 px-5 sm:px-6 lg:px-8 pt-2 pb-6 sm:py-6">
         <section className="milled-slab rounded-[20px] border border-border bg-card p-6" aria-label="Mentor unavailable">
-          <p className="text-xs font-medium text-muted-foreground">Mentor</p>
+          <p className="text-[13px] font-medium text-muted-foreground">Mentor</p>
           <h2 className="mt-2 text-lg font-semibold text-foreground">We couldn&apos;t load your history.</h2>
           <p className="mt-2 text-sm text-muted-foreground">This is usually temporary. You can try again now.</p>
           <Button
@@ -410,7 +410,7 @@ export default function Mentor() {
       variants={shouldReduceMotion ? undefined : containerVariants}
       initial={shouldReduceMotion ? false : "hidden"}
       animate="visible"
-      className="w-full max-w-full min-w-0 overflow-x-hidden px-5 sm:px-6 lg:px-8 pt-2 pb-8 sm:py-6 space-y-5"
+      className="w-full max-w-full min-w-0 overflow-x-clip isolate px-5 sm:px-6 lg:px-8 pt-2 pb-8 sm:py-6 space-y-5"
     >
       <PageHeader
         title="Mentor"
@@ -423,13 +423,13 @@ export default function Mentor() {
         className="grid grid-cols-3 divide-x divide-border/50 border-y border-border/50 py-3.5 min-w-0"
       >
         <div className="pr-3 sm:pr-5 min-w-0">
-          <span className="text-[11px] font-medium text-muted-foreground block leading-tight">
+          <span className="text-[13px] font-medium text-muted-foreground block leading-tight">
             Done
           </span>
-          <span className="text-lg sm:text-2xl font-bold font-mono tabular-nums text-foreground mt-1 block">
+          <span className="text-lg sm:text-2xl font-semibold font-mono tabular-nums text-foreground mt-1 block">
             {followThroughRate !== null ? `${followThroughRate}%` : "Day 1"}
           </span>
-          <span className="text-[11px] text-muted-foreground mt-0.5 block leading-tight truncate">
+          <span className="text-[13px] text-muted-foreground mt-0.5 block leading-tight truncate">
             {followThrough.total > 0
               ? `${followThrough.completed}/${followThrough.total} tasks`
               : "Starting"}
@@ -437,26 +437,26 @@ export default function Mentor() {
         </div>
 
         <div className="px-3 sm:px-5 min-w-0">
-          <span className="text-[11px] font-medium text-muted-foreground block leading-tight">
+          <span className="text-[13px] font-medium text-muted-foreground block leading-tight">
             Flex Days
           </span>
-          <span className="text-lg sm:text-2xl font-bold font-mono tabular-nums text-kinetic-ink mt-1 block">
+          <span className="text-lg sm:text-2xl font-semibold font-mono tabular-nums text-kinetic-ink mt-1 block">
             {pace ? `${pace.bufferDaysRemaining} of ${pace.bufferDaysTotal}` : `${bufferTotalFallback} of ${bufferTotalFallback}`}
           </span>
-          <span className="text-[11px] text-muted-foreground mt-0.5 block leading-tight truncate">
+          <span className="text-[13px] text-muted-foreground mt-0.5 block leading-tight truncate">
             ±10% margin
           </span>
         </div>
 
         <div className="pl-3 sm:pl-5 min-w-0">
-          <span className="text-[11px] font-medium text-muted-foreground block leading-tight">
+          <span className="text-[13px] font-medium text-muted-foreground block leading-tight">
             Goal Pace
           </span>
-          <span className="text-lg sm:text-2xl font-bold font-mono tabular-nums text-foreground mt-1 block">
+          <span className="text-lg sm:text-2xl font-semibold font-mono tabular-nums text-foreground mt-1 block">
             {pace ? `${Math.round(pace.paceRatio * 100)}%` : "Active"}
           </span>
-          <span className="text-[11px] text-muted-foreground mt-0.5 block leading-tight truncate">
-            {pace ? (pace.paceRatio >= 0.9 ? "On track" : "In buffer") : "90-day goal"}
+          <span className="text-[13px] text-muted-foreground mt-0.5 block leading-tight truncate">
+            {pace ? (pace.paceRatio >= 0.9 ? "On track" : "In buffer") : `${activeHorizonDays}-day goal`}
           </span>
         </div>
       </motion.div>
@@ -466,12 +466,12 @@ export default function Mentor() {
         <motion.section
           variants={shouldReduceMotion ? undefined : itemVariants}
           aria-labelledby="primary-insight-heading"
-          className="milled-slab rounded-[24px] border border-border/85 bg-card p-5 sm:p-6 shadow-[var(--shadow-card)] space-y-4 min-w-0 overflow-hidden"
+          className="isolate milled-slab rounded-[20px] border border-border/85 bg-card p-5 sm:p-6 shadow-card space-y-4 min-w-0 overflow-hidden"
         >
           <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
             <span
               className={cn(
-                "text-[12px] font-semibold px-2.5 py-0.5 rounded-[12px]",
+                "text-[13px] font-semibold px-2.5 py-0.5 rounded-[12px]",
                 heroItem.accent === "emerald"
                   ? "bg-primary/10 text-kinetic-ink"
                   : "bg-muted text-foreground"
@@ -490,12 +490,12 @@ export default function Mentor() {
           <div className="space-y-1.5 min-w-0">
             <h2
               id="primary-insight-heading"
-              className="text-base sm:text-lg font-bold tracking-tight text-foreground leading-snug break-words"
+              className="text-base sm:text-lg font-semibold tracking-tight text-foreground leading-snug break-words"
             >
               {heroItem.observation}
             </h2>
             {heroItem.evidence && (
-              <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed break-words">
+              <p className="text-[13px] sm:text-sm text-muted-foreground leading-relaxed break-words">
                 {heroItem.evidence}
               </p>
             )}
@@ -505,7 +505,7 @@ export default function Mentor() {
           {heroItem.comparison && (
             <div className="grid grid-cols-2 gap-4 pt-2 border-t border-border/40 min-w-0">
               <div className="space-y-1.5 min-w-0">
-                <div className="flex justify-between gap-1 text-[11px] text-muted-foreground font-medium">
+                <div className="flex justify-between gap-1 text-[13px] text-muted-foreground font-medium">
                   <span>Earlier</span>
                   <span className="font-mono tabular-nums">
                     {Math.round(heroItem.comparison.previousRate * 100)}%
@@ -519,7 +519,7 @@ export default function Mentor() {
                 </div>
               </div>
               <div className="space-y-1.5 min-w-0">
-                <div className="flex justify-between gap-1 text-[11px] text-kinetic-ink font-semibold">
+                <div className="flex justify-between gap-1 text-[13px] text-kinetic-ink font-semibold">
                   <span>Recent</span>
                   <span className="font-mono tabular-nums">
                     {Math.round(heroItem.comparison.recentRate * 100)}%
@@ -537,7 +537,7 @@ export default function Mentor() {
 
           {/* Working Next Step + Direct Pill Action CTA */}
           <div className="pt-3.5 border-t border-border/60 space-y-3 min-w-0">
-            <p className="text-xs sm:text-sm font-medium text-foreground/90 leading-relaxed break-words">
+            <p className="text-[13px] sm:text-sm font-medium text-foreground/90 leading-relaxed break-words">
               <span className="font-semibold text-foreground">Next step: </span>
               {heroItem.adjustment}
             </p>
@@ -551,7 +551,7 @@ export default function Mentor() {
                   <Button
                     size="sm"
                     onClick={() => setRebalanceOpen(true)}
-                    className="min-h-[44px] px-5 text-[12px] font-medium tracking-tight gap-1.5 rounded-[12px] bg-primary hover:bg-primary-hover text-primary-foreground transition-colors duration-150 active:scale-[0.98]"
+                    className="min-h-[44px] px-5 text-[13px] font-medium tracking-tight gap-1.5 rounded-[12px] bg-primary hover:bg-primary-hover text-primary-foreground transition-colors duration-150 active:scale-[0.98]"
                   >
                     <RotateCcw className="size-3.5 shrink-0" aria-hidden="true" />
                     <span>
@@ -566,7 +566,7 @@ export default function Mentor() {
                     variant="outline"
                     disabled={pausingSeriesId === rebalanceProposal.seriesId}
                     onClick={() => void handlePauseRoutine(rebalanceProposal.seriesId)}
-                    className="min-h-[44px] px-4 text-[12px] font-medium tracking-tight gap-1.5 rounded-[12px] transition-colors duration-150 active:scale-[0.98]"
+                    className="min-h-[44px] px-4 text-[13px] font-medium tracking-tight gap-1.5 rounded-[12px] transition-colors duration-150 active:scale-[0.98]"
                   >
                     <Pause className="size-3.5 shrink-0" aria-hidden="true" />
                     <span>{pausingSeriesId === rebalanceProposal.seriesId ? "Pausing…" : "Pause Routine"}</span>
@@ -579,7 +579,7 @@ export default function Mentor() {
                     soundEngine.playTap();
                     heroItem.onAction?.();
                   }}
-                  className="min-h-[44px] px-5 text-[12px] font-medium tracking-tight gap-1.5 rounded-[12px] bg-primary hover:bg-primary-hover text-primary-foreground transition-colors duration-150 active:scale-[0.98]"
+                  className="min-h-[44px] px-5 text-[13px] font-medium tracking-tight gap-1.5 rounded-[12px] bg-primary hover:bg-primary-hover text-primary-foreground transition-colors duration-150 active:scale-[0.98]"
                 >
                   <span>{heroItem.actionLabel}</span>
                   <ArrowRight className="size-3.5 shrink-0" aria-hidden="true" />
@@ -588,7 +588,7 @@ export default function Mentor() {
                 <Button
                   asChild
                   size="sm"
-                  className="min-h-[44px] px-5 text-[12px] font-medium tracking-tight gap-1.5 rounded-[12px] bg-primary hover:bg-primary-hover text-primary-foreground transition-colors duration-150 active:scale-[0.98]"
+                  className="min-h-[44px] px-5 text-[13px] font-medium tracking-tight gap-1.5 rounded-[12px] bg-primary hover:bg-primary-hover text-primary-foreground transition-colors duration-150 active:scale-[0.98]"
                 >
                   <Link to={heroItem.actionDestination || "/quests"}>
                     <span>{heroItem.actionLabel}</span>
@@ -609,10 +609,10 @@ export default function Mentor() {
           className="space-y-2.5 min-w-0"
         >
           <div className="px-1 flex items-center justify-between gap-2">
-            <span className="text-[11px] font-mono uppercase tracking-[0.06em] text-muted-foreground">
+            <span className="text-[12px] font-mono uppercase tracking-[0.06em] text-muted-foreground">
               Other Signals
             </span>
-            <span className="text-[11px] font-mono text-muted-foreground tabular-nums rounded-full bg-muted/60 px-2 py-0.5">
+            <span className="text-[12px] font-mono text-muted-foreground tabular-nums rounded-full bg-muted/60 px-2 py-0.5">
               {secondaryItems.length}
             </span>
           </div>
@@ -625,13 +625,13 @@ export default function Mentor() {
                   initial={shouldReduceMotion ? false : { opacity: 0 }}
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
-                  className="py-4 px-1 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 hover:bg-muted/15 transition-colors min-w-0"
+                  className="isolate py-4 px-1 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 hover:bg-muted/15 transition-colors min-w-0"
                 >
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex flex-wrap items-center gap-1.5 min-w-0">
                       <span
                         className={cn(
-                          "text-[11px] font-semibold",
+                          "text-[13px] font-semibold",
                           item.accent === "emerald"
                             ? "text-kinetic-ink"
                             : "text-muted-foreground"
@@ -640,7 +640,7 @@ export default function Mentor() {
                         {item.categoryLabel}
                       </span>
                       {item.badgeText && (
-                        <span className="text-[11px] font-mono text-muted-foreground tabular-nums">
+                        <span className="text-[12px] font-mono text-muted-foreground tabular-nums">
                           · {item.badgeText}
                         </span>
                       )}
@@ -650,7 +650,7 @@ export default function Mentor() {
                       {item.observation}
                     </h3>
 
-                    <p className="text-xs text-muted-foreground leading-relaxed break-words">
+                    <p className="text-[13px] text-muted-foreground leading-relaxed break-words">
                       {item.adjustment}
                     </p>
                   </div>
@@ -666,7 +666,7 @@ export default function Mentor() {
                         navigate(item.actionDestination);
                       }
                     }}
-                    className="w-full sm:w-auto min-h-[44px] px-4 text-xs shrink-0 gap-1.5 rounded-full border-border/80 font-medium transition-all duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="w-full sm:w-auto min-h-[44px] px-4 text-[13px] shrink-0 gap-1.5 rounded-full border-border/80 font-medium transition-[transform,colors] duration-150 active:scale-[0.97] whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <span>{item.actionLabel}</span>
                     <ArrowRight className="size-3 shrink-0" aria-hidden="true" />
@@ -682,7 +682,7 @@ export default function Mentor() {
               variant="ghost"
               size="sm"
               onClick={() => setShowAllPatterns((prev) => !prev)}
-              className="w-full min-h-[44px] rounded-full text-xs font-medium text-kinetic-ink hover:bg-muted/25 flex items-center justify-center gap-1.5 transition-colors active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="w-full min-h-[44px] rounded-full text-[13px] font-medium text-kinetic-ink hover:bg-muted/25 flex items-center justify-center gap-1.5 transition-colors active:scale-[0.98] whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               aria-expanded={showAllPatterns}
             >
               <span>

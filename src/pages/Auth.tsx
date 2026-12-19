@@ -371,10 +371,10 @@ const Auth = () => {
                 <SystemLogo size={32} />
               </div>
               <div>
-                <span className="font-bold text-xl text-foreground block leading-tight">
+                <span className="font-semibold text-xl text-foreground block leading-tight">
                   Kinetic
                 </span>
-                <span className="text-xs text-muted-foreground font-medium">
+                <span className="text-[13px] text-muted-foreground font-medium">
                   Personal Trajectory Engine
                 </span>
               </div>
@@ -396,7 +396,7 @@ const Auth = () => {
             {VALUE_PILLARS.map((item) => (
               <span
                 key={item.title}
-                className="px-3.5 py-1.5 rounded-full border border-border bg-card text-xs text-muted-foreground shadow-2xs font-medium"
+                className="px-3.5 py-1.5 rounded-full border border-border bg-card text-[13px] text-muted-foreground shadow-2xs font-medium"
               >
                 {item.title}
               </span>
@@ -423,7 +423,7 @@ const Auth = () => {
                     playClick();
                     switchMode(mode === "reset" ? "signin" : "welcome");
                   }}
-                  className="-ml-2 min-h-[44px] px-3 rounded-xl text-muted-foreground hover:text-foreground"
+                  className="-ml-2 min-h-[44px] px-3 rounded-xl text-muted-foreground hover:text-foreground whitespace-nowrap"
                 >
                   <ArrowLeft className="size-4" aria-hidden="true" />
                   <span>{mode === "reset" ? "Back to Log In" : "Back"}</span>
@@ -434,7 +434,7 @@ const Auth = () => {
                   variant="ghost"
                   size="sm"
                   onClick={() => navigate("/")}
-                  className="lg:hidden -ml-2 min-h-[44px] px-3 rounded-xl text-muted-foreground hover:text-foreground"
+                  className="lg:hidden -ml-2 min-h-[44px] px-3 rounded-xl text-muted-foreground hover:text-foreground whitespace-nowrap"
                 >
                   <ArrowLeft className="size-4" aria-hidden="true" />
                   <span>Back to Overview</span>
@@ -465,7 +465,7 @@ const Auth = () => {
                     aria-pressed={active}
                     title={label}
                     className={cn(
-                      "relative min-h-[36px] min-w-[38px] flex items-center justify-center rounded-xl text-xs transition-colors cursor-pointer active:scale-[0.97] disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                      "relative min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-[13px] transition-colors cursor-pointer active:scale-[0.97] disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                       active
                         ? "text-background"
                         : "text-muted-foreground hover:text-foreground",
@@ -495,14 +495,14 @@ const Auth = () => {
                     <div className="p-2.5 rounded-[12px] bg-muted border border-border">
                       <SystemLogo size={38} />
                     </div>
-                    <span className="font-bold text-[15px] text-foreground block">Kinetic</span>
+                    <span className="font-semibold text-[15px] text-foreground block">Kinetic</span>
                   </div>
 
-                  <h2 className="font-extrabold text-[20px] text-foreground leading-snug text-balance">
+                  <h2 className="font-bold text-[20px] text-foreground leading-snug text-balance">
                     Deterministic momentum.{" "}
                     <span className="text-muted-foreground font-normal">Zero noise.</span>
                   </h2>
-                  <p className="text-[12px] sm:text-[15px] text-muted-foreground leading-relaxed max-w-xs mx-auto text-pretty">
+                  <p className="text-[13px] sm:text-[15px] text-muted-foreground leading-relaxed max-w-xs mx-auto text-pretty">
                     One focus, up to five daily routines, and a ±10% buffer so off-days never erase
                     your progress.
                   </p>
@@ -516,10 +516,10 @@ const Auth = () => {
                         <Icon className="size-4 text-kinetic-ink" aria-hidden="true" />
                       </div>
                       <div className="min-w-0">
-                        <h3 className="font-semibold text-xs sm:text-sm text-foreground leading-tight">
+                        <h3 className="font-semibold text-[13px] sm:text-sm text-foreground leading-tight">
                           {title}
                         </h3>
-                        <p className="text-xs text-muted-foreground mt-0.5 leading-snug text-pretty">
+                        <p className="text-[13px] text-muted-foreground mt-0.5 leading-snug text-pretty">
                           {detail}
                         </p>
                       </div>
@@ -535,7 +535,7 @@ const Auth = () => {
                       playClick();
                       navigate("/onboarding");
                     }}
-                    className="w-full min-h-[48px] rounded-[12px] text-[15px] font-semibold"
+                    className="w-full min-h-[48px] rounded-[12px] text-[15px] font-semibold whitespace-nowrap"
                   >
                     Get Started
                   </Button>
@@ -548,7 +548,7 @@ const Auth = () => {
                       playClick();
                       switchMode("signin");
                     }}
-                    className="w-full min-h-[48px] rounded-[12px] text-[15px] font-medium"
+                    className="w-full min-h-[48px] rounded-[12px] text-[15px] font-medium whitespace-nowrap"
                   >
                     Log in to existing account
                   </Button>
@@ -562,7 +562,7 @@ const Auth = () => {
                     <div className="p-2 rounded-[12px] bg-muted border border-border mb-1.5">
                       <SystemLogo size={30} />
                     </div>
-                    <span className="font-bold text-[15px] text-foreground block">Kinetic</span>
+                    <span className="font-semibold text-[15px] text-foreground block">Kinetic</span>
                   </div>
 
                   <h2 className="font-bold text-lg sm:text-xl text-foreground text-balance">
@@ -574,7 +574,7 @@ const Auth = () => {
                           : "Create Account"
                         : "Reset Password"}
                   </h2>
-                  <p className="text-xs text-muted-foreground text-pretty">
+                  <p className="text-[13px] text-muted-foreground text-pretty">
                     {mode === "signin"
                       ? "Sign in to continue your personal progress."
                       : mode === "signup"
@@ -585,7 +585,7 @@ const Auth = () => {
                   {mode === "signup" && pendingInfo.hasPlan && (
                     <div
                       role="status"
-                      className="inline-flex items-center gap-1.5 rounded-full bg-kinetic/12 px-3 py-1 text-xs font-medium text-kinetic-ink"
+                      className="inline-flex items-center gap-1.5 rounded-full bg-kinetic/12 px-3 py-1 text-[13px] font-medium text-kinetic-ink whitespace-nowrap"
                     >
                       <CheckCircle2 className="size-3.5 shrink-0" aria-hidden="true" />
                       <span>Plan calibrated, save to begin</span>
@@ -614,7 +614,7 @@ const Auth = () => {
                               switchMode(m);
                             }}
                             className={cn(
-                              "flex-1 min-h-[44px] px-3 rounded-[12px] text-[12px] font-medium transition-colors relative cursor-pointer active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                              "flex-1 min-h-[44px] px-3 rounded-[12px] text-[13px] font-medium transition-colors relative cursor-pointer active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                               active
                                 ? "text-foreground font-semibold"
                                 : "text-muted-foreground hover:text-foreground",
@@ -657,9 +657,9 @@ const Auth = () => {
                   {formError && (
                     <div
                       role="alert"
-                      className="flex items-start gap-2.5 rounded-2xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-xs text-destructive"
+                      className="flex items-start gap-2.5 rounded-[12px] border border-foreground/30 bg-muted/70 px-4 py-3 text-[13px] font-medium text-foreground"
                     >
-                      <AlertCircle className="size-4 shrink-0 mt-0.5" aria-hidden="true" />
+                      <AlertCircle className="size-4 shrink-0 mt-0.5 text-foreground" aria-hidden="true" />
                       <span className="leading-snug text-pretty">{formError}</span>
                     </div>
                   )}
@@ -673,7 +673,7 @@ const Auth = () => {
                           variant="outline"
                           loading={googleLoading}
                           disabled={loading || googleLoading}
-                          className="w-full min-h-[48px] rounded-2xl border-border/80 bg-card hover:bg-muted/60 text-foreground"
+                          className="w-full min-h-[48px] rounded-[12px] border-border/80 bg-card hover:bg-muted/60 text-foreground whitespace-nowrap"
                           onClick={async () => {
                             playClick();
                             setFormError(null);
@@ -693,7 +693,7 @@ const Auth = () => {
                           }}
                         >
                           {!googleLoading && (
-                            <svg className="size-4 mr-1" viewBox="0 0 24 24" aria-hidden="true">
+                            <svg width={16} height={16} className="size-4 mr-1 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
                               <path
                                 d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z"
                                 fill="#4285F4"
@@ -714,7 +714,7 @@ const Auth = () => {
                           )}
                           <span>Continue with Google</span>
                         </Button>
-                        <p className="mt-2.5 text-[11px] text-muted-foreground text-center leading-snug text-pretty">
+                        <p className="mt-2.5 text-[13px] text-muted-foreground text-center leading-snug text-pretty">
                           By continuing with Google, you confirm you are 18+ and accept the{" "}
                           <Link
                             to="/terms"
@@ -735,7 +735,7 @@ const Auth = () => {
 
                       <div className="flex items-center gap-3 py-1">
                         <span className="h-px flex-1 bg-border" aria-hidden="true" />
-                        <span className="text-xs text-muted-foreground font-medium">
+                        <span className="text-[13px] text-muted-foreground font-medium">
                           or with email
                         </span>
                         <span className="h-px flex-1 bg-border" aria-hidden="true" />
@@ -752,9 +752,9 @@ const Auth = () => {
                         animate={{ opacity: 1, y: 0 }}
                         exit={prefersReduced ? undefined : { opacity: 0, y: -4 }}
                         transition={prefersReduced ? { duration: 0.01 } : { duration: 0.16 }}
-                        className="space-y-1.5"
+                        className="space-y-1.5 isolate"
                       >
-                        <Label htmlFor="username" className="text-xs font-medium text-foreground">
+                        <Label htmlFor="username" className="text-[13px] font-medium text-foreground">
                           Your Name
                         </Label>
                         <div className="relative">
@@ -782,13 +782,14 @@ const Auth = () => {
                             className={cn(
                               INPUT_CLASS,
                               fieldErrors.username &&
-                                "border-destructive focus-visible:border-destructive focus-visible:ring-destructive/30",
+                                "border-foreground/60 ring-1 ring-foreground/20 focus-visible:border-foreground focus-visible:ring-ring",
                             )}
                           />
                         </div>
                         {fieldErrors.username && (
-                          <p id="username-error" role="alert" className="text-xs text-destructive">
-                            {fieldErrors.username}
+                          <p id="username-error" role="alert" className="flex items-center gap-1.5 text-[13px] font-medium text-foreground">
+                            <AlertCircle className="size-3.5 shrink-0" aria-hidden="true" />
+                            <span>{fieldErrors.username}</span>
                           </p>
                         )}
                       </motion.div>
@@ -797,7 +798,7 @@ const Auth = () => {
 
                   {/* Email Field */}
                   <div className="space-y-1.5">
-                    <Label htmlFor="email" className="text-xs font-medium text-foreground">
+                    <Label htmlFor="email" className="text-[13px] font-medium text-foreground">
                       Email
                     </Label>
                     <div className="relative">
@@ -825,13 +826,14 @@ const Auth = () => {
                         className={cn(
                           INPUT_CLASS,
                           fieldErrors.email &&
-                            "border-destructive focus-visible:border-destructive focus-visible:ring-destructive/30",
+                            "border-foreground/60 ring-1 ring-foreground/20 focus-visible:border-foreground focus-visible:ring-ring",
                         )}
                       />
                     </div>
                     {fieldErrors.email && (
-                      <p id="email-error" role="alert" className="text-xs text-destructive">
-                        {fieldErrors.email}
+                      <p id="email-error" role="alert" className="flex items-center gap-1.5 text-[13px] font-medium text-foreground">
+                        <AlertCircle className="size-3.5 shrink-0" aria-hidden="true" />
+                        <span>{fieldErrors.email}</span>
                       </p>
                     )}
                   </div>
@@ -840,7 +842,7 @@ const Auth = () => {
                   {mode !== "reset" && (
                     <div className="space-y-1.5">
                       <div className="flex items-center justify-between gap-2">
-                        <Label htmlFor="password" className="text-xs font-medium text-foreground">
+                        <Label htmlFor="password" className="text-[13px] font-medium text-foreground">
                           Password
                         </Label>
                         {mode === "signup" && (
@@ -850,7 +852,7 @@ const Auth = () => {
                             size="sm"
                             onClick={handleGeneratePassword}
                             title="Generate a strong random password"
-                            className="h-auto min-h-[44px] px-2.5 py-1 -mr-2 rounded-[12px] text-[12px] text-kinetic-ink hover:bg-muted"
+                            className="h-auto min-h-[44px] px-2.5 py-1 -mr-2 rounded-[12px] text-[13px] text-kinetic-ink hover:bg-muted whitespace-nowrap"
                           >
                             <KeyRound className="size-3.5" aria-hidden="true" />
                             <span>Generate password</span>
@@ -865,7 +867,7 @@ const Auth = () => {
                               playClick();
                               switchMode("reset");
                             }}
-                            className="h-auto min-h-[44px] px-2.5 py-1 -mr-2 rounded-[12px] text-[12px] text-kinetic-ink hover:bg-muted"
+                            className="h-auto min-h-[44px] px-2.5 py-1 -mr-2 rounded-[12px] text-[13px] text-kinetic-ink hover:bg-muted whitespace-nowrap"
                           >
                             Forgot password?
                           </Button>
@@ -895,14 +897,14 @@ const Auth = () => {
                             INPUT_CLASS,
                             "pr-12",
                             fieldErrors.password &&
-                              "border-destructive focus-visible:border-destructive focus-visible:ring-destructive/30",
+                              "border-foreground/60 ring-1 ring-foreground/20 focus-visible:border-foreground focus-visible:ring-ring",
                           )}
                         />
                         <button
                           type="button"
                           onClick={() => setShowPassword(!showPassword)}
                           aria-label={showPassword ? "Hide password" : "Show password"}
-                          className="absolute right-1 top-1/2 -translate-y-1/2 size-10 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors cursor-pointer rounded-xl active:scale-[0.97] disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          className="absolute right-0.5 top-1/2 -translate-y-1/2 size-11 min-h-[44px] min-w-[44px] flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors cursor-pointer rounded-xl active:scale-[0.97] disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         >
                           {showPassword ? (
                             <EyeOff className="size-4" aria-hidden="true" />
@@ -912,8 +914,9 @@ const Auth = () => {
                         </button>
                       </div>
                       {fieldErrors.password && (
-                        <p id="password-error" role="alert" className="text-xs text-destructive">
-                          {fieldErrors.password}
+                        <p id="password-error" role="alert" className="flex items-center gap-1.5 text-[13px] font-medium text-foreground">
+                          <AlertCircle className="size-3.5 shrink-0" aria-hidden="true" />
+                          <span>{fieldErrors.password}</span>
                         </p>
                       )}
                     </div>
@@ -937,7 +940,7 @@ const Auth = () => {
                         />
                         <Label
                           htmlFor="signup-legal-consent"
-                          className="text-xs text-muted-foreground leading-snug font-normal cursor-pointer select-none"
+                          className="text-[13px] text-muted-foreground leading-snug font-normal cursor-pointer select-none"
                         >
                           I confirm I am at least <strong>18 years old</strong> and agree to the{" "}
                           <Link
@@ -957,8 +960,9 @@ const Auth = () => {
                         </Label>
                       </div>
                       {fieldErrors.legal && (
-                        <p role="alert" className="text-xs text-destructive pl-7">
-                          {fieldErrors.legal}
+                        <p role="alert" className="flex items-center gap-1.5 text-[13px] font-medium text-foreground pl-7">
+                          <AlertCircle className="size-3.5 shrink-0" aria-hidden="true" />
+                          <span>{fieldErrors.legal}</span>
                         </p>
                       )}
                     </div>
@@ -969,7 +973,7 @@ const Auth = () => {
                     size="lg"
                     loading={loading}
                     disabled={loading || googleLoading || cooldownSeconds > 0 || (mode === "signup" && !acceptedLegal)}
-                    className="w-full min-h-[50px] rounded-2xl text-sm font-semibold"
+                    className="w-full min-h-[50px] rounded-[12px] text-sm font-semibold whitespace-nowrap"
                   >
                     {loading
                       ? mode === "signin"
@@ -990,11 +994,11 @@ const Auth = () => {
             )}
           </div>
 
-          <div className="text-center text-xs text-muted-foreground mt-5 space-y-1.5">
+          <div className="text-center text-[13px] text-muted-foreground mt-5 space-y-1.5">
             <p className="text-pretty">A quiet operating system for deliberate growth.</p>
             <nav
               aria-label="Legal links"
-              className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px]"
+              className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[13px]"
             >
               <Link to="/privacy" className="hover:text-foreground underline underline-offset-2">
                 Privacy

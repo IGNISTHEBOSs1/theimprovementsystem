@@ -14,7 +14,7 @@ import android.graphics.Typeface;
 
 /**
  * Renders Kinetic's ±10% Buffer Cone trajectory chart into a crisp ARGB_8888 Bitmap
- * styled with Woodsmoke (#0e0f10 dark / #fafafa light) and Electric Blue (#5E8BFF).
+ * styled with Woodsmoke (#0e0f10 dark / #fafafa light) and Neon Emerald (#34D399).
  */
 public final class WidgetConeRenderer {
 
@@ -41,10 +41,10 @@ public final class WidgetConeRenderer {
         int guideColor = dark ? Color.parseColor("#404245") : Color.parseColor("#D5D6D7");
         int labelColor = dark ? Color.parseColor("#A3A5A8") : Color.parseColor("#54575A");
 
-        int accentBlue = dark ? Color.parseColor("#5E8BFF") : Color.parseColor("#2955D9");
+        int accentEmerald = dark ? Color.parseColor("#34D399") : Color.parseColor("#059669");
         int accent = isBufferWarning
                 ? (dark ? Color.parseColor("#A3A5A8") : Color.parseColor("#54575A"))
-                : accentBlue;
+                : accentEmerald;
 
         float radius = 26f;
         RectF bounds = new RectF(1.5f, 1.5f, safeW - 1.5f, safeH - 1.5f);
@@ -101,8 +101,8 @@ public final class WidgetConeRenderer {
         conePaint.setStyle(Paint.Style.FILL);
         conePaint.setShader(new LinearGradient(
                 x0, yBase, xEnd, yTargetEnd,
-                dark ? Color.argb(14, 94, 139, 255) : Color.argb(14, 41, 85, 217),
-                dark ? Color.argb(64, 94, 139, 255) : Color.argb(48, 41, 85, 217),
+                dark ? Color.argb(14, 52, 211, 153) : Color.argb(14, 5, 150, 105),
+                dark ? Color.argb(64, 52, 211, 153) : Color.argb(48, 5, 150, 105),
                 Shader.TileMode.CLAMP
         ));
         canvas.drawPath(conePath, conePaint);

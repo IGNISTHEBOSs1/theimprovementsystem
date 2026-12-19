@@ -30,6 +30,7 @@ interface TodaysCommitmentProps {
   initialRole?: QuestRole;
   initialValues?: { title: string; priority: QuestPriority; linkedToGoal: boolean; role?: QuestRole };
   completedGoalQuests?: number;
+  horizonDays?: number;
   focusAvailable?: boolean;
   routineAvailable?: boolean;
 }
@@ -42,6 +43,7 @@ export function TodaysCommitment({
   initialRole,
   initialValues,
   completedGoalQuests = 0,
+  horizonDays = 90,
   focusAvailable = true,
   routineAvailable = true,
 }: TodaysCommitmentProps) {
@@ -115,7 +117,7 @@ export function TodaysCommitment({
         <h2 id="todays-commitment-heading" className="text-xl font-bold tracking-tight text-foreground">
           New Task
         </h2>
-        <span className="text-[11px] font-mono font-medium text-muted-foreground">
+        <span className="text-[12px] font-mono font-medium text-muted-foreground">
           {role === "focus" ? "1 Focus slot" : "Max 5 routines"}
         </span>
       </div>
@@ -159,7 +161,7 @@ export function TodaysCommitment({
                 disabled={disabledOption}
                 onClick={() => handleRoleChange(optionRole)}
                 className={cn(
-                  "relative min-h-[44px] px-3 py-2 rounded-[12px] text-[12px] sm:text-[15px] font-medium tracking-tight transition-colors z-10 flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.98]",
+                  "relative min-h-[44px] px-3 py-2 rounded-[12px] text-[13px] sm:text-[15px] font-medium tracking-tight transition-colors z-10 flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.98]",
                   isSelected ? "text-foreground font-semibold" : "text-muted-foreground hover:text-foreground",
                   disabledOption && "opacity-45 cursor-not-allowed",
                 )}
@@ -179,7 +181,7 @@ export function TodaysCommitment({
         </div>
 
         {roleUnavailable && (
-          <p className="text-[12px] font-medium text-muted-foreground px-1">
+          <p className="text-[13px] font-medium text-muted-foreground px-1">
             {role === "focus"
               ? "Today's focus slot is already set."
               : "All 5 daily routine slots are full."}
@@ -205,13 +207,13 @@ export function TodaysCommitment({
                 disabled={committing}
                 className="size-4.5 shrink-0"
               />
-              <span className="text-[12px] text-foreground font-medium truncate">
+              <span className="text-[13px] text-foreground font-medium truncate">
                 {goalLabel}
               </span>
             </div>
             {linkedToGoal && (
               <span className="text-[12px] font-mono font-semibold text-kinetic-ink shrink-0 tabular-nums">
-                Step #{completedGoalQuests + 1}/90
+                Step #{completedGoalQuests + 1}/{horizonDays}
               </span>
             )}
           </label>
@@ -223,14 +225,14 @@ export function TodaysCommitment({
             type="button"
             onClick={() => setShowOptions((v) => !v)}
             disabled={committing}
-            className="w-full flex items-center justify-between gap-2 px-1 py-1.5 text-xs transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-lg cursor-pointer"
+            className="w-full flex items-center justify-between gap-2 px-1 py-1.5 text-[13px] transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-lg cursor-pointer"
             aria-expanded={showOptions}
           >
             <span className="flex items-center gap-1.5 font-medium text-muted-foreground">
               <Settings2 className="size-3.5" aria-hidden="true" />
               <span>{priority} · {cadence}</span>
             </span>
-            <span className="font-medium text-kinetic-ink">
+            <span className="font-medium text-kinetic-ink whitespace-nowrap">
               {showOptions ? "Done" : "Customize"}
             </span>
           </button>
@@ -238,13 +240,13 @@ export function TodaysCommitment({
           <AnimatePresence initial={false}>
             {showOptions && (
               <motion.div
-                initial={{ height: 0, opacity: 0 }}
-                animate={{ height: "auto", opacity: 1 }}
-                exit={{ height: 0, opacity: 0 }}
+                initial={{ opacity: 0, y: -6, scaleY: 0.96 }}
+                animate={{ opacity: 1, y: 0, scaleY: 1 }}
+                exit={{ opacity: 0, y: -6, scaleY: 0.96 }}
                 transition={TIS_SPRINGS.settle}
-                className="overflow-hidden"
+                className="origin-top isolate"
               >
-                <div className="pt-3 space-y-3.5 rounded-xl border border-border/70 recessed-track p-4 text-xs mt-2">
+                <div className="pt-3 space-y-3.5 rounded-xl border border-border/70 recessed-track p-4 text-[13px] mt-2">
                   <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center">
                     <span className="w-16 font-medium text-muted-foreground shrink-0">Priority</span>
                     <ToggleGroup
@@ -262,7 +264,7 @@ export function TodaysCommitment({
                           key={level}
                           value={level}
                           size="sm"
-                          className="min-h-[44px] px-3 text-[12px] rounded-[12px] data-[state=on]:bg-primary/15 data-[state=on]:text-kinetic-ink data-[state=on]:border-primary/40 font-medium active:scale-[0.98]"
+                          className="min-h-[44px] px-3 text-[13px] rounded-[12px] data-[state=on]:bg-primary/15 data-[state=on]:text-kinetic-ink data-[state=on]:border-primary/40 font-medium active:scale-[0.98]"
                         >
                           {level}
                         </ToggleGroupItem>
@@ -287,7 +289,7 @@ export function TodaysCommitment({
                           key={preset}
                           value={preset}
                           size="sm"
-                          className="min-h-[44px] px-3 text-[12px] rounded-[12px] data-[state=on]:bg-primary/15 data-[state=on]:text-kinetic-ink data-[state=on]:border-primary/40 font-medium active:scale-[0.98]"
+                          className="min-h-[44px] px-3 text-[13px] rounded-[12px] data-[state=on]:bg-primary/15 data-[state=on]:text-kinetic-ink data-[state=on]:border-primary/40 font-medium active:scale-[0.98]"
                         >
                           {preset}
                         </ToggleGroupItem>
@@ -311,7 +313,7 @@ export function TodaysCommitment({
                             key={i}
                             value={String(i)}
                             size="sm"
-                            className="min-h-[44px] min-w-[44px] px-0 text-[12px] rounded-[12px] data-[state=on]:bg-primary/15 data-[state=on]:text-kinetic-ink data-[state=on]:border-primary/40 font-medium active:scale-[0.98]"
+                            className="min-h-[44px] min-w-[44px] px-0 text-[13px] rounded-[12px] data-[state=on]:bg-primary/15 data-[state=on]:text-kinetic-ink data-[state=on]:border-primary/40 font-medium active:scale-[0.98]"
                           >
                             {label}
                           </ToggleGroupItem>
@@ -333,14 +335,14 @@ export function TodaysCommitment({
               variant="outline"
               onClick={onCancel}
               disabled={committing}
-              className="min-h-[44px] px-5 py-2.5 font-medium tracking-tight rounded-[12px] text-[12px] sm:text-[15px] transition-colors duration-150 active:scale-[0.98]"
+              className="min-h-[44px] px-5 py-2.5 font-medium tracking-tight rounded-[12px] text-[13px] sm:text-[15px] transition-colors duration-150 active:scale-[0.98]"
             >
               Cancel
             </Button>
           )}
           <Button
             type="submit"
-            className="flex-1 min-h-[44px] px-5 py-2.5 font-medium tracking-tight rounded-[12px] text-[12px] sm:text-[15px] bg-primary hover:bg-primary-hover text-primary-foreground transition-colors duration-150 active:scale-[0.98]"
+            className="flex-1 min-h-[44px] px-5 py-2.5 font-medium tracking-tight rounded-[12px] text-[13px] sm:text-[15px] bg-primary hover:bg-primary-hover text-primary-foreground transition-colors duration-150 active:scale-[0.98]"
             disabled={committing || !commitment.trim() || cadenceInvalid || roleUnavailable}
           >
             {committing ? "Saving…" : role === "focus" ? "Set Primary Focus" : "Add Routine"}

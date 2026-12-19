@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { useSafeReducedMotion } from "@/lib/useSafeReducedMotion";
+import { useSvgFontUnits } from "@/hooks/useSvgFontUnits";
 import { TIS_SPRINGS } from "@/lib/motion-tokens";
 import { cn } from "@/lib/utils";
 
@@ -17,6 +18,8 @@ export function TrajectoryPreview() {
   const [scenario, setScenario] = useState<PreviewScenario>("steady");
   const prefersReduced = useSafeReducedMotion();
   const isDisrupted = scenario === "disrupted";
+  const svgRef = useRef<SVGSVGElement>(null);
+  const fontUnits = useSvgFontUnits(svgRef, 320, 148);
 
   return (
     <div className="milled-slab rounded-[20px] border border-border bg-card p-5 space-y-4">
@@ -49,7 +52,7 @@ export function TrajectoryPreview() {
                 aria-pressed={active}
                 onClick={() => setScenario(option.id)}
                 className={cn(
-                  "relative min-h-[44px] px-3.5 rounded-[12px] text-[12px] font-medium transition-colors cursor-pointer active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  "relative min-h-[44px] px-3.5 rounded-[12px] text-[13px] font-medium transition-colors cursor-pointer active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   active
                     ? "text-foreground font-semibold"
                     : "text-muted-foreground hover:text-foreground",
@@ -71,8 +74,11 @@ export function TrajectoryPreview() {
 
       <div className="pt-1">
         <svg
+          ref={svgRef}
+          width={320}
+          height={148}
           viewBox="0 0 320 148"
-          className="w-full h-auto overflow-visible"
+          className="w-full h-auto aspect-[320/148] overflow-visible"
           role="img"
           aria-label={
             isDisrupted
@@ -112,6 +118,7 @@ export function TrajectoryPreview() {
 
           {/* Trajectory Curve */}
           <motion.path
+            initial={{ d: STEADY_PATH }}
             d={isDisrupted ? DISRUPTED_PATH : STEADY_PATH}
             fill="none"
             stroke="hsl(var(--kinetic-emerald))"
@@ -131,7 +138,7 @@ export function TrajectoryPreview() {
             cy="102"
             r="4"
             fill="hsl(var(--warning))"
-            initial={false}
+            initial={{ opacity: 0, scale: 0.5 }}
             animate={{ opacity: isDisrupted ? 1 : 0, scale: isDisrupted ? 1 : 0.5 }}
             transition={prefersReduced ? { duration: 0.01 } : { duration: 0.2 }}
           />
@@ -139,6 +146,7 @@ export function TrajectoryPreview() {
           {/* Origin & Target Endcaps */}
           <circle cx="24" cy="128" r="3.5" fill="hsl(var(--kinetic-emerald))" opacity="0.65" />
           <motion.circle
+            initial={{ cy: 28 }}
             cx="296"
             cy={isDisrupted ? 36 : 28}
             r="4.5"
@@ -150,9 +158,8 @@ export function TrajectoryPreview() {
           <text
             x="24"
             y="143"
-            fill="currentColor"
-            opacity="0.55"
-            fontSize="9.5"
+            fill="hsl(var(--muted-foreground))"
+            fontSize={fontUnits(12)}
             fontFamily="monospace"
           >
             Day 1
@@ -160,9 +167,8 @@ export function TrajectoryPreview() {
           <text
             x="148"
             y="143"
-            fill="currentColor"
-            opacity="0.55"
-            fontSize="9.5"
+            fill="hsl(var(--muted-foreground))"
+            fontSize={fontUnits(12)}
             fontFamily="monospace"
           >
             Day 45
@@ -170,9 +176,8 @@ export function TrajectoryPreview() {
           <text
             x="266"
             y="143"
-            fill="currentColor"
-            opacity="0.55"
-            fontSize="9.5"
+            fill="hsl(var(--muted-foreground))"
+            fontSize={fontUnits(12)}
             fontFamily="monospace"
           >
             Day 90
@@ -180,7 +185,7 @@ export function TrajectoryPreview() {
         </svg>
       </div>
 
-      <div className="flex items-center justify-between text-xs pt-2 border-t border-border/50">
+      <div className="flex items-center justify-between text-[13px] pt-2 border-t border-border/50">
         <span className="text-muted-foreground">Status</span>
         <span
           role="status"

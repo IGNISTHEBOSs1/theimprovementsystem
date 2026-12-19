@@ -77,7 +77,7 @@ class InnerRouteErrorBoundary extends Component<InnerProps, State> {
 
             {this.state.error?.message && (
               <details className="mt-3 text-left">
-                <summary className="text-xs text-muted-foreground cursor-pointer hover:text-foreground text-center select-none">
+                <summary className="text-[13px] text-muted-foreground cursor-pointer hover:text-foreground text-center select-none">
                   Diagnostic details
                 </summary>
                 <div className="mt-2 p-2.5 rounded-lg bg-muted/70 border border-border text-xs font-mono text-destructive break-all text-left">

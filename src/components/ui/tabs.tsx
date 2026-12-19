@@ -47,7 +47,7 @@ const TabsTrigger = React.forwardRef<
       ref={ref}
       data-tabs-id={tabsId ?? undefined}
       className={cn(
-        "inline-flex items-center justify-center whitespace-nowrap rounded-[12px] min-h-[36px] px-3 py-1.5 text-[12px] font-medium tracking-tight transition-colors duration-150 data-[state=active]:bg-card-elevated data-[state=active]:text-foreground data-[state=active]:border data-[state=active]:border-border active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50",
+        "inline-flex items-center justify-center whitespace-nowrap rounded-[12px] min-h-[36px] px-3 py-1.5 text-[13px] font-medium tracking-tight transition-colors duration-150 data-[state=active]:bg-card-elevated data-[state=active]:text-foreground data-[state=active]:border data-[state=active]:border-border active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50",
         className,
       )}
       {...props}

@@ -13,7 +13,9 @@ import {
 import { cn } from "@/lib/utils";
 import { TIS_SPRINGS, TIS_EASINGS } from "@/lib/motion-tokens";
 import { triggerHaptic } from "@/lib/haptics";
-import type { TrajectoryPoint, PaceStatus } from "@/lib/trajectory";
+import { resolveTouchDragAxis, type TouchAxisLock } from "@/lib/gestures";
+import { useSvgFontUnits } from "@/hooks/useSvgFontUnits";
+import { deriveTrajectoryMilestoneDays, type TrajectoryPoint, type PaceStatus } from "@/lib/trajectory";
 
 interface TrajectoryVisualizerProps {
   completedQuests: number;
@@ -26,6 +28,7 @@ interface TrajectoryVisualizerProps {
   paceRatio?: number;
   isOnTrack: boolean;
   paceStatus?: PaceStatus;
+  usingBuffer?: boolean;
   goalLabel?: string;
   className?: string;
   // Total days in cycle (defaults to 90 + horizonExtensionDays)
@@ -69,6 +72,7 @@ export function TrajectoryVisualizer({
   paceRatio = 1.0,
   isOnTrack,
   paceStatus,
+  usingBuffer = false,
   goalLabel,
   className,
   cycleTotalDays = 90,
@@ -81,10 +85,12 @@ export function TrajectoryVisualizer({
   const trailGradId = useId();
   const shouldReduceMotion = useReducedMotion();
   const svgRef = useRef<SVGSVGElement | null>(null);
+  const fontUnits = useSvgFontUnits(svgRef, WIDTH, HEIGHT);
 
   const [scrubX, setScrubX] = useState<number | null>(null);
   const [guideOpen, setGuideOpen] = useState(false);
   const lastMilestoneRef = useRef<number | null>(null);
+  const touchDragRef = useRef<{ startX: number; startY: number; axis: TouchAxisLock } | null>(null);
 
   const nowMs = useMemo(() => Date.now(), []);
 
@@ -214,17 +220,11 @@ export function TrajectoryVisualizer({
     );
   }, [activeScrubDay, safeElapsed, safeCompleted, sortedPoints, targetAnchors, cycleTotalDays, nowMs]);
 
-  // Dynamic milestones scaled to cycle duration (default [15, 30, 45, 60, 75] for 90d)
-  const milestoneDays = useMemo(() => {
-    if (cycleTotalDays <= 35) return [10, 20];
-    if (cycleTotalDays <= 65) return [15, 30, 45];
-    const step = 15;
-    const days: number[] = [];
-    for (let d = step; d < cycleTotalDays - 5; d += step) {
-      days.push(d);
-    }
-    return days;
-  }, [cycleTotalDays]);
+  // Dynamic milestones scaled to cycle duration
+  const milestoneDays = useMemo(
+    () => deriveTrajectoryMilestoneDays(cycleTotalDays),
+    [cycleTotalDays],
+  );
 
   const badgeConfig = useMemo(() => {
     if (safeCompleted >= targetAnchors) {
@@ -251,7 +251,7 @@ export function TrajectoryVisualizer({
         };
       case "behind":
         return {
-          label: "Buffer Active",
+          label: horizonExtensionDays > 0 ? `Moved +${horizonExtensionDays}d` : usingBuffer ? "Buffer Active" : "Pace Extended",
           variant: "warning" as const,
           dotClass: "bg-muted-foreground",
         };
@@ -263,13 +263,19 @@ export function TrajectoryVisualizer({
         };
       case "nominal":
       default:
-        return {
-          label: "On Track",
-          variant: "success" as const,
-          dotClass: "bg-primary",
-        };
+        return usingBuffer
+          ? {
+              label: "Using Buffer",
+              variant: "warning" as const,
+              dotClass: "bg-muted-foreground",
+            }
+          : {
+              label: "On Track",
+              variant: "success" as const,
+              dotClass: "bg-primary",
+            };
     }
-  }, [paceStatus, isOnTrack, safeCompleted, targetAnchors]);
+  }, [paceStatus, isOnTrack, safeCompleted, targetAnchors, horizonExtensionDays, usingBuffer]);
 
   return (
     <div
@@ -298,7 +304,7 @@ export function TrajectoryVisualizer({
               : "Goal Trajectory"}
           </span>
           <div className="mt-0.5 flex items-baseline gap-2">
-            <span className="text-3xl sm:text-4xl font-mono font-bold tracking-tight text-foreground tabular-nums">
+            <span className="text-3xl sm:text-4xl font-mono font-semibold tracking-tight text-foreground tabular-nums">
               {activeScrubDay !== null ? scrubAnchors : completedQuests}
             </span>
             <span className="text-sm font-sans text-muted-foreground">
@@ -324,8 +330,10 @@ export function TrajectoryVisualizer({
       <div className="relative mt-2 w-full touch-pan-y">
         <svg
           ref={svgRef}
+          width={WIDTH}
+          height={HEIGHT}
           viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-          className="w-full h-auto overflow-visible select-none cursor-crosshair"
+          className="w-full h-auto aspect-[760/320] overflow-visible select-none cursor-crosshair"
           role="img"
           aria-label={`Interactive ${cycleTotalDays}-Day Trajectory Plotter`}
           onMouseMove={(e) => handleSvgScrub(e.clientX)}
@@ -334,21 +342,41 @@ export function TrajectoryVisualizer({
             lastMilestoneRef.current = null;
           }}
           onTouchStart={(e) => {
-            if (e.touches[0]) handleSvgScrub(e.touches[0].clientX);
+            if (e.touches.length !== 1) {
+              touchDragRef.current = null;
+              return;
+            }
+            const t = e.touches[0];
+            touchDragRef.current = { startX: t.clientX, startY: t.clientY, axis: null };
           }}
           onTouchMove={(e) => {
-            // Fix 7: Touch scrubbing unified onto the SVG — single coordinate system.
-            // The <input type="range"> was a second system that mapped day→pixel
-            // independently, causing activeScrubDay to jump on narrow screens because
-            // the two rect measurements disagreed. One source of truth: SVG clientX.
+            const touch = e.touches[0];
+            const drag = touchDragRef.current;
+            if (!touch || !drag) return;
+            if (drag.axis === "y") return;
+            if (drag.axis === null) {
+              const nextAxis = resolveTouchDragAxis(
+                touch.clientX - drag.startX,
+                touch.clientY - drag.startY,
+              );
+              if (nextAxis === null) return;
+              drag.axis = nextAxis;
+              if (nextAxis === "y") {
+                setScrubX(null);
+                lastMilestoneRef.current = null;
+                return;
+              }
+            }
             if (e.cancelable) e.preventDefault();
-            if (e.touches[0]) handleSvgScrub(e.touches[0].clientX);
+            handleSvgScrub(touch.clientX);
           }}
           onTouchEnd={() => {
+            touchDragRef.current = null;
             setScrubX(null);
             lastMilestoneRef.current = null;
           }}
           onTouchCancel={() => {
+            touchDragRef.current = null;
             setScrubX(null);
             lastMilestoneRef.current = null;
           }}
@@ -407,11 +435,10 @@ export function TrajectoryVisualizer({
                 x={36}
                 y={item.y + 4}
                 textAnchor="end"
-                fontSize="13"
+                fontSize={fontUnits(12)}
                 fontFamily="monospace"
                 fontWeight="600"
                 fill="hsl(var(--muted-foreground))"
-                opacity={0.75}
               >
                 {item.label}
               </text>
@@ -500,7 +527,7 @@ export function TrajectoryVisualizer({
             y={(yGoalCeiling + yGoalFloor) / 2 + 4}
             textAnchor="end"
             fill="hsl(var(--foreground))"
-            fontSize="12"
+            fontSize={Math.min(fontUnits(12), 18)}
             fontWeight="600"
             fontFamily="sans-serif"
             opacity={0.8}
@@ -582,10 +609,11 @@ export function TrajectoryVisualizer({
             animate={{ scale: 1, opacity: 1 }}
             transition={TIS_SPRINGS.settle}
           >
-            <circle r={7} fill="hsl(var(--primary) / 0.25)">
-              <animate attributeName="r" values="7;20;7" dur="2.8s" repeatCount="indefinite" />
-              <animate attributeName="opacity" values="0.6;0;0.6" dur="2.8s" repeatCount="indefinite" />
-            </circle>
+            <circle
+              r={7}
+              fill="hsl(var(--primary) / 0.25)"
+              className={shouldReduceMotion ? undefined : "animate-kinetic-beacon"}
+            />
             <circle
               r={6}
               fill="hsl(var(--foreground))"
@@ -634,26 +662,24 @@ export function TrajectoryVisualizer({
           no dual-mapping jump on narrow screens. Milestone labels remain
           as a static strip to preserve visual context. */}
       {/* Milestone day markers rail */}
-      <div className="mt-1 flex justify-between text-xs font-mono text-muted-foreground px-0.5">
+      <div className="mt-1 flex justify-between text-xs font-mono text-muted-foreground px-0.5 tabular-nums">
         <span>D1</span>
-        <span>D15</span>
-        <span>D30</span>
-        <span>D45</span>
-        <span>D60</span>
-        <span>D75</span>
+        {milestoneDays.map((d) => (
+          <span key={d}>D{d}</span>
+        ))}
         <span>D{cycleTotalDays}</span>
       </div>
 
       {/* Advisory Callout outside SVG for mobile legibility (P2-4) */}
       {isNearHorizonWithoutTarget && (
-        <div className="mt-3 flex items-center gap-2 rounded-[12px] border border-border bg-muted px-3.5 py-2.5 text-[12px] text-foreground font-medium">
+        <div className="mt-3 flex items-center gap-2 rounded-[12px] border border-border bg-muted px-3.5 py-2.5 text-[13px] text-foreground font-medium">
           <AlertTriangle className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
           <span>Horizon reached with steps remaining. Milestone date adjustment recommended in Profile.</span>
         </div>
       )}
 
       {/* ── Visual Status Legend & Trajectory Key (Items actually used in graph) ── */}
-      <div className="mt-4 pt-3.5 border-t border-border/60 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-xs font-sans text-muted-foreground">
+      <div className="mt-4 pt-3.5 border-t border-border/60 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-[13px] font-sans text-muted-foreground">
         <div className="flex items-center gap-x-4 gap-y-1.5 flex-wrap">
           <span className="inline-flex items-center gap-1.5 shrink-0">
             <span className="w-3.5 h-0.5 bg-foreground rounded-full" aria-hidden="true" />
@@ -672,7 +698,7 @@ export function TrajectoryVisualizer({
         <button
           type="button"
           onClick={() => setGuideOpen(true)}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm shrink-0"
+          className="inline-flex items-center gap-1.5 whitespace-nowrap text-[13px] font-semibold text-primary hover:underline cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm shrink-0"
         >
           <Info className="size-3.5" aria-hidden="true" />
           <span>Status Guide</span>
@@ -683,7 +709,7 @@ export function TrajectoryVisualizer({
       <Dialog open={guideOpen} onOpenChange={setGuideOpen}>
         <DialogContent className="max-w-sm sm:max-w-md p-5 space-y-4 rounded-[20px] border border-border bg-card milled-slab">
           <div className="flex items-center justify-between gap-3 border-b border-border pb-3">
-            <DialogTitle className="text-[15px] font-bold text-foreground flex items-center gap-2">
+            <DialogTitle className="text-[15px] font-semibold text-foreground flex items-center gap-2">
               <Compass className="size-4.5 text-kinetic-ink" />
               <span>Status & Trajectory Guide</span>
             </DialogTitle>
@@ -691,14 +717,14 @@ export function TrajectoryVisualizer({
               variant="ghost"
               size="sm"
               onClick={() => setGuideOpen(false)}
-              className="min-h-[44px] gap-1 px-2.5 text-[12px] text-muted-foreground hover:text-foreground shrink-0 rounded-[12px] active:scale-[0.98]"
+              className="min-h-[44px] gap-1 px-2.5 text-[13px] text-muted-foreground hover:text-foreground shrink-0 rounded-[12px] active:scale-[0.98]"
             >
               <ArrowLeft className="size-3.5" />
               <span>Back</span>
             </Button>
           </div>
 
-          <div className="space-y-3 text-[12px] leading-relaxed">
+          <div className="space-y-3 text-[13px] leading-relaxed">
             {/* Trajectory Corridor */}
             <div className="p-3 rounded-[12px] border border-border bg-muted/40 space-y-1">
               <span className="font-semibold text-foreground flex items-center gap-1.5">
@@ -713,7 +739,7 @@ export function TrajectoryVisualizer({
             {/* Core Pace States */}
             <div className="p-3 rounded-[12px] border border-border bg-muted/40 space-y-1.5">
               <span className="font-semibold text-foreground block">Trajectory States</span>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5 text-[12px]">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5 text-[13px]">
                 <div className="flex items-center gap-1 text-kinetic-ink font-medium">
                   <span className="size-1.5 rounded-full bg-primary" />
                   <span>On Track</span>
@@ -742,7 +768,7 @@ export function TrajectoryVisualizer({
               variant="outline"
               size="sm"
               onClick={() => setGuideOpen(false)}
-              className="rounded-lg px-4 text-xs font-semibold active:scale-[0.98]"
+              className="rounded-lg px-4 text-[13px] font-semibold active:scale-[0.98]"
             >
               Done
             </Button>

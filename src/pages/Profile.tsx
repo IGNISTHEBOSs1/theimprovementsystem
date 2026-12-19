@@ -1,6 +1,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
+  AlertCircle,
   ArrowRight,
   Pencil,
   Settings as SettingsIcon,
@@ -203,7 +204,7 @@ export default function Profile() {
           <div className="relative">
             <IdentityAvatar
               username={profile?.username ?? ""}
-              className="size-14 text-[15px] font-bold border-2 border-border"
+              className="size-14 text-[15px] font-semibold border-2 border-border"
             />
             <span
               className="absolute -bottom-0.5 -right-0.5 size-3.5 rounded-full bg-kinetic border-2 border-background"
@@ -216,7 +217,7 @@ export default function Profile() {
             <h1 className="truncate text-xl sm:text-2xl font-bold tracking-tight text-foreground">
               {profile?.username || "Member"}
             </h1>
-            <p className="text-xs text-muted-foreground mt-1 flex flex-wrap items-center gap-2">
+            <p className="text-[13px] text-muted-foreground mt-1 flex flex-wrap items-center gap-2">
               <span>Timezone: {profile?.timezone || "UTC"}</span>
               <span className="text-muted-foreground/40 font-mono">/</span>
               <span className="text-kinetic-ink font-medium">Trajectory Active</span>
@@ -229,7 +230,7 @@ export default function Profile() {
             variant="outline"
             size="sm"
             asChild
-            className="min-h-[44px] rounded-full gap-2 border-border/80 hover:bg-muted/50 px-4 text-xs font-semibold active:scale-[0.98]"
+            className="min-h-[44px] rounded-full gap-2 border-border/80 hover:bg-muted/50 px-4 text-[13px] font-semibold active:scale-[0.98]"
           >
             <Link to="/subscription">
               <ShieldCheck className="size-3.5 text-kinetic-ink" aria-hidden="true" />
@@ -240,7 +241,7 @@ export default function Profile() {
             variant="outline"
             size="sm"
             asChild
-            className="min-h-[44px] rounded-full gap-2 border-border/80 hover:bg-muted/50 px-4 text-xs font-semibold active:scale-[0.98]"
+            className="min-h-[44px] rounded-full gap-2 border-border/80 hover:bg-muted/50 px-4 text-[13px] font-semibold active:scale-[0.98]"
           >
             <Link to="/profile/settings">
               <SettingsIcon className="size-3.5 text-muted-foreground" aria-hidden="true" />
@@ -252,7 +253,7 @@ export default function Profile() {
 
       {/* ── 2. The North Star Mission Spotlight (SINGLE HERO SCULPTURAL SURFACE) ── */}
       <section
-        className="glass-hero milled-slab rounded-[24px] border border-border/75 bg-card p-6 sm:p-7 shadow-[var(--shadow-card)] relative overflow-hidden"
+        className="glass-hero milled-slab rounded-[20px] border border-border/75 bg-card p-6 sm:p-7 shadow-card relative overflow-hidden"
         aria-labelledby="primary-goal-heading"
       >
         <div className="flex items-start justify-between gap-4">
@@ -267,10 +268,10 @@ export default function Profile() {
           </div>
 
           {profile?.primary_goal && !editingGoal && (
-            <div className="shrink-0 whitespace-nowrap text-xs flex items-center gap-2">
+            <div className="shrink-0 whitespace-nowrap text-[13px] flex items-center gap-2">
               <Link
                 to="/journey"
-                className="font-semibold text-kinetic-ink hover:underline flex items-center gap-1 transition-colors min-h-[44px]"
+                className="font-semibold text-kinetic-ink hover:underline flex items-center gap-1 transition-colors min-h-[44px] whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md"
               >
                 <span>Track on Journey</span>
                 <ArrowRight className="size-3.5" aria-hidden="true" />
@@ -314,7 +315,7 @@ export default function Profile() {
                   type="button"
                   variant="ghost"
                   size="sm"
-                  className="min-h-[44px] rounded-full text-xs text-muted-foreground hover:text-foreground gap-1.5 px-4 active:scale-[0.98]"
+                  className="min-h-[44px] rounded-full text-[13px] text-muted-foreground hover:text-foreground gap-1.5 px-4 active:scale-[0.98]"
                   onClick={startEditing}
                 >
                   <Pencil className="size-3.5" aria-hidden="true" />
@@ -330,7 +331,7 @@ export default function Profile() {
               <Button
                 type="button"
                 size="sm"
-                className="rounded-[12px] min-h-[44px] px-5 bg-primary hover:bg-primary-hover text-primary-foreground text-[12px] font-medium gap-1.5 active:scale-[0.98]"
+                className="rounded-[12px] min-h-[44px] px-5 bg-primary hover:bg-primary-hover text-primary-foreground text-[13px] font-medium gap-1.5 active:scale-[0.98]"
                 onClick={startEditing}
               >
                 <Target className="size-3.5" aria-hidden="true" />
@@ -353,7 +354,7 @@ export default function Profile() {
               <div>
                 <label
                   htmlFor="goal-input"
-                  className="text-xs font-medium text-foreground block mb-1.5"
+                  className="text-[13px] font-medium text-foreground block mb-1.5"
                 >
                   What is your primary focus or milestone?
                 </label>
@@ -376,7 +377,7 @@ export default function Profile() {
               <div className="space-y-2">
                 <label
                   htmlFor="target-date-input"
-                  className="text-xs font-medium text-foreground block"
+                  className="text-[13px] font-medium text-foreground block"
                 >
                   Target milestone date <span className="text-muted-foreground font-normal">(optional)</span>
                 </label>
@@ -387,7 +388,7 @@ export default function Profile() {
                     type="button"
                     onClick={() => setDaysFromToday(90)}
                     disabled={saving}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 hover:bg-primary/15 min-h-[40px] px-3.5 py-1.5 font-sans text-xs font-medium text-primary transition-colors active:scale-[0.98] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 hover:bg-primary/15 min-h-[44px] px-3 py-1.5 font-sans text-[13px] font-medium text-primary transition-colors active:scale-[0.98] cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                   >
                     <span>★ Lock 90-Day Horizon (Recommended)</span>
                   </button>
@@ -395,7 +396,7 @@ export default function Profile() {
                     type="button"
                     onClick={() => setDaysFromToday(60)}
                     disabled={saving}
-                    className="inline-flex items-center gap-1 rounded-full border border-border/80 bg-muted/40 hover:bg-muted min-h-[40px] px-3 py-1.5 font-sans text-xs font-medium text-muted-foreground hover:text-foreground transition-colors active:scale-[0.98] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="inline-flex items-center gap-1 rounded-full border border-border/80 bg-muted/40 hover:bg-muted min-h-[44px] px-3 py-1.5 font-sans text-[13px] font-medium text-muted-foreground hover:text-foreground transition-colors active:scale-[0.98] cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <span>60-Day Sprint</span>
                   </button>
@@ -403,7 +404,7 @@ export default function Profile() {
                     type="button"
                     onClick={() => setDaysFromToday(30)}
                     disabled={saving}
-                    className="inline-flex items-center gap-1 rounded-full border border-border/80 bg-muted/40 hover:bg-muted min-h-[40px] px-3 py-1.5 font-mono text-xs text-muted-foreground hover:text-foreground transition-colors active:scale-[0.98] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="inline-flex items-center gap-1 rounded-full border border-border/80 bg-muted/40 hover:bg-muted min-h-[44px] px-3 py-1.5 font-mono text-xs text-muted-foreground hover:text-foreground transition-colors active:scale-[0.98] cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <span>30-Day Calibration</span>
                   </button>
@@ -417,7 +418,7 @@ export default function Profile() {
                   onChange={(event) => setTargetDate(event.target.value)}
                   aria-label="Goal target date"
                   disabled={saving}
-                  className="min-h-11 rounded-xl w-full sm:w-64 font-sans text-xs"
+                  className="min-h-11 rounded-xl w-full sm:w-64 font-sans text-[13px]"
                 />
               </div>
             </div>
@@ -426,11 +427,11 @@ export default function Profile() {
                 Second Save click confirms and proceeds. */}
             {goalRenameWarning !== null && goalRenameWarning > 0 && (
               <div
-                className="rounded-[12px] border border-primary/35 bg-primary/10 px-3.5 py-2.5 text-[12px] text-foreground"
+                className="rounded-[12px] border border-primary/35 bg-primary/10 px-3.5 py-2.5 text-[13px] text-foreground"
                 role="alert"
               >
                 <span className="font-semibold">Heads up:</span> Renaming your goal will detach{" "}
-                <span className="font-mono font-bold tabular-nums">{goalRenameWarning}</span> linked task
+                <span className="font-mono font-semibold tabular-nums">{goalRenameWarning}</span> linked task
                 {goalRenameWarning === 1 ? "" : "s"} from your trajectory — those steps will
                 no longer count toward your progress. Click Save again to confirm, or Cancel to
                 keep the current name.
@@ -438,13 +439,13 @@ export default function Profile() {
             )}
 
             <div className="flex gap-2.5 pt-1">
-              <Button type="submit" className="min-h-[44px] rounded-[12px] px-5 text-[12px] font-medium tracking-tight bg-primary hover:bg-primary-hover text-primary-foreground transition-colors duration-150 active:scale-[0.98]" disabled={saving}>
+              <Button type="submit" className="min-h-[44px] rounded-[12px] px-5 text-[13px] font-medium tracking-tight bg-primary hover:bg-primary-hover text-primary-foreground transition-colors duration-150 active:scale-[0.98] whitespace-nowrap" disabled={saving}>
                 {saving ? "Saving…" : goalRenameWarning !== null ? "Confirm Rename" : "Save Goal"}
               </Button>
               <Button
                 type="button"
                 variant="outline"
-                className="min-h-[44px] rounded-[12px] px-5 text-[12px] font-medium tracking-tight transition-colors duration-150 active:scale-[0.98]"
+                className="min-h-[44px] rounded-[12px] px-5 text-[13px] font-medium tracking-tight transition-colors duration-150 active:scale-[0.98] whitespace-nowrap"
                 onClick={cancelEditing}
                 disabled={saving}
               >
@@ -455,12 +456,13 @@ export default function Profile() {
         )}
 
         {saveError && (
-          <p className="mt-3 text-xs text-destructive" role="alert">
-            Unable to update goal. Please try again.
+          <p className="mt-3 flex items-center gap-1.5 text-[13px] font-medium text-foreground" role="alert">
+            <AlertCircle className="size-3.5 shrink-0" aria-hidden="true" />
+            <span>Unable to update goal. Please try again.</span>
           </p>
         )}
         {saveSuccess && !saveError && !editingGoal && (
-          <p className="mt-3 text-xs text-kinetic-ink font-medium" role="status">
+          <p className="mt-3 text-[13px] text-kinetic-ink font-medium" role="status">
             ✓ Goal updated successfully.
           </p>
         )}
@@ -476,7 +478,7 @@ export default function Profile() {
             <h2 id="execution-summary-heading" className="text-base sm:text-lg font-bold text-foreground">
               Personal Execution Record
             </h2>
-            <p className="text-xs text-muted-foreground mt-0.5">
+            <p className="text-[13px] text-muted-foreground mt-0.5">
               Verified daily focus commitments and routine completion history.
             </p>
           </div>
@@ -485,7 +487,7 @@ export default function Profile() {
             variant="outline"
             size="sm"
             asChild
-            className="rounded-full min-h-[44px] px-4 text-xs font-semibold gap-2 border-border/80 hover:bg-muted/60 self-start sm:self-auto shrink-0 active:scale-[0.98]"
+            className="rounded-full min-h-[44px] px-4 text-[13px] font-semibold gap-2 border-border/80 hover:bg-muted/60 self-start sm:self-auto shrink-0 active:scale-[0.98]"
           >
             <Link to="/profile/history">
               <History className="size-3.5 text-kinetic-ink" aria-hidden="true" />
@@ -498,31 +500,31 @@ export default function Profile() {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 sm:gap-0 sm:divide-x divide-border/50 border-t border-b border-border/50 py-5">
           {/* Metric 1: Overall Follow-Through */}
           <div className="sm:pr-6 space-y-1.5">
-            <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+            <div className="flex items-center gap-1.5 text-[13px] font-medium text-muted-foreground">
               <CheckCircle2 className="size-4 text-kinetic-ink shrink-0" aria-hidden="true" />
               <span>Overall Follow-Through</span>
             </div>
             <div className="flex items-baseline gap-2">
-              <span className="text-2xl sm:text-3xl font-bold font-mono tabular-nums text-foreground">
+              <span className="text-2xl sm:text-3xl font-semibold font-mono tabular-nums text-foreground">
                 {overallFollowThroughRate !== null ? `${overallFollowThroughRate}%` : "—"}
               </span>
               <span className="text-xs text-muted-foreground font-mono tabular-nums">
                 ({followThrough.completed} of {followThrough.total} honored)
               </span>
             </div>
-            <p className="text-xs text-muted-foreground leading-snug">
+            <p className="text-[13px] text-muted-foreground leading-snug">
               Ratio of completed commitments across all active days.
             </p>
           </div>
 
           {/* Metric 2: North Star Goal Steps */}
           <div className="sm:pl-6 space-y-1.5 pt-4 sm:pt-0 border-t sm:border-t-0 border-border/50">
-            <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+            <div className="flex items-center gap-1.5 text-[13px] font-medium text-muted-foreground">
               <Target className="size-4 text-kinetic-ink shrink-0" aria-hidden="true" />
               <span>Milestone Steps Completed</span>
             </div>
             <div className="flex items-baseline gap-2">
-              <span className="text-2xl sm:text-3xl font-bold font-mono tabular-nums text-foreground">
+              <span className="text-2xl sm:text-3xl font-semibold font-mono tabular-nums text-foreground">
                 {goalStats.completed}
               </span>
               {goalStats.linked > 0 && (
@@ -531,7 +533,7 @@ export default function Profile() {
                 </span>
               )}
             </div>
-            <p className="text-xs text-muted-foreground leading-snug">
+            <p className="text-[13px] text-muted-foreground leading-snug">
               {profile?.primary_goal
                 ? `Steps linked directly to "${profile.primary_goal}".`
                 : "Steps contributing to your active long-term goal."}

@@ -1,8 +1,11 @@
 import * as React from "react";
-import { RiCheckLine, RiCloseLine, RiArrowRightLine } from "@remixicon/react";
-import { ChevronDown, Minus } from "lucide-react";
+import {
+  RiCheckLine,
+  RiCloseLine,
+  RiArrowRightLine,
+} from "@remixicon/react";
+import { Flame } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -13,7 +16,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { SystemLogo } from "@/components/branding/Logo";
-import { cn } from "@/lib/utils";
+import { AtmosphericLift, MysteriousClipReveal } from "@/components/motion";
 
 type ComparisonRow = {
   basis: string;
@@ -22,30 +25,31 @@ type ComparisonRow = {
   kineticText: string;
 };
 
+// 4 high-signal, punchy comparison criteria (reduced basis for instant clarity on both mobile and PC)
 const comparisons: ComparisonRow[] = [
   {
-    basis: "The Day 4–5 slip",
-    subBasis: "When life gets in the way",
-    otherText: "Threatens a Day 0 reset—pushing fake checkmarks just to prevent guilt",
-    kineticText: "±10% buffer absorbs off-days so you never have to fake a log",
+    basis: "When life happens (missed day)",
+    subBasis: "Illness, late flights, emergencies",
+    otherText: "Resets streak to Day 0 (guilt & churn)",
+    kineticText: "±10% trajectory buffer absorbs it (vector unbroken)",
   },
   {
-    basis: "Daily task load & flexibility",
-    subBasis: "Focus vs. noise",
-    otherText: "Endless 15–20 item lists where everything feels overdue",
-    kineticText: "1 locked Primary Focus + up to 5 Routines you can pause or reschedule",
+    basis: "Daily task load",
+    subBasis: "Cognitive overhead & willpower",
+    otherText: "Endless 15–20 item checklist overwhelm",
+    kineticText: "Strict 1 Focus + 2 Routines (<2 min execution)",
   },
   {
     basis: "Core metric of progress",
-    subBasis: "Honest work vs. empty numbers",
-    otherText: "Static binary streak counters & attendance badges",
-    kineticText: "Day-step trajectory & 7-day pace across 30-day (free) or 90-day cycles",
+    subBasis: "Static count vs cumulative pace",
+    otherText: "Static binary streak counters",
+    kineticText: "Buffered 90-day goal trajectory",
   },
   {
-    basis: "Storage & pricing",
-    subBasis: "Simplicity & data handling",
-    otherText: "Core limits paywalled behind ad-supported trackers",
-    kineticText: "Hybrid Storage · Free 30-day core · Zero ad tracking",
+    basis: "Data & portability",
+    subBasis: "Cloud sync & export",
+    otherText: "Cloud lock-in or data harvesting",
+    kineticText: "Private cloud sync + JSON export anytime",
   },
 ];
 
@@ -54,145 +58,156 @@ interface ComparisonTableProps {
 }
 
 export default function ComparisonTable({ onSelectPlan }: ComparisonTableProps) {
-  const [expandedRows, setExpandedRows] = React.useState<Record<string, boolean>>({});
-
-  const toggleRow = (basis: string) => {
-    setExpandedRows((prev) => ({
-      ...prev,
-      [basis]: !prev[basis],
-    }));
-  };
-
   return (
-    <section
-      id="comparison-section"
-      className="flex w-full justify-center bg-transparent px-4 sm:px-6 md:px-8 py-12 sm:py-16 text-foreground"
-    >
+    <section id="comparison-section" className="flex w-full justify-center bg-transparent px-3.5 sm:px-6 md:px-8 py-12 sm:py-20 text-foreground relative z-10">
       <div className="mx-auto w-full max-w-5xl">
-        <div className="mb-6 sm:mb-8 max-w-2xl">
-          <Badge
-            variant="outline"
-            className="mb-3 px-3 py-1 text-xs border-border bg-card text-muted-foreground"
-          >
-            Side-by-Side Comparison
-          </Badge>
+        <div className="mb-6 sm:mb-8 max-w-2xl text-left">
+          <AtmosphericLift yOffset={14}>
+            <p className="text-xs font-mono font-semibold text-muted-foreground tracking-widest uppercase mb-2">
+              Comparison
+            </p>
+          </AtmosphericLift>
 
-          <h2 className="text-2xl sm:text-3xl font-display font-bold tracking-tight text-foreground">
-            Honest consistency instead of Day-5 fake checkmarks
-          </h2>
+          <MysteriousClipReveal direction="horizontal" duration={0.8} showLaserGlint={true}>
+            <h2 className="text-2xl sm:text-4xl font-display font-bold tracking-tight text-foreground">
+              A different way to stay consistent
+            </h2>
+          </MysteriousClipReveal>
 
-          <p className="mt-2 text-sm text-muted-foreground leading-relaxed max-w-xl">
-            Streak counters punish a single busy day until logging becomes about sparing yourself the reset. Kinetic separates one non-negotiable Focus from reschedulable routines.
-          </p>
+          <AtmosphericLift yOffset={14} delay={0.15}>
+            <p className="mt-2 text-[13px] sm:text-sm text-muted-foreground leading-relaxed max-w-xl">
+              See how a buffered goal compares to a rigid daily streak counter.
+            </p>
+          </AtmosphericLift>
         </div>
 
-        {/* ── MOBILE VIEW: ACCORDION (< 768px) ── */}
-        <div className="block md:hidden space-y-2.5">
-          {comparisons.map((row) => {
-            const isExpanded = Boolean(expandedRows[row.basis]);
-            return (
+        {/* ── MOBILE VIEW: SIDE-BY-SIDE TICK & CROSS COMPARISON ── */}
+        <div className="block sm:hidden">
+          {/* Header Legend */}
+          <div className="grid grid-cols-2 gap-2 mb-3 px-1">
+            <div className="flex items-center gap-1.5 text-[12px] font-display text-muted-foreground">
+              <span className="flex size-4 items-center justify-center rounded bg-muted/80 text-muted-foreground shrink-0 shadow-xs">
+                <RiCloseLine className="size-3" aria-hidden />
+              </span>
+              <span>Conventional Apps</span>
+            </div>
+            <div className="flex items-center gap-1.5 text-[12px] font-display font-semibold text-foreground">
+              <span className="flex size-4 items-center justify-center rounded bg-foreground text-background shrink-0 shadow-xs">
+                <RiCheckLine className="size-3 stroke-[2.5]" aria-hidden />
+              </span>
+              <span>Kinetic</span>
+            </div>
+          </div>
+
+          {/* Mobile Comparison Cards with Side-by-Side Tick & Cross */}
+          <div className="space-y-3">
+            {comparisons.map((row) => (
               <div
                 key={row.basis}
-                className="rounded-2xl border border-border bg-card overflow-hidden"
+                className="p-3.5 rounded-[20px] border border-foreground/15 dark:border-foreground/10 bg-card/75 backdrop-blur-xl shadow-elevated kinetic-specular-box"
               >
-                <button
-                  type="button"
-                  onClick={() => toggleRow(row.basis)}
-                  className="w-full p-4 flex items-center justify-between text-left font-semibold text-sm text-foreground transition-colors hover:bg-muted/30"
-                  aria-expanded={isExpanded}
-                >
-                  <span>{row.basis}</span>
-                  <ChevronDown
-                    className={cn(
-                      "size-4 text-muted-foreground transition-transform duration-200 shrink-0 ml-2",
-                      isExpanded && "rotate-180"
-                    )}
-                  />
-                </button>
+                <div className="flex items-center justify-between gap-2 mb-2 pb-1.5 border-b border-foreground/10 dark:border-foreground/5">
+                  <span className="font-semibold text-xs text-foreground">
+                    {row.basis}
+                  </span>
+                  {row.subBasis && (
+                    <span className="text-[12px] text-muted-foreground font-mono shrink-0">
+                      {row.subBasis}
+                    </span>
+                  )}
+                </div>
 
-                {isExpanded && (
-                  <div className="px-4 pb-4 pt-2 border-t border-border/70 space-y-2.5">
-                    <div className="p-3 rounded-xl bg-muted/40">
-                      <div className="flex items-center gap-1.5 mb-1">
-                        <span className="flex size-4 items-center justify-center rounded bg-muted text-muted-foreground shrink-0">
-                          <RiCloseLine className="size-3" aria-hidden />
-                        </span>
-                        <span className="text-xs font-semibold text-muted-foreground">
-                          Typical Streak Apps
-                        </span>
-                      </div>
-                      <p className="text-xs text-muted-foreground leading-snug">
-                        {row.otherText}
-                      </p>
+                <div className="grid grid-cols-2 gap-2 pt-1">
+                  {/* Conventional Apps: Cross ✗ */}
+                  <div className="p-2.5 rounded-xl border border-foreground/10 dark:border-foreground/5 bg-muted/40 flex flex-col gap-1.5">
+                    <div className="flex items-center gap-1.5">
+                      <span className="flex size-4 items-center justify-center rounded bg-muted text-muted-foreground shrink-0">
+                        <RiCloseLine className="size-3" aria-hidden />
+                      </span>
+                      <span className="text-[12px] font-mono text-muted-foreground">
+                        Static Streaks
+                      </span>
                     </div>
-
-                    <div className="p-3 rounded-xl bg-background border border-border">
-                      <div className="flex items-center gap-1.5 mb-1">
-                        <span className="flex size-4 items-center justify-center rounded bg-foreground text-background shrink-0">
-                          <RiCheckLine className="size-3 stroke-[2.5]" aria-hidden />
-                        </span>
-                        <span className="text-xs font-semibold text-foreground">
-                          Kinetic
-                        </span>
-                      </div>
-                      <p className="text-xs font-medium text-foreground leading-snug">
-                        {row.kineticText}
-                      </p>
-                    </div>
+                    <span className="text-[12px] text-muted-foreground leading-snug">
+                      {row.otherText}
+                    </span>
                   </div>
-                )}
-              </div>
-            );
-          })}
 
-          <div className="pt-2">
+                  {/* Kinetic: Tick ✓ */}
+                  <div className="p-2.5 rounded-xl border border-foreground/20 dark:border-foreground/15 bg-foreground/[0.06] dark:bg-foreground/[0.04] flex flex-col gap-1.5">
+                    <div className="flex items-center gap-1.5">
+                      <span className="flex size-4 items-center justify-center rounded bg-foreground text-background shrink-0">
+                        <RiCheckLine className="size-3 stroke-[2.5]" aria-hidden />
+                      </span>
+                      <span className="text-[12px] font-mono font-bold text-foreground">
+                        Trajectory Engine
+                      </span>
+                    </div>
+                    <span className="text-[12px] font-semibold text-foreground leading-snug">
+                      {row.kineticText}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Mobile CTA */}
+          <div className="mt-5">
             <Button
-              size="default"
-              className="w-full min-h-[44px] rounded-[12px] bg-primary hover:bg-primary-hover text-primary-foreground text-[12px] font-semibold"
+              size="sm"
+              variant="default"
+              data-cuelume-press="press"
+              data-cuelume-release="release"
+              data-cuelume-hover="tick"
+              className="w-full min-h-[44px] text-xs font-display font-semibold shadow-elevated bg-foreground text-background hover:bg-foreground/90 active:scale-[0.98] rounded-[12px] group whitespace-nowrap"
               onClick={() => onSelectPlan?.("Kinetic")}
             >
-              <span>Start Free</span>
-              <RiArrowRightLine className="size-4 ml-1.5" />
+              <span>Start My 90 Days</span>
+              <RiArrowRightLine className="size-3.5 ml-1.5 transition-transform duration-200 group-hover:translate-x-1" />
             </Button>
           </div>
         </div>
 
-        {/* ── DESKTOP VIEW: CLEAN 3-COLUMN MATRIX (>= 768px) ── */}
-        <div className="hidden md:block">
-          <div className="overflow-x-auto rounded-[20px] border border-border bg-card">
-            <Table className="table-fixed w-full text-sm">
+        {/* ── DESKTOP VIEW: CLEAN 3-COLUMN SIDE-BY-SIDE MATRIX (LIQUID FROSTED GLASS) ── */}
+        <div className="hidden sm:block relative">
+          <div className="overflow-x-auto rounded-[20px] border border-foreground/20 dark:border-foreground/15 bg-card/60 dark:bg-card/45 backdrop-blur-xl shadow-elevated kinetic-specular-box transition-colors duration-300">
+            <Table className="table-fixed w-full text-xs sm:text-sm">
               <TableHeader>
-                <TableRow className="hover:bg-transparent border-b border-border bg-muted/20">
-                  <TableHead className="w-[34%] border-b border-border bg-transparent align-bottom p-4">
-                    <span className="text-xs font-semibold text-muted-foreground">
-                      Comparison Area
+                <TableRow className="hover:bg-transparent border-b border-foreground/15 dark:border-foreground/10 bg-foreground/[0.04] dark:bg-foreground/[0.02]">
+                  {/* Left Column: Basis */}
+                  <TableHead className="w-[38%] border-b border-foreground/15 dark:border-foreground/10 bg-transparent align-bottom p-3.5 sm:p-4 text-left">
+                    <span className="inline-block text-xs font-mono font-bold tracking-wider text-muted-foreground uppercase">
+                      Basis of Design
                     </span>
                   </TableHead>
 
-                  <TableHead className="w-[33%] border-b border-border text-center align-bottom p-4 bg-transparent">
-                    <div className="flex flex-col items-center gap-1.5 py-1">
-                      <div className="size-8 rounded-[12px] bg-muted border border-border flex items-center justify-center text-muted-foreground">
-                        <Minus className="size-4" aria-hidden="true" />
+                  {/* Middle Column: Other Habit Apps */}
+                  <TableHead className="w-[31%] border-b border-foreground/15 dark:border-foreground/10 text-left align-bottom p-3.5 sm:p-4 bg-transparent">
+                    <div className="flex flex-col items-start gap-1.5 py-1">
+                      <div className="size-7 sm:size-8 rounded-xl bg-muted/60 border border-foreground/15 dark:border-foreground/10 flex items-center justify-center text-muted-foreground backdrop-blur-md">
+                        <Flame className="size-3.5 sm:size-4 text-muted-foreground" aria-hidden="true" />
                       </div>
-                      <span className="text-[15px] font-semibold text-muted-foreground">
-                        Typical Streak Apps
+                      <span className="text-xs sm:text-sm font-display font-semibold text-muted-foreground">
+                        Other Habit Apps
                       </span>
-                      <span className="text-[12px] text-muted-foreground">
-                        Reset-Driven Checklists
+                      <span className="text-[12px] font-mono text-muted-foreground">
+                        Static Streaks
                       </span>
                     </div>
                   </TableHead>
 
-                  <TableHead className="w-[33%] border-b border-border text-center align-bottom p-4 bg-muted/30 border-l border-border">
-                    <div className="flex flex-col items-center gap-1.5 py-1">
-                      <div className="p-1.5 rounded-[12px] bg-card border border-border">
-                        <SystemLogo size={22} />
+                  {/* Right Column: Kinetic */}
+                  <TableHead className="w-[31%] border-b border-foreground/15 dark:border-foreground/10 text-left align-bottom p-3.5 sm:p-4 bg-foreground/[0.06] dark:bg-foreground/[0.04] border-l border-foreground/15 dark:border-foreground/10">
+                    <div className="flex flex-col items-start gap-1.5 py-1">
+                      <div className="p-1 rounded-xl bg-card/80 border border-foreground/20 backdrop-blur-md">
+                        <SystemLogo size={24} />
                       </div>
-                      <span className="text-[15px] font-bold text-foreground">
+                      <span className="text-xs sm:text-sm font-display font-bold text-foreground">
                         Kinetic
                       </span>
-                      <span className="text-[12px] font-semibold px-2.5 py-0.5 rounded-[12px] bg-kinetic/10 text-kinetic-ink border border-kinetic/25">
-                        Locked Focus · Flex Routines
+                      <span className="text-[12px] font-mono font-bold tracking-wider uppercase px-2.5 py-0.5 rounded bg-foreground text-background">
+                        Trajectory Engine
                       </span>
                     </div>
                   </TableHead>
@@ -203,39 +218,39 @@ export default function ComparisonTable({ onSelectPlan }: ComparisonTableProps) 
                 {comparisons.map((row) => (
                   <TableRow
                     key={row.basis}
-                    className="hover:bg-muted/30 border-b border-border/50 transition-colors"
+                    className="hover:bg-foreground/[0.04] dark:hover:bg-foreground/[0.02] border-b border-foreground/10 dark:border-foreground/[0.06] transition-colors"
                   >
                     {/* Basis Column */}
-                    <TableCell className="py-3 px-3 sm:px-4 align-top sm:align-middle">
+                    <TableCell className="py-3 px-3 sm:px-4 align-top sm:align-middle text-left">
                       <p className="font-semibold text-xs sm:text-sm text-foreground leading-snug">
                         {row.basis}
                       </p>
                       {row.subBasis && (
-                        <p className="text-xs text-muted-foreground mt-0.5">
+                        <p className="text-[12px] text-muted-foreground font-mono mt-0.5">
                           {row.subBasis}
                         </p>
                       )}
                     </TableCell>
 
                     {/* Other Habit Apps Column */}
-                    <TableCell className="py-3 px-2.5 sm:px-3 text-center sm:text-left align-top sm:align-middle">
-                      <div className="flex flex-col sm:flex-row items-center sm:items-start gap-1.5 sm:gap-2">
-                        <span className="flex size-4 sm:size-5 items-center justify-center rounded-[12px] bg-muted text-muted-foreground shrink-0 mt-0.5">
+                    <TableCell className="py-3 px-2.5 sm:px-3 text-left align-top sm:align-middle">
+                      <div className="flex flex-row items-start gap-2">
+                        <span className="flex size-4 sm:size-5 items-center justify-center rounded bg-muted/70 text-muted-foreground shrink-0 mt-0.5">
                           <RiCloseLine className="size-3 sm:size-3.5" aria-hidden />
                         </span>
-                        <span className="text-xs text-muted-foreground leading-snug">
+                        <span className="text-[12px] text-muted-foreground leading-snug">
                           {row.otherText}
                         </span>
                       </div>
                     </TableCell>
 
                     {/* Kinetic Column (Highlighted Glass Column) */}
-                    <TableCell className="py-3 px-2.5 sm:px-3 text-center sm:text-left align-top sm:align-middle bg-muted/20 border-l border-border/60">
-                      <div className="flex flex-col sm:flex-row items-center sm:items-start gap-1.5 sm:gap-2">
-                        <span className="flex size-4 sm:size-5 items-center justify-center rounded-[12px] bg-foreground text-background shrink-0 mt-0.5">
+                    <TableCell className="py-3 px-2.5 sm:px-3 text-left align-top sm:align-middle bg-foreground/[0.05] dark:bg-foreground/[0.03] border-l border-foreground/15 dark:border-foreground/10">
+                      <div className="flex flex-row items-start gap-2">
+                        <span className="flex size-4 sm:size-5 items-center justify-center rounded bg-foreground text-background shrink-0 mt-0.5">
                           <RiCheckLine className="size-3 sm:size-3.5 stroke-[2.5]" aria-hidden />
                         </span>
-                        <span className="text-xs font-semibold text-foreground leading-snug">
+                        <span className="text-[12px] font-semibold text-foreground leading-snug">
                           {row.kineticText}
                         </span>
                       </div>
@@ -251,19 +266,23 @@ export default function ComparisonTable({ onSelectPlan }: ComparisonTableProps) 
                       size="sm"
                       variant="outline"
                       disabled
-                      className="w-full text-[12px] font-medium min-h-[44px]"
+                      className="w-full text-xs font-display font-medium min-h-[44px] bg-muted text-muted-foreground border-border whitespace-nowrap"
                     >
                       <span>Static Streaks</span>
                     </Button>
                   </TableCell>
-                  <TableCell className="py-4 px-4 text-center align-middle bg-muted/20 border-l border-border">
+                  <TableCell className="py-4 px-2.5 sm:px-4 text-center align-middle bg-foreground/[0.06] dark:bg-foreground/[0.04] border-l border-foreground/15 dark:border-foreground/10">
                     <Button
                       size="sm"
-                      className="w-full min-h-[44px] rounded-[12px] bg-primary hover:bg-primary-hover text-primary-foreground text-[12px] font-semibold active:scale-[0.98]"
+                      variant="default"
+                      data-cuelume-press="press"
+                      data-cuelume-release="release"
+                      data-cuelume-hover="tick"
+                      className="w-full text-xs font-display font-semibold bg-foreground text-background hover:bg-foreground/90 min-h-[44px] active:scale-[0.98] group whitespace-nowrap shadow-elevated"
                       onClick={() => onSelectPlan?.("Kinetic")}
                     >
-                      <span>Start Free</span>
-                      <RiArrowRightLine className="size-3.5 ml-1.5 inline" />
+                      <span>Start My 90 Days</span>
+                      <RiArrowRightLine className="size-3.5 ml-1 hidden sm:inline transition-transform duration-200 group-hover:translate-x-1" aria-hidden="true" />
                     </Button>
                   </TableCell>
                 </TableRow>

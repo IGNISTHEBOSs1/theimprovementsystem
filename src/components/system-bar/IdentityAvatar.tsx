@@ -54,8 +54,8 @@ export function IdentityAvatar({ username, avatarUrl, className, active }: Ident
       {avatarUrl && <AvatarImage src={avatarUrl} alt="" />}
       <AvatarFallback
         className={cn(
-          "text-[11px] font-medium transition-colors",
-          active ? "bg-background text-foreground font-bold" : "text-foreground bg-muted"
+          "text-[13px] font-medium transition-colors",
+          active ? "bg-background text-foreground font-semibold" : "text-foreground bg-muted"
         )}
       >
         {initials}

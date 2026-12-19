@@ -36,7 +36,7 @@ export function TelemetryStaggerContainer({
       whileInView="visible"
       viewport={{ once: triggerOnce, margin: '-8% 0px' }}
       variants={containerVariants}
-      className={className}
+      className={`isolate ${className}`.trim()}
     >
       {children}
     </motion.div>
@@ -55,7 +55,6 @@ export function TelemetryStaggerItem({
   children,
   className = '',
   yOffset = 6,
-  blurAmount = 4,
   duration = 0.22,
 }: TelemetryStaggerItemProps) {
   const shouldReduce = useReducedMotion();
@@ -64,12 +63,10 @@ export function TelemetryStaggerItem({
     hidden: {
       opacity: 0,
       y: shouldReduce ? 0 : yOffset,
-      filter: shouldReduce ? 'none' : `blur(${blurAmount}px)`,
     },
     visible: {
       opacity: 1,
       y: 0,
-      filter: 'blur(0px)',
       transition: {
         duration,
         ease: TIS_EASINGS.exitDecel,
@@ -78,7 +75,7 @@ export function TelemetryStaggerItem({
   };
 
   return (
-    <motion.div variants={itemVariants} className={className}>
+    <motion.div variants={itemVariants} className={`isolate ${className}`.trim()}>
       {children}
     </motion.div>
   );

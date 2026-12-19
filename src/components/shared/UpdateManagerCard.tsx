@@ -112,7 +112,7 @@ export function UpdateManagerCard() {
                   v{BASE_WEB_VERSION}
                 </Badge>
               </div>
-              <p className="text-[12px] text-muted-foreground mt-0.5">
+              <p className="text-[13px] text-muted-foreground mt-0.5">
                 Automatic background updates for web and independent APK upgrades for native Android.
               </p>
             </div>
@@ -120,12 +120,12 @@ export function UpdateManagerCard() {
 
           <div className="flex items-center gap-1.5 text-[12px] text-muted-foreground font-mono self-start sm:self-auto">
             {isNative ? (
-              <span className="flex items-center gap-1.5 text-[12px] text-kinetic-ink font-medium px-2.5 py-0.5 rounded-[12px] bg-primary/10">
+              <span className="flex items-center gap-1.5 text-[13px] text-kinetic-ink font-medium px-2.5 py-0.5 rounded-[12px] bg-primary/10">
                 <Smartphone className="size-3.5" aria-hidden="true" />
                 <span>Android Native</span>
               </span>
             ) : (
-              <span className="flex items-center gap-1.5 text-[12px] text-kinetic-ink font-medium px-2.5 py-0.5 rounded-[12px] bg-primary/10">
+              <span className="flex items-center gap-1.5 text-[13px] text-kinetic-ink font-medium px-2.5 py-0.5 rounded-[12px] bg-primary/10">
                 <Globe className="size-3.5" aria-hidden="true" />
                 <span>Web Canvas</span>
               </span>
@@ -138,7 +138,7 @@ export function UpdateManagerCard() {
             <p className="text-[15px] text-foreground font-medium">
               {statusMessage ?? "Check for web updates or native APK updates."}
             </p>
-            <p className="text-[12px] text-muted-foreground">
+            <p className="text-[13px] text-muted-foreground">
               Updates are checked over HTTPS and staged cleanly without interrupting active sessions.
             </p>
           </div>
@@ -152,7 +152,7 @@ export function UpdateManagerCard() {
                 size="sm"
                 disabled={checking}
                 onClick={() => void handleCheck()}
-                className="min-h-[44px] px-4 rounded-[12px] text-[12px] font-medium gap-2 active:scale-[0.98]"
+                className="min-h-[44px] px-4 rounded-[12px] text-[13px] font-medium gap-2 active:scale-[0.98] whitespace-nowrap"
               >
                 <RefreshCw className={`size-3.5 ${checking ? "animate-spin" : ""}`} aria-hidden="true" />
                 <span>{checking ? "Checking…" : "Check for updates"}</span>
@@ -166,9 +166,9 @@ export function UpdateManagerCard() {
                 size="sm"
                 disabled={stagingOta}
                 onClick={() => void handleStageOta()}
-                className="min-h-[44px] px-4 rounded-[12px] text-[12px] font-medium gap-2 bg-primary hover:bg-primary-hover text-primary-foreground active:scale-[0.98]"
+                className="min-h-[44px] px-4 rounded-[12px] text-[13px] font-medium gap-2 bg-primary hover:bg-primary-hover text-primary-foreground active:scale-[0.98] whitespace-nowrap"
               >
-                <Download className={`size-3.5 ${stagingOta ? "animate-bounce" : ""}`} aria-hidden="true" />
+                <Download className={`size-3.5 ${stagingOta ? "motion-safe:animate-pulse" : ""}`} aria-hidden="true" />
                 <span>{stagingOta ? "Downloading update…" : `Download v${otaAvailable.version}`}</span>
               </Button>
             )}
@@ -179,7 +179,7 @@ export function UpdateManagerCard() {
                 type="button"
                 size="sm"
                 onClick={handleReloadNow}
-                className="min-h-[44px] px-4 rounded-[12px] text-[12px] font-medium gap-2 bg-primary hover:bg-primary-hover text-primary-foreground active:scale-[0.98]"
+                className="min-h-[44px] px-4 rounded-[12px] text-[13px] font-medium gap-2 bg-primary hover:bg-primary-hover text-primary-foreground active:scale-[0.98] whitespace-nowrap"
               >
                 <CheckCircle2 className="size-3.5" aria-hidden="true" />
                 <span>Apply & Reload Now</span>
@@ -192,7 +192,7 @@ export function UpdateManagerCard() {
                 type="button"
                 size="sm"
                 onClick={() => void handleInstallApk()}
-                className="min-h-[44px] px-4 rounded-[12px] text-[12px] font-medium gap-2 bg-primary hover:bg-primary-hover text-primary-foreground active:scale-[0.98]"
+                className="min-h-[44px] px-4 rounded-[12px] text-[13px] font-medium gap-2 bg-primary hover:bg-primary-hover text-primary-foreground active:scale-[0.98] whitespace-nowrap"
               >
                 <Download className="size-3.5" aria-hidden="true" />
                 <span>Install APK v{nativeAvailable.version}</span>

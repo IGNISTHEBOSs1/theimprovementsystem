@@ -150,26 +150,26 @@ export function EditTaskDialog({
 
   return (
     <Dialog open={open} onOpenChange={(next) => { if (!saving) onOpenChange(next); }}>
-      <DialogContent className="sm:max-w-md rounded-[26px] p-5 sm:p-6 gap-4">
+      <DialogContent className="sm:max-w-md rounded-[20px] p-5 sm:p-6 gap-4 isolate">
         <DialogHeader>
-          <DialogTitle className="text-lg font-bold text-foreground">
+          <DialogTitle className="text-lg font-semibold text-foreground">
             Edit Task
           </DialogTitle>
-          <DialogDescription className="text-xs text-muted-foreground">
+          <DialogDescription className="text-[13px] text-muted-foreground">
             Update title, role, priority, goal link, or schedule.
           </DialogDescription>
         </DialogHeader>
 
         <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
           {errorText && (
-            <p role="alert" className="text-xs text-destructive font-medium">
+            <p role="alert" className="rounded-[12px] border border-foreground/30 bg-muted/60 px-3 py-2 text-[13px] font-medium text-foreground">
               {errorText}
             </p>
           )}
 
           {/* Title */}
           <div className="space-y-1.5">
-            <Label htmlFor="edit-task-title" className="text-xs font-medium text-foreground">
+            <Label htmlFor="edit-task-title" className="text-[13px] font-medium text-foreground">
               Task title
             </Label>
             <Input
@@ -189,7 +189,7 @@ export function EditTaskDialog({
 
           {/* Role Segmented Control */}
           <div className="space-y-1.5">
-            <Label className="text-xs font-medium text-foreground">Role</Label>
+            <Label className="text-[13px] font-medium text-foreground">Role</Label>
             <div
               className="grid grid-cols-2 gap-1 rounded-[12px] border border-border bg-muted p-1"
               role="radiogroup"
@@ -214,7 +214,7 @@ export function EditTaskDialog({
                       if (optionRole === "focus") setScheduledFor("");
                     }}
                     className={cn(
-                      "relative min-h-[44px] px-3 py-2 rounded-[12px] text-[12px] font-medium transition-colors z-10 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.98]",
+                      "relative min-h-[44px] px-3 py-2 rounded-[12px] text-[13px] font-medium transition-colors z-10 flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.98]",
                       isSelected ? "text-foreground font-semibold" : "text-muted-foreground hover:text-foreground",
                     )}
                   >
@@ -235,7 +235,7 @@ export function EditTaskDialog({
               })}
             </div>
             {(!canSelectFocus || !canSelectRoutine) && (
-              <p className="text-[12px] text-muted-foreground px-0.5">
+              <p className="text-[13px] text-muted-foreground px-0.5">
                 {!canSelectFocus
                   ? "Today's 1 Primary Focus slot is already occupied."
                   : "All 5 routine slots are currently occupied."}
@@ -262,11 +262,11 @@ export function EditTaskDialog({
                   disabled={saving}
                   className="size-4.5 shrink-0"
                 />
-                <span className="text-[12px] text-foreground font-medium truncate">
+                <span className="text-[13px] text-foreground font-medium truncate">
                   {effectiveGoalLabel}
                 </span>
               </div>
-              <span className="text-[12px] text-muted-foreground shrink-0">
+              <span className="text-[13px] text-muted-foreground shrink-0">
                 {linkedToGoal ? "Linked" : "Not linked"}
               </span>
             </label>
@@ -274,7 +274,7 @@ export function EditTaskDialog({
 
           {/* Priority */}
           <div className="space-y-1.5">
-            <Label className="text-[12px] font-medium text-foreground">Priority</Label>
+            <Label className="text-[13px] font-medium text-foreground">Priority</Label>
             <ToggleGroup
               type="single"
               value={priority}
@@ -290,7 +290,7 @@ export function EditTaskDialog({
                   key={level}
                   value={level}
                   size="sm"
-                  className="min-h-[44px] px-3.5 rounded-[12px] text-[12px] data-[state=on]:bg-primary/15 data-[state=on]:text-kinetic-ink data-[state=on]:border-primary/45 font-medium active:scale-[0.98]"
+                  className="min-h-[44px] px-3.5 rounded-[12px] text-[13px] data-[state=on]:bg-primary/15 data-[state=on]:text-kinetic-ink data-[state=on]:border-primary/45 font-medium active:scale-[0.98]"
                 >
                   {level}
                 </ToggleGroupItem>
@@ -300,7 +300,7 @@ export function EditTaskDialog({
 
           {/* Cadence */}
           <div className="space-y-2">
-            <Label className="text-[12px] font-medium text-foreground">Schedule</Label>
+            <Label className="text-[13px] font-medium text-foreground">Schedule</Label>
             <ToggleGroup
               type="single"
               value={cadence}
@@ -319,7 +319,7 @@ export function EditTaskDialog({
                   key={preset}
                   value={preset}
                   size="sm"
-                  className="min-h-[44px] px-3 rounded-[12px] text-[12px] data-[state=on]:bg-primary/15 data-[state=on]:text-kinetic-ink data-[state=on]:border-primary/45 font-medium active:scale-[0.98]"
+                  className="min-h-[44px] px-3 rounded-[12px] text-[13px] data-[state=on]:bg-primary/15 data-[state=on]:text-kinetic-ink data-[state=on]:border-primary/45 font-medium active:scale-[0.98]"
                 >
                   {preset}
                 </ToggleGroupItem>
@@ -343,7 +343,7 @@ export function EditTaskDialog({
                     key={i}
                     value={String(i)}
                     size="sm"
-                    className="min-h-[44px] min-w-[44px] px-0 rounded-[12px] text-[12px] data-[state=on]:bg-primary/15 data-[state=on]:text-kinetic-ink data-[state=on]:border-primary/45 font-medium active:scale-[0.98]"
+                    className="min-h-[44px] min-w-[44px] px-0 rounded-[12px] text-[13px] data-[state=on]:bg-primary/15 data-[state=on]:text-kinetic-ink data-[state=on]:border-primary/45 font-medium active:scale-[0.98]"
                   >
                     {label}
                   </ToggleGroupItem>
@@ -354,9 +354,9 @@ export function EditTaskDialog({
 
           {/* Reschedule / Primary Lock Control */}
           <div className="space-y-2">
-            <Label className="text-[12px] font-medium text-foreground">Scheduled Day</Label>
+            <Label className="text-[13px] font-medium text-foreground">Scheduled Day</Label>
             {role === "focus" ? (
-              <div className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-[12px] border border-border bg-muted/40 text-[12px] text-muted-foreground">
+              <div className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-[12px] border border-border bg-muted/40 text-[13px] text-muted-foreground">
                 <Lock className="size-3.5 text-foreground shrink-0" aria-hidden="true" />
                 <span>Locked to today — Primary Focus cannot be rescheduled.</span>
               </div>
@@ -376,7 +376,7 @@ export function EditTaskDialog({
                         disabled={saving}
                         onClick={() => setScheduledFor(option.value)}
                         className={cn(
-                          "min-h-[44px] px-3 rounded-[12px] border text-[12px] font-medium transition-colors active:scale-[0.98] cursor-pointer",
+                          "min-h-[44px] px-3 rounded-[12px] border text-[13px] font-medium transition-colors active:scale-[0.98] cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                           active
                             ? "border-primary bg-primary/15 text-foreground font-semibold"
                             : "border-border bg-muted/40 text-muted-foreground hover:text-foreground",
@@ -398,7 +398,7 @@ export function EditTaskDialog({
                         setScheduledFor(val > baseToday ? val : "");
                       }}
                       aria-label="Choose custom schedule date"
-                      className="h-[38px] rounded-xl border border-border/70 bg-background px-2.5 text-xs font-mono text-foreground"
+                      className="h-[38px] rounded-[12px] border border-border/70 bg-background px-2.5 text-xs font-mono text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     />
                   </div>
                 </div>
@@ -412,7 +412,7 @@ export function EditTaskDialog({
               variant="outline"
               disabled={saving}
               onClick={() => onOpenChange(false)}
-              className="min-h-[44px] rounded-2xl"
+              className="min-h-[44px] rounded-[12px] whitespace-nowrap"
             >
               Cancel
             </Button>
@@ -420,7 +420,7 @@ export function EditTaskDialog({
               type="submit"
               loading={saving}
               disabled={saving || !title.trim() || cadenceInvalid}
-              className="min-h-[44px] rounded-2xl"
+              className="min-h-[44px] rounded-[12px] whitespace-nowrap"
             >
               Save changes
             </Button>

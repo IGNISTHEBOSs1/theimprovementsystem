@@ -17,7 +17,6 @@ export function AtmosphericLift({
   delay = 0,
   duration = 0.24,
   yOffset = 6,
-  blurAmount = 0,
   className = '',
   triggerOnce = true,
 }: AtmosphericLiftProps) {
@@ -32,12 +31,10 @@ export function AtmosphericLift({
       initial={{
         opacity: 0,
         y: yOffset,
-        filter: `blur(${blurAmount}px)`,
       }}
       whileInView={{
         opacity: 1,
         y: 0,
-        filter: 'blur(0px)',
       }}
       viewport={{ once: triggerOnce, margin: '-6% 0px' }}
       transition={{
@@ -45,7 +42,7 @@ export function AtmosphericLift({
         delay,
         ease: TIS_EASINGS.exitDecel,
       }}
-      className={className}
+      className={`isolate ${className}`.trim()}
     >
       {children}
     </motion.div>

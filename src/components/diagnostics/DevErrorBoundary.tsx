@@ -114,6 +114,8 @@ export class DevErrorBoundary extends Component<Props, State> {
         <div className="w-full max-w-md rounded-[20px] border border-border bg-card p-8 text-center animate-fade-in">
           <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-[12px] bg-primary/10 text-kinetic-ink border border-primary/25">
             <svg
+              width={28}
+              height={28}
               className="h-7 w-7"
               fill="none"
               stroke="currentColor"
@@ -145,8 +147,8 @@ export class DevErrorBoundary extends Component<Props, State> {
               <summary className="text-xs text-muted-foreground hover:text-foreground cursor-pointer text-center select-none font-mono">
                 Diagnostic Details
               </summary>
-              <div className="mt-2 p-3 rounded-xl bg-muted/60 border border-border text-xs font-mono text-destructive break-all select-text">
-                <p className="font-semibold text-foreground/90">{this.state.error.message}</p>
+              <div className="mt-2 p-3 rounded-[12px] bg-muted/60 border border-border text-xs font-mono text-foreground break-all select-text">
+                <p className="font-semibold text-foreground">{this.state.error.message}</p>
                 {this.state.error.stack && (
                   <pre className="mt-1 text-[10px] text-muted-foreground max-h-36 overflow-y-auto whitespace-pre-wrap">
                     {this.state.error.stack}
@@ -159,14 +161,14 @@ export class DevErrorBoundary extends Component<Props, State> {
           <div className="mt-6 flex flex-col sm:flex-row items-center justify-center gap-3">
             <button
               onClick={this.handleReload}
-              className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-primary text-primary-foreground font-medium text-sm transition-colors hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-primary/40 active:scale-[0.98] shadow-sm"
+              className="w-full sm:w-auto min-h-[44px] px-5 py-2.5 rounded-[12px] bg-primary text-primary-foreground font-medium text-sm transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:scale-[0.98] shadow-card whitespace-nowrap cursor-pointer"
             >
               Reload System
             </button>
 
             <button
               onClick={this.handleGoHome}
-              className="w-full sm:w-auto px-5 py-2.5 rounded-xl border border-border/80 bg-background/50 hover:bg-accent text-foreground font-medium text-sm transition-colors focus:outline-none focus:ring-2 focus:ring-ring/40 active:scale-[0.98]"
+              className="w-full sm:w-auto min-h-[44px] px-5 py-2.5 rounded-[12px] border border-border/80 bg-background/50 hover:bg-accent text-foreground font-medium text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:scale-[0.98] whitespace-nowrap cursor-pointer"
             >
               Return Home
             </button>

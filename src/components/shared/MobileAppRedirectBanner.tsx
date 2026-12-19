@@ -58,10 +58,10 @@ export function MobileAppRedirectBanner() {
               <Smartphone className="size-4" />
             </div>
             <div className="min-w-0">
-              <p className="text-[12px] font-semibold text-foreground truncate">
+              <p className="text-[13px] font-semibold text-foreground truncate">
                 Kinetic for Mobile
               </p>
-              <p className="text-[12px] text-muted-foreground truncate">
+              <p className="text-[13px] text-muted-foreground truncate">
                 Open in the native app for the best experience
               </p>
             </div>
@@ -71,7 +71,7 @@ export function MobileAppRedirectBanner() {
             <button
               type="button"
               onClick={handleOpenApp}
-              className="min-h-[44px] px-3 rounded-[12px] bg-primary hover:bg-primary-hover text-primary-foreground text-[12px] font-bold transition-colors active:scale-[0.98] flex items-center gap-1 cursor-pointer"
+              className="min-h-[44px] px-3 rounded-[12px] bg-primary hover:bg-primary-hover text-primary-foreground text-[13px] font-semibold transition-colors active:scale-[0.98] flex items-center gap-1 cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <span>Open</span>
               <ArrowUpRight className="size-3.5" />
@@ -79,7 +79,7 @@ export function MobileAppRedirectBanner() {
             <button
               type="button"
               onClick={handleDismiss}
-              className="min-h-[44px] min-w-[44px] rounded-[12px] text-muted-foreground hover:text-foreground flex items-center justify-center active:scale-[0.98] cursor-pointer"
+              className="min-h-[44px] min-w-[44px] rounded-[12px] text-muted-foreground hover:text-foreground flex items-center justify-center active:scale-[0.98] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               aria-label="Dismiss app banner"
             >
               <X className="size-4" />

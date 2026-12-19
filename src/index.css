@@ -5,8 +5,8 @@
 
 @layer base {
   :root {
-    /* ── Light Mode: Woodsmoke 50..950 + Electric Blue (#5E8BFF) ── */
-    --background: 0 0% 98%;
+    /* ── Light Mode: Woodsmoke 50..950 + Neon Emerald (#047857 / #059669) ── */
+    --background: 210 25% 98%;
     --foreground: 210 7% 6%;
 
     --card: 0 0% 100%;
@@ -15,9 +15,9 @@
     --popover: 0 0% 100%;
     --popover-foreground: 210 7% 6%;
 
-    --primary: 225 70% 51%;
-    --primary-foreground: 0 0% 98%;
-    --primary-glow: 223 100% 68%;
+    --primary: 163 94% 24%;
+    --primary-foreground: 210 25% 98%;
+    --primary-glow: 161 94% 30%;
     --secondary: 180 5% 96%;
     --secondary-foreground: 210 7% 6%;
     --secondary-glow: 210 4% 90%;
@@ -30,27 +30,27 @@
 
     /* ── Layer 3: Hairline Structural Strokes ── */
     --border: 210 4% 90%;
-    --input: 210 2% 84%;
-    --ring: 225 70% 51%;
+    --input: 214 3% 54%;
+    --ring: 163 94% 24%;
     --glass: 0 0% 100%;
     --glass-border: 210 4% 90%;
 
-    /* ── Layer 4: Electric Blue Accent + Woodsmoke Neutrals ── */
+    /* ── Layer 4: Neon Emerald Accent + Woodsmoke Neutrals ── */
     --destructive: 216 4% 26%;
-    --destructive-foreground: 0 0% 98%;
-    --success: 225 70% 51%;
-    --success-foreground: 0 0% 98%;
+    --destructive-foreground: 210 25% 98%;
+    --success: 163 94% 24%;
+    --success-foreground: 210 25% 98%;
     --warning: 210 3% 34%;
-    --warning-foreground: 0 0% 98%;
-    --kinetic-emerald: 223 100% 68%;
-    --kinetic-emerald-ink: 225 70% 51%;
-    --kinetic-cobalt: 225 70% 51%;
-    --kinetic-cobalt-hover: 225 71% 42%;
-    --kinetic-cobalt-ink: 225 70% 51%;
-    --kinetic-accent-rgb: 41, 85, 217;
-    --kinetic-accent-hex: #5E8BFF;
+    --warning-foreground: 210 25% 98%;
+    --kinetic-emerald: 161 94% 30%;
+    --kinetic-emerald-ink: 163 94% 24%;
+    --kinetic-cobalt: 163 94% 24%;
+    --kinetic-cobalt-hover: 163 88% 20%;
+    --kinetic-cobalt-ink: 163 94% 24%;
+    --kinetic-accent-rgb: 5, 150, 105;
+    --kinetic-accent-hex: #059669;
 
-    /* ── Flat Hairline Elevation (No drop shadows except slide card) ── */
+    /* ── Light mode lifts surfaces with layered ink shadows (ring + contact + soft lift, max blur 28px, max alpha 0.14); dark mode stays flat ── */
     --shadow-tactile-sm: none;
     --shadow-tactile-md: none;
     --shadow-tactile-lg: none;
@@ -72,8 +72,9 @@
     --transition-base: 150ms cubic-bezier(0.16, 1, 0.3, 1);
     --transition-slow: 150ms cubic-bezier(0.16, 1, 0.3, 1);
 
-    --shadow-card: none;
-    --shadow-elevated: none;
+    --shadow-card: 0 0 0 1px hsl(var(--foreground) / 0.04), 0 2px 4px hsl(var(--foreground) / 0.05), 0 10px 24px -8px hsl(var(--foreground) / 0.10);
+    --shadow-elevated: 0 0 0 1px hsl(var(--foreground) / 0.06), 0 2px 4px hsl(var(--foreground) / 0.06), 0 12px 28px -6px hsl(var(--foreground) / 0.14);
+    --shadow-primary: 0 1px 2px hsl(var(--primary) / 0.18), 0 6px 16px -4px hsl(var(--primary) / 0.28);
     --shadow-recessed: none;
     --shadow-glow-primary: none;
 
@@ -93,63 +94,64 @@
 
     --sidebar-background: 180 5% 96%;
     --sidebar-foreground: 200 6% 10%;
-    --sidebar-primary: 17 86% 39%;
-    --sidebar-primary-foreground: 0 0% 98%;
+    --sidebar-primary: 163 94% 24%;
+    --sidebar-primary-foreground: 210 25% 98%;
     --sidebar-accent: 210 4% 90%;
     --sidebar-accent-foreground: 210 7% 6%;
     --sidebar-border: 210 4% 90%;
-    --sidebar-ring: 17 86% 39%;
+    --sidebar-ring: 163 94% 24%;
   }
 
   .dark {
     /* ── 90% Woodsmoke Dark Canvas (#0e0f10) + Cards (#181a1b) ── */
     --background: 210 7% 6%;
-    --foreground: 0 0% 98%;
+    --foreground: 210 25% 98%;
 
     --card: 200 6% 10%;
-    --card-foreground: 0 0% 98%;
+    --card-foreground: 210 25% 98%;
     --card-elevated: 180 1% 16%;
     --popover: 200 6% 10%;
-    --popover-foreground: 0 0% 98%;
+    --popover-foreground: 210 25% 98%;
 
-    /* ── 10% Electric Blue (#5E8BFF) ── */
-    --primary: 223 100% 68%;
+    /* ── 10% Neon Emerald (#34D399) ── */
+    --primary: 158 64% 52%;
     --primary-foreground: 210 7% 6%;
-    --primary-glow: 223 100% 68%;
+    --primary-glow: 158 64% 52%;
     --secondary: 180 1% 16%;
-    --secondary-foreground: 0 0% 98%;
+    --secondary-foreground: 210 25% 98%;
     --secondary-glow: 216 4% 26%;
 
     --accent: 180 1% 16%;
-    --accent-foreground: 0 0% 98%;
+    --accent-foreground: 210 25% 98%;
     --accent-glow: 216 4% 26%;
     --muted: 180 1% 16%;
     --muted-foreground: 216 3% 65%;
 
     /* ── Layer 3: Hairline Structural Strokes ── */
     --border: 216 4% 26%;
-    --input: 180 1% 16%;
-    --ring: 223 100% 68%;
+    --input: 218 4% 42%;
+    --ring: 158 64% 52%;
     --glass: 200 6% 10%;
     --glass-border: 216 4% 26%;
 
-    /* ── Layer 4: Electric Blue Accent + Woodsmoke Neutrals ── */
+    /* ── Layer 4: Neon Emerald Accent + Woodsmoke Neutrals ── */
     --destructive: 210 2% 84%;
     --destructive-foreground: 210 7% 6%;
-    --success: 223 100% 68%;
+    --success: 158 64% 52%;
     --success-foreground: 210 7% 6%;
     --warning: 216 3% 65%;
     --warning-foreground: 210 7% 6%;
-    --kinetic-emerald: 223 100% 68%;
-    --kinetic-emerald-ink: 223 100% 68%;
-    --kinetic-cobalt: 223 100% 68%;
-    --kinetic-cobalt-hover: 225 100% 65%;
-    --kinetic-cobalt-ink: 223 100% 68%;
-    --kinetic-accent-rgb: 94, 139, 255;
-    --kinetic-accent-hex: #5E8BFF;
+    --kinetic-emerald: 158 64% 52%;
+    --kinetic-emerald-ink: 158 64% 52%;
+    --kinetic-cobalt: 158 64% 52%;
+    --kinetic-cobalt-hover: 160 84% 39%;
+    --kinetic-cobalt-ink: 158 64% 52%;
+    --kinetic-accent-rgb: 52, 211, 153;
+    --kinetic-accent-hex: #34D399;
 
     --shadow-card: none;
     --shadow-elevated: none;
+    --shadow-primary: none;
     --shadow-recessed: none;
     --shadow-glow-primary: none;
 
@@ -157,12 +159,12 @@
 
     --sidebar-background: 210 7% 6%;
     --sidebar-foreground: 210 4% 90%;
-    --sidebar-primary: 223 100% 68%;
+    --sidebar-primary: 158 64% 52%;
     --sidebar-primary-foreground: 210 7% 6%;
     --sidebar-accent: 200 6% 10%;
-    --sidebar-accent-foreground: 0 0% 98%;
+    --sidebar-accent-foreground: 210 25% 98%;
     --sidebar-border: 180 1% 16%;
-    --sidebar-ring: 223 100% 68%;
+    --sidebar-ring: 158 64% 52%;
   }
 }
 
@@ -288,7 +290,27 @@
   /* ── Typography Scale (12px labels, 15px body, 20px titles, 40px hero) ── */
   .font-mono {
     font-family: 'JetBrains Mono', ui-monospace, monospace;
-    font-variant-numeric: tabular-nums;
+    font-variant-numeric: tabular-nums slashed-zero;
+  }
+
+  /* Extend highlights cleanly past the glyph bounding box without shifting horizontal alignment */
+  mark,
+  .text-highlight {
+    background-color: rgba(var(--kinetic-accent-rgb), 0.14);
+    color: inherit;
+    margin-inline: -0.22em;
+    padding-inline: 0.22em;
+    padding-block: 0.06em;
+    border-radius: 4px;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+  }
+
+  /* Hang opening quotation marks outside left-aligned copy blocks */
+  blockquote,
+  .hanging-quote {
+    hanging-punctuation: first allow-end;
+    text-indent: -0.44em;
   }
   .text-display-xl {
     font-family: 'Inter', sans-serif;
@@ -332,6 +354,7 @@
     border: 1px solid hsl(var(--border));
     border-radius: 20px;
     position: relative;
+    box-shadow: var(--shadow-card);
   }
   .recessed-track {
     background: hsl(var(--muted));
@@ -364,7 +387,7 @@
   .glass-hero {
     background: hsl(var(--card));
     border: 1px solid hsl(var(--border));
-    box-shadow: 0 2px 10px hsl(var(--foreground) / 0.06);
+    box-shadow: var(--shadow-elevated);
   }
   .dark .glass-hero {
     background: hsl(var(--card));
@@ -384,23 +407,23 @@
   /* ── Kinetic Slider Track ── */
   .glass-slider-track {
     background: linear-gradient(180deg, hsl(var(--card) / 0.92) 0%, hsl(var(--muted) / 0.72) 100%);
-    border: 1px solid var(--glass-border);
+    border: 1px solid hsl(var(--glass-border));
     box-shadow:
       inset 0 2px 4px 0 hsl(var(--foreground) / 0.07),
       inset 0 1px 1px 0 hsl(var(--foreground) / 0.04),
-      inset 0 -1px 0 0 var(--glass-highlight);
+      inset 0 -1px 0 0 hsl(var(--card) / 0.9);
     transition: border-color 180ms cubic-bezier(0.16, 1, 0.3, 1);
   }
   .dark .glass-slider-track {
     background: linear-gradient(180deg, hsl(var(--foreground) / 0.06) 0%, hsl(var(--foreground) / 0.025) 100%);
-    border: 1px solid var(--glass-border);
+    border: 1px solid hsl(var(--glass-border));
     box-shadow:
       inset 0 2px 6px 0 hsl(var(--background) / 0.55),
       inset 0 1px 1px 0 hsl(var(--background) / 0.35),
       inset 0 -1px 0 0 hsl(var(--foreground) / 0.08);
   }
 
-  /* Ready track state when threshold is crossed (token-backed Tangerine) */
+  /* Ready track state when threshold is crossed (token-backed Neon Emerald) */
   .glass-slider-track-ready,
   .glass-slider-track[data-ready="true"] {
     border-color: rgba(var(--kinetic-accent-rgb), 0.55) !important;
@@ -418,7 +441,7 @@
       0 0 14px -3px rgba(var(--kinetic-accent-rgb), 0.28);
   }
 
-  /* Concentric Tangerine Wavefront Fill Layer */
+  /* Concentric Neon Emerald Wavefront Fill Layer */
   .glass-slider-wavefront {
     position: absolute;
     inset: 0;
@@ -460,11 +483,11 @@
     );
   }
 
-  /* ── Tactile Slider Handle Puck (Token-driven Woodsmoke + Tangerine) ── */
+  /* ── Tactile Slider Handle Puck (Token-driven Woodsmoke + Neon Emerald) ── */
   .glass-slider-handle {
     background: hsl(var(--card-elevated));
     border: 1px solid hsl(var(--border));
-    box-shadow: 0 2px 6px hsl(var(--background) / 0.25);
+    box-shadow: 0 2px 6px hsl(var(--foreground) / 0.12);
     color: hsl(var(--foreground));
     will-change: transform;
     transition: border-color 150ms ease-out;
@@ -508,6 +531,7 @@
   .glass-dialog {
     background: hsl(var(--card));
     border: 1px solid hsl(var(--border));
+    box-shadow: var(--shadow-elevated);
   }
   .dark .glass-dialog {
     background: hsl(var(--card));
@@ -535,6 +559,17 @@
   @keyframes burst-particle {
     0% { transform: scale(0) translate(0,0); opacity: 1; }
     100% { transform: scale(1.5) translate(var(--tx), var(--ty)); opacity: 0; }
+  }
+
+  @keyframes kinetic-beacon-ping {
+    0% { transform: scale(1); opacity: 0.55; }
+    75%, 100% { transform: scale(2.6); opacity: 0; }
+  }
+
+  .animate-kinetic-beacon {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: kinetic-beacon-ping 2.6s cubic-bezier(0.16, 1, 0.3, 1) infinite;
   }
 
   /* ── Grouped Settings & Archive Cards (20px outer card, 1px hairline border) ── */
@@ -580,6 +615,49 @@
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
+  }
+
+  .kinetic-specular-box {
+    box-shadow:
+      0 16px 40px -4px hsl(var(--background) / 0.65),
+      inset 0 1px 1px 0 hsl(var(--foreground) / 0.14);
+  }
+  :root:not(.dark) .kinetic-specular-box {
+    box-shadow:
+      0 12px 32px -4px hsl(var(--foreground) / 0.08),
+      inset 0 1px 1px 0 hsl(var(--card) / 0.95),
+      0 1px 2px 0 hsl(var(--foreground) / 0.04);
+  }
+
+  .kinetic-glass-island {
+    backdrop-filter: blur(28px) saturate(200%);
+    -webkit-backdrop-filter: blur(28px) saturate(200%);
+    background: linear-gradient(
+      180deg,
+      hsl(var(--card) / 0.9) 0%,
+      hsl(var(--background) / 0.78) 100%
+    );
+    border: 1px solid hsl(var(--foreground) / 0.14);
+    border-top-color: hsl(var(--foreground) / 0.24);
+    box-shadow:
+      inset 0 1px 1px 0 hsl(var(--foreground) / 0.22),
+      inset 0 -1px 1px 0 hsl(var(--background) / 0.5),
+      0 12px 36px -4px hsl(var(--background) / 0.65),
+      0 2px 6px 0 hsl(var(--background) / 0.35);
+  }
+  :root:not(.dark) .kinetic-glass-island {
+    background: linear-gradient(
+      180deg,
+      hsl(var(--card) / 0.94) 0%,
+      hsl(var(--muted) / 0.84) 100%
+    );
+    border: 1px solid hsl(var(--foreground) / 0.1);
+    border-top-color: hsl(var(--card) / 0.95);
+    box-shadow:
+      inset 0 1px 1px 0 hsl(var(--card) / 1),
+      inset 0 -1px 1px 0 hsl(var(--foreground) / 0.05),
+      0 12px 32px -4px hsl(var(--foreground) / 0.09),
+      0 1px 3px 0 hsl(var(--foreground) / 0.05);
   }
 }
 

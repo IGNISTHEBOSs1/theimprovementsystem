@@ -125,7 +125,7 @@ export function AutoRebalanceModal({
         <div className="recessed-track rounded-[12px] border border-border p-4 space-y-3">
           <p className="text-[15px] font-semibold text-foreground">{proposal.questTitle}</p>
 
-          <div className="flex items-center justify-center gap-4 py-2 text-[12px]">
+          <div className="flex items-center justify-center gap-4 py-2 text-[13px]">
             <div className="text-center p-2.5 rounded-[12px] bg-card border border-border min-w-[95px]">
               <div className="font-semibold text-foreground font-mono">{proposal.fromDayLabel}</div>
               <div className="text-muted-foreground font-mono text-[12px] mt-0.5">
@@ -143,7 +143,7 @@ export function AutoRebalanceModal({
             </div>
           </div>
 
-          <p className="text-[12px] text-muted-foreground leading-relaxed">
+          <p className="text-[13px] text-muted-foreground leading-relaxed">
             {isTrimMode ? (
               <>
                 You frequently miss on <strong className="text-foreground font-mono">{proposal.fromDayLabel}</strong> ({Math.round(proposal.fromDayRate * 100)}% follow-through across {proposal.fromDaySample} checks). Dropping {proposal.fromDayLabel} reduces daily overload while keeping your {targetDays.length}-day rhythm intact.
@@ -160,7 +160,7 @@ export function AutoRebalanceModal({
           <div
             role="status"
             aria-live="polite"
-            className="p-3 rounded-[12px] bg-primary/10 border border-primary/30 text-[12px] text-kinetic-ink flex items-center gap-2 font-medium"
+            className="p-3 rounded-[12px] bg-primary/10 border border-primary/30 text-[13px] text-kinetic-ink flex items-center gap-2 font-medium"
           >
             <Check className="size-4 shrink-0" />
             <span>{appliedMessage}</span>
@@ -174,7 +174,7 @@ export function AutoRebalanceModal({
               size="sm"
               onClick={() => void handlePause()}
               disabled={applying || pausing || reducing || Boolean(appliedMessage)}
-              className="min-h-10 text-xs rounded-xl active:scale-[0.98]"
+              className="min-h-10 text-[13px] rounded-xl active:scale-[0.98]"
             >
               <Pause className="size-3 mr-1" />
               {pausing ? "Pausing…" : "Pause Routine"}
@@ -186,7 +186,7 @@ export function AutoRebalanceModal({
               size="sm"
               onClick={() => void handleReduce()}
               disabled={applying || pausing || reducing || Boolean(appliedMessage)}
-              className="min-h-10 text-xs rounded-xl active:scale-[0.98]"
+              className="min-h-10 text-[13px] rounded-xl active:scale-[0.98]"
             >
               {reducing ? "Reducing…" : `Drop ${proposal.fromDayLabel}`}
             </Button>
@@ -195,7 +195,7 @@ export function AutoRebalanceModal({
             size="sm"
             onClick={() => void handleApply()}
             disabled={applying || pausing || reducing || Boolean(appliedMessage)}
-            className="min-h-[44px] text-[12px] font-medium tracking-tight rounded-[12px] bg-primary hover:bg-primary-hover text-primary-foreground active:scale-[0.98]"
+            className="min-h-[44px] text-[13px] font-medium tracking-tight rounded-[12px] bg-primary hover:bg-primary-hover text-primary-foreground active:scale-[0.98]"
           >
             {applying
               ? "Applying…"

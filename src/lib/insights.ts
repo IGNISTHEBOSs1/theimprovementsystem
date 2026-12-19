@@ -61,7 +61,7 @@ function momentumInsight(quests: Quest[]): Insight | null {
     observation:
       delta > 0
         ? "Your goal completion rate is trending up."
-        : "Your goal completion rate slipped recently.",
+        : "Your recent pace slowed down.",
     evidence: `${recentCompleted} of ${recent.length} recent goal tasks done, vs ${previous.filter((q) => q.completed).length} of ${previous.length} earlier.`,
     adjustment:
       delta > 0

@@ -31,7 +31,7 @@ export function CapacityMeter({
       )}
     >
       <div className="flex flex-wrap items-center gap-3 min-w-0">
-        <div className="inline-flex items-center gap-2 text-xs font-medium text-foreground">
+        <div className="inline-flex items-center gap-2 text-[13px] font-medium text-foreground">
           {isAllFull ? (
             <Lock className="size-3.5 text-warning shrink-0" aria-hidden="true" />
           ) : (
@@ -70,7 +70,7 @@ export function CapacityMeter({
         <Button
           type="button"
           onClick={onAddPressed}
-          className="min-h-[44px] px-4 py-2 rounded-[12px] bg-primary hover:bg-primary-hover text-primary-foreground font-medium tracking-tight text-[12px] transition-colors duration-150 active:scale-[0.98] flex items-center gap-1.5 shrink-0 cursor-pointer"
+          className="min-h-[44px] px-4 py-2 rounded-[12px] bg-primary hover:bg-primary-hover text-primary-foreground font-medium tracking-tight text-[13px] transition-colors duration-150 active:scale-[0.98] flex items-center gap-1.5 shrink-0 cursor-pointer"
           aria-label="Create task"
         >
           <Plus className="size-3.5 stroke-[2.2]" aria-hidden="true" />

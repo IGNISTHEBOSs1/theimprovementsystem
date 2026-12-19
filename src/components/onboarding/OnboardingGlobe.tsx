@@ -565,11 +565,13 @@ export function OnboardingGlobe({
     <div className={`relative flex items-center justify-center select-none ${className}`}>
       <canvas
         ref={canvasRef}
+        width={320}
+        height={270}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
-        className="w-full h-[270px] cursor-grab active:cursor-grabbing touch-none"
+        className="w-full h-[270px] aspect-[320/270] cursor-grab active:cursor-grabbing touch-none"
         aria-label="Interactive 3D Earth Globe with Country Outlines"
       />
     </div>

@@ -153,7 +153,7 @@ export function Stage2GeographicAnchor({
         <h2 className="text-xl sm:text-2xl font-bold text-foreground leading-snug text-balance">
           Where are you operating from?
         </h2>
-        <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed text-pretty">
+        <p className="text-[13px] sm:text-sm text-muted-foreground leading-relaxed text-pretty">
           Calibrates your local day rollover and daily focus windows. Tap earth or search below.
         </p>
       </div>
@@ -207,7 +207,7 @@ export function Stage2GeographicAnchor({
               }
             }}
             placeholder="Search country or timezone..."
-            className="w-full h-12 rounded-[12px] border border-border bg-muted/50 pl-10 pr-20 text-[12px] sm:text-[15px] text-foreground placeholder:text-muted-foreground focus:bg-card focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring transition-colors"
+            className="w-full h-12 rounded-[12px] border border-border bg-muted/50 pl-10 pr-20 text-[13px] sm:text-[15px] text-foreground placeholder:text-muted-foreground focus:bg-card focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors"
           />
           <div className="absolute right-1 top-1/2 -translate-y-1/2 flex items-center">
             {searchQuery && (
@@ -247,7 +247,7 @@ export function Stage2GeographicAnchor({
             className="absolute top-[calc(100%+8px)] left-0 right-0 z-50 max-h-56 overflow-y-auto rounded-[20px] border border-border bg-card p-1.5 space-y-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
             {filteredCountries.length === 0 ? (
-              <div className="p-3.5 text-center text-xs text-muted-foreground">
+              <div className="p-3.5 text-center text-[13px] text-muted-foreground">
                 No matching region found.
               </div>
             ) : (
@@ -262,7 +262,7 @@ export function Stage2GeographicAnchor({
                     aria-selected={isSelected}
                     onClick={() => handleSelectCountry(c)}
                     className={cn(
-                      "w-full min-h-[44px] flex items-center justify-between rounded-2xl px-3.5 py-2 text-left text-xs transition-[background-color,transform] cursor-pointer active:scale-[0.985] disabled:opacity-40 disabled:cursor-not-allowed",
+                      "w-full min-h-[44px] flex items-center justify-between rounded-[12px] px-3.5 py-2 text-left text-[13px] transition-[background-color,transform] cursor-pointer active:scale-[0.985] disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
                       isSelected
                         ? "bg-kinetic/10 text-foreground font-semibold ring-1 ring-kinetic/40"
                         : isHighlighted
@@ -275,7 +275,7 @@ export function Stage2GeographicAnchor({
                       <span className="truncate">{c.name}</span>
                     </span>
                     <div className="flex items-center gap-2 shrink-0">
-                      <span className="font-mono text-[10px] text-muted-foreground tabular-nums">
+                      <span className="font-mono text-[12px] text-muted-foreground tabular-nums">
                         {c.utcOffset}
                       </span>
                       {isSelected && (
@@ -301,15 +301,15 @@ export function Stage2GeographicAnchor({
       </div>
 
       {/* Soft Grouped Telemetry Readout */}
-      <div className="grid grid-cols-2 gap-3 rounded-[20px] border border-border bg-card p-3.5 text-[12px]">
+      <div className="grid grid-cols-2 gap-3 rounded-[20px] border border-border bg-card p-3.5 text-[13px]">
         <div className="space-y-0.5 min-w-0">
-          <span className="text-[12px] text-muted-foreground flex items-center gap-1.5 font-medium">
+          <span className="text-[13px] text-muted-foreground flex items-center gap-1.5 font-medium">
             <Globe className="size-3.5 text-kinetic-ink" aria-hidden="true" /> Active Anchor
           </span>
           <p className="font-semibold text-foreground truncate">{country || "Unassigned"}</p>
         </div>
         <div className="space-y-0.5">
-          <span className="text-[12px] text-muted-foreground flex items-center gap-1.5 font-medium">
+          <span className="text-[13px] text-muted-foreground flex items-center gap-1.5 font-medium">
             <Clock className="size-3.5 text-kinetic-ink" aria-hidden="true" /> Day Rollover
           </span>
           <p className="font-semibold text-foreground">
