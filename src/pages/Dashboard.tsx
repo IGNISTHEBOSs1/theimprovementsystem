@@ -1,875 +1,1071 @@
-import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { AlertCircle, CalendarClock, Check, CheckCircle2, ChevronRight, History, Loader2, Pencil, Settings, Sparkles, Target, X } from "lucide-react";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { cn } from "@/lib/utils";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import { FirstLaunchState } from "@/components/dashboard/FirstLaunchState";
-import { AppTour } from "@/components/onboarding/AppTour";
-import { PrimaryActionPanel } from "@/components/dashboard/PrimaryActionPanel";
-import { RecoveryState } from "@/components/dashboard/RecoveryState";
-import { DailyClosureCard } from "@/components/dashboard/DailyClosureCard";
 import { EditTaskDialog, type EditTaskUpdates } from "@/components/quests/EditTaskDialog";
 import { useAuth } from "@/hooks/useAuth";
-import { useDashboardDataContext } from "@/providers/DashboardDataProvider";
-import { isQuestResolvedToday, MAX_ROUTINE_SLOTS } from "@/hooks/useDashboardData";
-import { toast } from "@/hooks/use-toast";
 import {
-  deriveGoalPace,
-  deriveGoalStats,
-  resolveGoalHorizonDays,
-  toLocalDateKey,
-} from "@/lib/trajectory";
+  addDaysToDateStr,
+  countReservedSlots,
+  isQuestResolvedToday,
+  MAX_ROUTINE_SLOTS,
+  occupiesActiveSlot,
+} from "@/hooks/useDashboardData";
 import { deriveGoalCompletionEvents } from "@/lib/completionsSync";
 import { executeCompletionWithUndo } from "@/lib/completionUndoToast";
-import { deriveInsights } from "@/lib/insights";
-import { deriveGuidance } from "@/lib/guidance";
-import { triggerHaptic } from "@/lib/haptics";
+import { deriveGuidance, type GuidanceMessage } from "@/lib/guidance";
+import { getTimeWindowMeta, loadSystemPreferences } from "@/lib/onboardingPreferences";
+import { comparePriorityThenCreatedAt } from "@/lib/priority";
+import { toServerLocalDate } from "@/lib/serverTime";
 import {
-  clearPendingOnboardingStorage,
-  loadSystemPreferences,
-  verifyIsNewAccount,
-} from "@/lib/onboardingPreferences";
-import { soundEngine } from "@/hooks/useSoundEffects";
-import { TIS_SPRINGS, TIS_EASINGS } from "@/lib/motion-tokens";
-import { type Quest, getQuestRole } from "@/types/quest";
+  deriveGoalPace,
+  deriveJourneyPaceDetails,
+  deriveWeeklyCadence,
+  resolveGoalHorizonDays,
+  toLocalDateKey,
+  type GoalPaceResult,
+} from "@/lib/trajectory";
+import { useDashboardDataContext } from "@/providers/DashboardDataProvider";
 import {
   BILLING_LIVE,
-  dismissTrialBanner,
   getEffectiveEntitlements,
   getSubscriptionState,
-  startReverseTrial,
 } from "@/services/monetizationService";
+import { getQuestRole, type Quest } from "@/types/quest";
 
-interface SecondaryQuestItemProps {
-  quest: Quest;
-  completing: boolean;
-  onComplete: (questId: string) => void;
-  onEdit: (quest: Quest) => void;
-  onReschedule: (questId: string) => void;
+const SAFE_GUIDANCE_IDS = new Set([
+  "early-baseline",
+  "reentry-cadence",
+  "repeated-commitment",
+]);
+
+const CONTAINER_CLASSES =
+  "w-full max-w-[720px] xl:max-w-[1040px] mx-auto " +
+  "pl-[max(1.25rem,env(safe-area-inset-left,0px))] pr-[max(1.25rem,env(safe-area-inset-right,0px))] " +
+  "sm:pl-[max(1.5rem,env(safe-area-inset-left,0px))] sm:pr-[max(1.5rem,env(safe-area-inset-right,0px))] " +
+  "lg:pl-[max(2rem,env(safe-area-inset-left,0px))] lg:pr-[max(2rem,env(safe-area-inset-right,0px))] " +
+  "pt-5 lg:pt-8 pb-8 lg:pb-12";
+
+function formatHeaderDate(dateKey: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateKey);
+  if (!match) return dateKey;
+  const noonUtc = new Date(
+    Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]), 12, 0, 0),
+  );
+  return noonUtc.toLocaleDateString(undefined, {
+    timeZone: "UTC",
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+  });
 }
 
-function SecondaryQuestItem({ quest, completing, onComplete, onEdit, onReschedule }: SecondaryQuestItemProps) {
-  const [completionStage, setCompletionStage] = useState<"idle" | "complete">("idle");
-  const shouldReduceMotion = useReducedMotion();
-  const isCompleted = completionStage !== "idle";
+function getWeekdayFromDateKey(dateKey: string): number {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateKey);
+  if (!match) return 0;
+  return new Date(
+    Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]), 12, 0, 0),
+  ).getUTCDay();
+}
 
-  const handleMarkComplete = () => {
-    if (completing || completionStage !== "idle") return;
-    triggerHaptic("success");
-    soundEngine.playSuccess();
-    if (shouldReduceMotion) {
-      onComplete(quest.id);
-      return;
-    }
-    setCompletionStage("complete");
-    setTimeout(() => {
-      onComplete(quest.id);
-    }, 200);
-  };
+function formatCadenceDayLabel(dateStr: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr);
+  if (!match) return dateStr;
+  const noonUtc = new Date(
+    Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]), 12, 0, 0),
+  );
+  return noonUtc.toLocaleDateString(undefined, {
+    timeZone: "UTC",
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+  });
+}
 
+function derivePaceNote(pace: GoalPaceResult | null): GuidanceMessage | null {
+  if (!pace || pace.remainingGoalQuests === 0) return null;
+  if (pace.bufferDaysRemaining <= 0 && pace.horizonExtensionDays > 0) {
+    const ext = pace.horizonExtensionDays;
+    return {
+      id: "buffer-margin",
+      text: `All ${pace.bufferDaysTotal} flex days are used; target extended +${ext} ${ext === 1 ? "day" : "days"}.`,
+      nextStep: "Complete one goal step today to hold your finish date steady.",
+      strength: 0.9,
+    };
+  }
+  if (pace.usingBuffer && pace.bufferDaysRemaining <= Math.max(1, Math.floor(pace.bufferDaysTotal / 2))) {
+    return {
+      id: "buffer-margin",
+      text: `${pace.bufferDaysRemaining} of ${pace.bufferDaysTotal} flex days remain.`,
+      nextStep: "Focus on one goal step today before spending extra buffer.",
+      strength: 0.75,
+    };
+  }
+  return null;
+}
+
+function DashboardSkeleton() {
   return (
-    <motion.li
-      layout
-      initial={shouldReduceMotion ? false : { opacity: 0, y: 10 }}
-      animate={
-        completionStage === "complete" && !shouldReduceMotion
-          ? {
-              scale: 0.96,
-              x: 24,
-              y: -4,
-              opacity: 0,
-              transition: {
-                duration: 0.20,
-                ease: TIS_EASINGS.exitDecel,
-              },
-            }
-          : { scale: 1, x: 0, opacity: 1, y: 0 }
-      }
-      exit={
-        shouldReduceMotion
-          ? { opacity: 0 }
-          : {
-              scale: 0.96,
-              x: 24,
-              y: -4,
-              opacity: 0,
-              transition: { duration: 0.20, ease: TIS_EASINGS.exitDecel },
-            }
-      }
-      transition={{
-        layout: TIS_SPRINGS.settle,
-      }}
-      className={cn(
-        "isolate flex items-center justify-between gap-2.5 sm:gap-3 px-1 sm:px-2 py-3.5 text-body-sm transition-colors duration-150 overflow-hidden",
-        completionStage !== "idle" && "bg-kinetic/10 rounded-xl px-3",
-      )}
-    >
-      <div className="flex items-center gap-3.5 min-w-0 flex-1">
-        {/* Circular touch-friendly completion ring (44x44px Fitts envelope) */}
-        <div className="relative -m-2.5 p-2.5 touch-target flex items-center justify-center shrink-0">
-          <button
-            type="button"
-            onClick={handleMarkComplete}
-            disabled={completing || isCompleted}
-            aria-label={`Mark task "${quest.title}" as complete`}
-            className={cn(
-              "size-6 shrink-0 rounded-full border-[1.5px] transition-colors duration-150 flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-90 cursor-pointer",
-              isCompleted
-                ? "border-primary bg-primary text-primary-foreground scale-105"
-                : "border-muted-foreground/45 bg-transparent text-transparent hover:border-primary hover:text-kinetic-ink",
-            )}
-          >
-            {completing && !isCompleted ? (
-              <Loader2 className="size-3.5 animate-spin text-muted-foreground" aria-hidden="true" />
-            ) : isCompleted ? (
-              <Check className="size-3.5 stroke-[3] animate-in zoom-in-75 duration-200" aria-hidden="true" />
-            ) : (
-              <Check className="size-3.5 stroke-[2]" aria-hidden="true" />
-            )}
-          </button>
+    <div className={CONTAINER_CLASSES} aria-busy="true">
+      <p className="sr-only" role="status">
+        Loading dashboard…
+      </p>
+      <header className="flex items-baseline justify-between gap-4 pb-6 border-b border-border" aria-hidden="true">
+        <div className="h-5 w-44 bg-muted" />
+        <div className="h-4 w-20 bg-muted" />
+      </header>
+
+      <div className="mt-8 grid grid-cols-1 gap-10 xl:grid-cols-[minmax(0,1fr)_320px] xl:gap-12 xl:items-start">
+        <div className="min-w-0 space-y-10">
+          <section aria-label="Loading primary focus" className="space-y-3">
+            <div className="h-3.5 w-24 bg-muted" />
+            <div className="h-7 w-4/5 bg-muted" />
+            <div className="h-4 w-1/3 bg-muted" />
+            <div className="flex gap-2 pt-2">
+              <div className="h-12 w-32 bg-muted" />
+              <div className="h-12 w-20 bg-muted" />
+            </div>
+          </section>
+
+          <section aria-label="Loading routines" className="space-y-3">
+            <div className="flex items-baseline justify-between gap-4">
+              <div className="h-3.5 w-28 bg-muted" />
+              <div className="h-4 w-16 bg-muted" />
+            </div>
+            <div className="border-y border-border divide-y divide-border">
+              {[0, 1, 2].map((idx) => (
+                <div key={idx} className="flex items-center gap-3 py-4">
+                  <div className="h-5 w-5 shrink-0 bg-muted" />
+                  <div className="h-4 flex-1 max-w-[260px] bg-muted" />
+                </div>
+              ))}
+            </div>
+          </section>
         </div>
 
-        <div className="min-w-0 flex-1 space-y-0.5">
-          <p className={cn("text-foreground font-semibold tracking-tight break-words leading-snug text-[13px] sm:text-sm", isCompleted && "line-through text-muted-foreground font-normal")}>
-            {quest.title}
-          </p>
-          <div className="flex items-center gap-1.5 text-[13px] text-muted-foreground truncate">
-            <span>{quest.seriesId ? "Daily routine" : "Routine"}</span>
-            {quest.linkedToGoal && quest.goalName && (
-              <>
-                <span aria-hidden="true">·</span>
-                <span className="inline-flex items-center gap-1 truncate max-w-[180px]">
-                  <Target className="size-2.5 text-kinetic-ink shrink-0" aria-hidden="true" />
-                  <span className="truncate">{quest.goalName}</span>
-                </span>
-              </>
-            )}
-          </div>
+        <div className="min-w-0 space-y-4 border-t border-border pt-10 xl:border-t-0 xl:border-l xl:pt-0 xl:pl-8">
+          <div className="h-3.5 w-24 bg-muted" />
+          <div className="h-5 w-3/4 bg-muted" />
+          <div className="h-6 w-36 bg-muted mt-2" />
+          <div className="h-2 w-full bg-muted mt-2" />
+          <div className="h-4 w-1/2 bg-muted" />
         </div>
       </div>
-
-      <div className="flex items-center justify-end gap-1 shrink-0">
-        <button
-          type="button"
-          onClick={() => {
-            soundEngine.playTap();
-            onReschedule(quest.id);
-          }}
-          disabled={completing || isCompleted}
-          aria-label={`Reschedule "${quest.title}" to tomorrow`}
-          title="Reschedule to tomorrow"
-          className="size-11 sm:size-9 min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 flex items-center justify-center rounded-xl text-muted-foreground/70 hover:text-foreground hover:bg-muted/60 active:scale-[0.97] transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <CalendarClock className="size-4" aria-hidden="true" />
-        </button>
-
-        <button
-          type="button"
-          onClick={() => {
-            soundEngine.playTap();
-            onEdit(quest);
-          }}
-          disabled={completing || isCompleted}
-          aria-label={`Edit task "${quest.title}"`}
-          title="Edit task"
-          className="size-11 sm:size-9 min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 flex items-center justify-center rounded-xl text-muted-foreground/70 hover:text-foreground hover:bg-muted/60 active:scale-[0.97] transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <Pencil className="size-4" aria-hidden="true" />
-        </button>
-
-        <Button
-          size="sm"
-          variant="ghost"
-          className={cn(
-            "hidden sm:inline-flex min-h-9 px-3 hover:bg-muted/70 text-[13px] font-medium transition-colors rounded-md active:scale-[0.98]",
-            isCompleted ? "text-kinetic-ink font-semibold" : "text-muted-foreground hover:text-foreground",
-          )}
-          disabled={completing || isCompleted}
-          onClick={handleMarkComplete}
-        >
-          {isCompleted ? "Done" : "Complete"}
-        </Button>
-      </div>
-    </motion.li>
+    </div>
   );
 }
 
 export default function Dashboard() {
-  const navigate = useNavigate();
   const { user, profile, profileLoading, profileError, fetchProfile } = useAuth();
   const {
     state,
     loading,
     error,
     saving,
-    activeQuests,
-    primaryFocusQuest,
-    completedFocusToday,
-    routineQuests,
-    lastMissedQuest,
+    todayStr,
+    serverNowMs,
+    completions,
     completeQuest,
     undoCompletion,
     updateQuest,
     rescheduleQuest,
     reload,
-    todayStr,
-    serverNowMs,
-    completions,
   } = useDashboardDataContext();
 
-  const name = profile?.username || "there";
-  const [completeError, setCompleteError] = useState(false);
+  const [prefRevision, setPrefRevision] = useState(0);
   const [editingQuest, setEditingQuest] = useState<Quest | null>(null);
-  const [subState, setSubState] = useState(() => {
-    const existing = getSubscriptionState();
-    return existing.status === "none" ? startReverseTrial() : existing;
-  });
-  const shouldReduceMotion = useReducedMotion();
+  const [pendingQuestId, setPendingQuestId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
-  const entitlements = getEffectiveEntitlements(subState);
-  const reverseTrial = entitlements.reverseTrial;
-  const showTrialBanner =
-    reverseTrial.isReverseTrial &&
-    !reverseTrial.isDismissed &&
-    (reverseTrial.inReminderWindow || reverseTrial.isExpired || reverseTrial.daysRemaining > 0);
-
-  // If an already-initialized account logs in while stale pre-auth onboarding data
-  // is present on the device, clear it rather than overwriting their account.
   useEffect(() => {
-    if (!profile || loading) return;
-    const existingQuests = Array.isArray(state?.quests) ? state.quests.filter(Boolean) : [];
-    if (!verifyIsNewAccount(profile, existingQuests).isNewAccount) {
-      clearPendingOnboardingStorage();
-    }
-  }, [profile, loading, state?.quests]);
+    const handlePrefsUpdated = () => setPrefRevision((rev) => rev + 1);
+    window.addEventListener("kinetic:preferences-updated", handlePrefsUpdated);
+    return () => window.removeEventListener("kinetic:preferences-updated", handlePrefsUpdated);
+  }, []);
 
-  const chooseQuest = () => {
-    soundEngine.playTap();
-    navigate("/quests");
-  };
+  const systemPrefs = useMemo(() => {
+    void prefRevision;
+    return loadSystemPreferences();
+  }, [prefRevision]);
 
-  const handleRecommit = (quest: Quest) => {
-    soundEngine.playTap();
-    navigate("/quests", {
-      state: {
-        prefill: {
-          title: quest.title,
-          priority: quest.priority,
-          linkedToGoal: Boolean(quest.linkedToGoal),
-          role: getQuestRole(quest),
-        },
-      },
-    });
-  };
+  const entitlements = useMemo(() => {
+    void prefRevision;
+    return getEffectiveEntitlements(getSubscriptionState());
+  }, [prefRevision]);
 
-  const handleComplete = async (questId: string) => {
-    setCompleteError(false);
-    const questTitle = (state?.quests ?? []).find((q) => q?.id === questId)?.title;
-    await executeCompletionWithUndo({
-      questId,
-      questTitle,
-      dayKey: todayStr ?? undefined,
-      completeQuest,
-      undoCompletion,
-      onError: () => setCompleteError(true),
-    });
-  };
-
-  const handleRescheduleRoutine = async (questId: string) => {
-    soundEngine.playTap();
-    const { scheduledFor, error: resErr } = await rescheduleQuest(questId);
-    if (resErr) {
-      soundEngine.playError();
-      toast({
-        title: "Cannot reschedule task",
-        description: resErr instanceof Error ? resErr.message : "Please try again.",
-        variant: "destructive",
-      });
-    } else if (scheduledFor) {
-      toast({
-        title: "Routine rescheduled",
-        description: `Moved to ${scheduledFor}.`,
-      });
-    }
-  };
-
-  const handleSaveEdit = async (questId: string, updates: EditTaskUpdates): Promise<boolean> => {
-    soundEngine.playConfirmation();
-    const { error: editErr } = await updateQuest(questId, updates);
-    if (editErr) {
-      soundEngine.playError();
-      toast({
-        title: "Could not update task",
-        description: editErr instanceof Error ? editErr.message : "Please try again.",
-        variant: "destructive",
-      });
-      return false;
-    }
-    return true;
-  };
-
-  if (profileLoading) {
-    return (
-      <div className="w-full px-5 sm:px-6 lg:px-8 pt-2 pb-2 sm:py-6">
-        <section className="milled-slab rounded-[20px] border border-border bg-card p-7" aria-label="Loading">
-          <div className="h-3 w-24 animate-pulse rounded bg-muted" />
-          <div className="mt-4 h-7 w-3/5 animate-pulse rounded bg-muted" />
-        </section>
-      </div>
-    );
-  }
-
-  if (profileError || !profile) {
-    return (
-      <div className="w-full px-5 sm:px-6 lg:px-8 pt-2 pb-2 sm:py-6">
-        <section
-          className="milled-slab rounded-[20px] border border-border bg-card p-7"
-          aria-label="Profile unavailable"
-        >
-          <p className="text-label text-muted-foreground">Your system</p>
-          <h2 className="mt-2 text-lg font-semibold text-foreground">
-            We couldn’t load your profile.
-          </h2>
-          <p className="mt-2 text-body-md text-muted-foreground">
-            This is usually temporary. You can try again now.
-          </p>
-          <Button
-            size="lg"
-            className="mt-4 rounded-[12px] min-h-[44px] px-5 py-2.5 font-medium tracking-tight bg-primary hover:bg-primary-hover text-primary-foreground transition-colors duration-150 active:scale-[0.98]"
-            onClick={() => user && void fetchProfile(user.id)}
-          >
-            Try again
-          </Button>
-        </section>
-      </div>
-    );
-  }
-
-  if (!profile.has_completed_first_launch) {
-    return <FirstLaunchState name={name} />;
-  }
-
-  if (error) {
-    return (
-      <div className="w-full px-5 sm:px-6 lg:px-8 pt-2 pb-2 sm:py-6">
-        <section
-          className="milled-slab rounded-[20px] border border-border bg-card p-7"
-          aria-label="Progress unavailable"
-        >
-          <p className="text-label text-muted-foreground">Your system</p>
-          <h2 className="mt-2 text-lg font-semibold text-foreground">
-            We couldn’t load your progress.
-          </h2>
-          <p className="mt-2 text-body-md text-muted-foreground">
-            This is usually temporary. You can try again now.
-          </p>
-          <Button
-            size="lg"
-            className="mt-4 rounded-[12px] min-h-[44px] px-5 py-2.5 font-medium tracking-tight bg-primary hover:bg-primary-hover text-primary-foreground transition-colors duration-150 active:scale-[0.98]"
-            onClick={() => void reload()}
-          >
-            Try again
-          </Button>
-        </section>
-      </div>
-    );
-  }
-
-  const safeQuests = Array.isArray(state?.quests) ? state.quests.filter(Boolean) : [];
-  const systemPrefs = loadSystemPreferences();
   const tz = profile?.timezone || "UTC";
-  const activeHorizonDays = resolveGoalHorizonDays({
-    preferredHorizonDays: systemPrefs?.horizonDays,
-    entitlementHorizonDays: entitlements.horizonDays,
-    hasProAccess: entitlements.hasProAccess,
-  });
-  const goalStartDate =
-    profile?.primary_goal_start_date ||
-    systemPrefs?.goalStartDate ||
-    (profile?.created_at ? toLocalDateKey(profile.created_at, tz) : todayStr) ||
-    undefined;
-  const completionEvents = deriveGoalCompletionEvents(safeQuests, completions, profile?.primary_goal);
+  const isOfflineDateFallback = todayStr === null;
+  const effectiveTodayStr = useMemo(() => {
+    if (todayStr) return todayStr;
+    try {
+      return toLocalDateKey(new Date(), tz);
+    } catch {
+      return toServerLocalDate(new Date(), "UTC").dateStr;
+    }
+  }, [todayStr, tz]);
 
-  let guidance: ReturnType<typeof deriveGuidance> = [];
-  try {
-    guidance = deriveGuidance(safeQuests, tz, {
-      primaryGoal: profile?.primary_goal,
-      startDate: goalStartDate ?? null,
-      targetDate: profile?.primary_goal_target_date,
-      timeWindow: systemPrefs?.timeWindow,
-      horizonDays: activeHorizonDays,
-      nowMs: serverNowMs ?? undefined,
-    });
-  } catch (e) {
-    console.warn("deriveGuidance error:", e);
-  }
-
-  let insights: ReturnType<typeof deriveInsights> = [];
-  try {
-    insights = deriveInsights(safeQuests);
-  } catch (e) {
-    console.warn("deriveInsights error:", e);
-  }
-
-  const todayDateFormatted = new Date().toLocaleDateString(undefined, {
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-  });
-
-  const hour = new Date().getHours();
-
-  const completedToday = safeQuests.filter((q) =>
-    todayStr ? isQuestResolvedToday(q, todayStr, tz) : q.completed
-  ).length;
-
-  const goalStats = deriveGoalStats(safeQuests, profile?.primary_goal);
-  const pace = deriveGoalPace(
-    safeQuests,
-    profile?.primary_goal_target_date,
-    serverNowMs ?? undefined,
-    profile?.primary_goal,
-    {
-      horizonDays: activeHorizonDays,
-      timezone: tz,
-      startDate: goalStartDate ?? null,
-      pausePeriods: profile?.goal_pauses ?? undefined,
-      completionEvents,
-    },
+  const todayWeekday = useMemo(
+    () => getWeekdayFromDateKey(effectiveTodayStr),
+    [effectiveTodayStr],
   );
 
-  const primaryGoal = profile?.primary_goal;
-  const resolvedHorizonDays = pace?.targetCycleQuests ?? activeHorizonDays;
-  const elapsedDays = pace?.elapsedDays ?? 1;
-  const bufferDaysTotal = pace?.bufferDaysTotal ?? Math.max(1, Math.round(resolvedHorizonDays * 0.1));
-  const bufferDaysRemaining = pace?.bufferDaysRemaining ?? bufferDaysTotal;
-  const horizonExtensionDays = pace?.horizonExtensionDays ?? 0;
-  const projectedFinish = pace?.projectedFinishDateFormatted ?? pace?.targetDateFormatted ?? "—";
-  const earlyDays =
-    pace && pace.isEarlyArrival && pace.daysRemaining > pace.remainingGoalQuests
-      ? pace.daysRemaining - pace.remainingGoalQuests
-      : 0;
-  const finishDeltaLabel =
-    pace?.paceStatus === "complete"
-      ? "Goal completed"
-      : horizonExtensionDays > 0
-        ? `Moved +${horizonExtensionDays} ${horizonExtensionDays === 1 ? "day" : "days"}`
-        : pace?.isEarlyArrival
-          ? earlyDays > 0
-            ? `${earlyDays} ${earlyDays === 1 ? "day" : "days"} early`
-            : "Ahead of target"
-          : "On your date";
+  const safeQuests = useMemo(
+    () => (Array.isArray(state?.quests) ? state.quests.filter(Boolean) : []),
+    [state?.quests],
+  );
 
-  const activeFocus = primaryFocusQuest;
-  const activeRoutines = routineQuests;
-  const bufferMentorNote = pace
-    ? pace.paceStatus === "complete"
-      ? "Goal complete. View your full record on Journey."
-      : horizonExtensionDays > 0
-        ? `Your finish moved to ${projectedFinish}. One task today holds it.`
-        : bufferDaysRemaining > 0
-          ? `${bufferDaysRemaining} flex ${bufferDaysRemaining === 1 ? "day" : "days"} left. One task today keeps ${projectedFinish}.`
-          : `0 flex days left. One task today holds ${projectedFinish}.`
-    : null;
-  const topMentorSignal = bufferMentorNote || guidance[0]?.text || insights[0]?.observation;
-  const greetingName = name !== "there" ? name : systemPrefs?.signatureName || "";
+  const primaryGoal = profile?.primary_goal?.trim() || null;
 
-  return (
-    <motion.div
-      initial={shouldReduceMotion ? false : { opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: shouldReduceMotion ? 0 : 0.35, ease: [0.16, 1, 0.3, 1] }}
-      className="w-full px-5 sm:px-6 lg:px-8 pt-2 pb-2 sm:py-6 isolate"
-    >
-      <AppTour />
+  const activeItems = useMemo(
+    () =>
+      safeQuests
+        .filter((q) => occupiesActiveSlot(q, effectiveTodayStr, tz))
+        .sort(comparePriorityThenCreatedAt),
+    [safeQuests, effectiveTodayStr, tz],
+  );
 
-      {/* ── 1. TRAJECTORY HEADER & STATUS ── */}
-      <header className="flex flex-wrap items-center justify-between gap-3 pb-5 border-b border-border/60">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
-            {greetingName ? `Today's Trajectory, ${greetingName}` : "Today's Trajectory"}
+  const primaryFocusQuest = useMemo(
+    () => activeItems.find((q) => getQuestRole(q) === "focus") ?? null,
+    [activeItems],
+  );
+
+  const activeRoutines = useMemo(
+    () => activeItems.filter((q) => getQuestRole(q) === "routine"),
+    [activeItems],
+  );
+
+  const completedFocusToday = useMemo(() => {
+    const matches = safeQuests.filter(
+      (q) =>
+        getQuestRole(q) === "focus" &&
+        q.completed &&
+        isQuestResolvedToday(q, effectiveTodayStr, tz),
+    );
+    if (matches.length <= 1) return matches[0] ?? null;
+    return [...matches].sort((a, b) =>
+      (b.resolvedAt ?? b.createdAt ?? "").localeCompare(a.resolvedAt ?? a.createdAt ?? ""),
+    )[0];
+  }, [safeQuests, effectiveTodayStr, tz]);
+
+  const completedRoutinesToday = useMemo(
+    () =>
+      safeQuests
+        .filter(
+          (q) =>
+            getQuestRole(q) === "routine" &&
+            q.completed &&
+            isQuestResolvedToday(q, effectiveTodayStr, tz),
+        )
+        .sort(comparePriorityThenCreatedAt),
+    [safeQuests, effectiveTodayStr, tz],
+  );
+
+  const effectiveNowMs = useMemo(() => {
+    if (typeof serverNowMs === "number" && Number.isFinite(serverNowMs)) {
+      return serverNowMs;
+    }
+    return Date.now();
+  }, [serverNowMs]);
+
+  const horizonDays = useMemo(
+    () =>
+      resolveGoalHorizonDays({
+        preferredHorizonDays: systemPrefs?.horizonDays,
+        entitlementHorizonDays: entitlements.horizonDays,
+        hasProAccess: entitlements.hasProAccess,
+      }),
+    [systemPrefs?.horizonDays, entitlements.horizonDays, entitlements.hasProAccess],
+  );
+
+  const goalStartDate = useMemo(() => {
+    if (profile?.primary_goal_start_date) return profile.primary_goal_start_date;
+    if (systemPrefs?.goalStartDate) return systemPrefs.goalStartDate;
+    if (profile?.created_at) {
+      try {
+        return toLocalDateKey(profile.created_at, tz);
+      } catch {
+        return null;
+      }
+    }
+    return null;
+  }, [profile?.primary_goal_start_date, profile?.created_at, systemPrefs?.goalStartDate, tz]);
+
+  const goalTargetDate =
+    profile?.primary_goal_target_date ?? systemPrefs?.goalTargetDate ?? null;
+
+  const pausePeriods = useMemo(
+    () => (Array.isArray(profile?.goal_pauses) ? profile.goal_pauses : []),
+    [profile?.goal_pauses],
+  );
+
+  const completionEvents = useMemo(
+    () => deriveGoalCompletionEvents(safeQuests, completions, primaryGoal),
+    [safeQuests, completions, primaryGoal],
+  );
+
+  const pace = useMemo(() => {
+    if (!primaryGoal) return null;
+    return deriveGoalPace(safeQuests, goalTargetDate, effectiveNowMs, primaryGoal, {
+      horizonDays,
+      timezone: tz,
+      startDate: goalStartDate,
+      pausePeriods,
+      completionEvents,
+    });
+  }, [
+    primaryGoal,
+    safeQuests,
+    goalTargetDate,
+    effectiveNowMs,
+    horizonDays,
+    tz,
+    goalStartDate,
+    pausePeriods,
+    completionEvents,
+  ]);
+
+  const paceDetails = useMemo(() => deriveJourneyPaceDetails(pace), [pace]);
+
+  const weeklyCadence = useMemo(
+    () => deriveWeeklyCadence(safeQuests, effectiveTodayStr, tz),
+    [safeQuests, effectiveTodayStr, tz],
+  );
+
+  const activePauseToday = useMemo(
+    () =>
+      pausePeriods.find(
+        (p) =>
+          typeof p?.startDate === "string" &&
+          typeof p?.endDate === "string" &&
+          p.startDate.length > 0 &&
+          p.endDate.length > 0 &&
+          effectiveTodayStr >= p.startDate &&
+          effectiveTodayStr <= p.endDate,
+      ) ?? null,
+    [pausePeriods, effectiveTodayStr],
+  );
+
+  const hasActiveToday = Boolean(primaryFocusQuest) || activeRoutines.length > 0;
+  const resolvedCount = useMemo(
+    () => safeQuests.filter((q) => q.completed).length,
+    [safeQuests],
+  );
+
+  const mentorMessage = useMemo<GuidanceMessage | null>(() => {
+    const raw = deriveGuidance(safeQuests, tz, {
+      primaryGoal,
+      startDate: goalStartDate,
+      targetDate: goalTargetDate,
+      timeWindow: systemPrefs?.timeWindow ?? null,
+      horizonDays,
+      timezone: tz,
+      nowMs: effectiveNowMs,
+    });
+
+    const cycleDays = pace?.targetCycleQuests ?? horizonDays;
+    const candidates: GuidanceMessage[] = [];
+
+    for (const msg of raw) {
+      if (!SAFE_GUIDANCE_IDS.has(msg.id)) continue;
+
+      if (msg.id === "early-baseline") {
+        // guidance.ts counts expired/future unresolved quests as "active"; never
+        // claim today's focus/routines are ready when today differs or is empty.
+        const hasStaleOpenQuests = safeQuests.some(
+          (q) => !q.completed && !occupiesActiveSlot(q, effectiveTodayStr, tz),
+        );
+        if (resolvedCount === 0 && (!hasActiveToday || hasStaleOpenQuests)) continue;
+
+        let text = msg.text;
+        let nextStep = msg.nextStep;
+
+        // Avoid redundant "X of your first X" phrasing caused by failed: false hydration.
+        const tautologyMatch = /^You've finished (\d+) of your first (\1) tasks\.$/.exec(text);
+        if (tautologyMatch) {
+          const n = Number(tautologyMatch[1]);
+          text = `You've logged ${n} ${n === 1 ? "task" : "tasks"} so far.`;
+        }
+
+        // guidance.ts hardcodes "90-day record"; align with the active horizon.
+        if (nextStep && cycleDays !== 90) {
+          nextStep = nextStep.replace(/\b90-day record\b/, `${cycleDays}-day record`);
+        }
+
+        candidates.push({ ...msg, text, nextStep });
+        continue;
+      }
+
+      candidates.push(msg);
+    }
+
+    const paceNote = derivePaceNote(pace);
+    if (paceNote) {
+      candidates.push(paceNote);
+    }
+
+    if (candidates.length === 0) return null;
+    candidates.sort((a, b) => b.strength - a.strength);
+    return candidates[0];
+  }, [
+    safeQuests,
+    tz,
+    primaryGoal,
+    goalStartDate,
+    goalTargetDate,
+    systemPrefs?.timeWindow,
+    horizonDays,
+    effectiveNowMs,
+    effectiveTodayStr,
+    pace,
+    hasActiveToday,
+    resolvedCount,
+  ]);
+
+  const handleComplete = useCallback(
+    async (quest: Quest) => {
+      if (pendingQuestId || saving) return;
+      setActionError(null);
+      setPendingQuestId(quest.id);
+      try {
+        await executeCompletionWithUndo({
+          questId: quest.id,
+          questTitle: quest.title,
+          dayKey: effectiveTodayStr,
+          completeQuest,
+          undoCompletion,
+          onError: (err) => {
+            setActionError(err instanceof Error ? err.message : "Could not complete task.");
+          },
+        });
+      } catch (err) {
+        setActionError(err instanceof Error ? err.message : "Could not complete task.");
+      } finally {
+        setPendingQuestId(null);
+      }
+    },
+    [pendingQuestId, saving, effectiveTodayStr, completeQuest, undoCompletion],
+  );
+
+  const handleUndo = useCallback(
+    async (quest: Quest) => {
+      if (pendingQuestId || saving) return;
+      setActionError(null);
+      setPendingQuestId(quest.id);
+      try {
+        const res = await undoCompletion(quest.id, effectiveTodayStr);
+        if (res?.error) {
+          setActionError(res.error instanceof Error ? res.error.message : "Could not undo task.");
+        }
+      } catch (err) {
+        setActionError(err instanceof Error ? err.message : "Could not undo task.");
+      } finally {
+        setPendingQuestId(null);
+      }
+    },
+    [pendingQuestId, saving, undoCompletion, effectiveTodayStr],
+  );
+
+  const handleRescheduleTomorrow = useCallback(
+    async (quest: Quest) => {
+      if (pendingQuestId || saving) return;
+      setActionError(null);
+      setPendingQuestId(quest.id);
+      try {
+        const tomorrowDateStr = addDaysToDateStr(effectiveTodayStr, 1);
+        const res = await rescheduleQuest(quest.id, tomorrowDateStr);
+        if (res?.error) {
+          setActionError(res.error instanceof Error ? res.error.message : "Could not reschedule task.");
+        }
+      } catch (err) {
+        setActionError(err instanceof Error ? err.message : "Could not reschedule task.");
+      } finally {
+        setPendingQuestId(null);
+      }
+    },
+    [pendingQuestId, saving, effectiveTodayStr, rescheduleQuest],
+  );
+
+  const handleSaveEdit = useCallback(
+    async (questId: string, updates: EditTaskUpdates): Promise<boolean> => {
+      setActionError(null);
+      try {
+        const res = await updateQuest(questId, updates);
+        if (res?.error) {
+          setActionError(res.error instanceof Error ? res.error.message : "Could not save changes.");
+          return false;
+        }
+        return true;
+      } catch (err) {
+        setActionError(err instanceof Error ? err.message : "Could not save changes.");
+        return false;
+      }
+    },
+    [updateQuest],
+  );
+
+  // 1. Profile loading skeleton
+  if (profileLoading && user && !profile) {
+    return <DashboardSkeleton />;
+  }
+
+  // 2. Profile error or missing profile
+  if (profileError || !profile) {
+    return (
+      <div className={CONTAINER_CLASSES}>
+        <section aria-labelledby="profile-error-heading" className="space-y-4">
+          <h1 id="profile-error-heading" className="text-[20px] font-semibold text-foreground">
+            Could not load profile
           </h1>
-          <p className="text-xs text-muted-foreground flex flex-wrap items-center gap-1.5 font-mono mt-1">
-            <span>{todayDateFormatted}</span>
-            <span className="text-muted-foreground/40" aria-hidden="true">/</span>
-            <span className="tabular-nums">Day {elapsedDays} of {resolvedHorizonDays}</span>
+          <p className="text-[15px] text-muted-foreground">
+            Your dashboard could not be opened right now.
           </p>
-        </div>
-
-        {/* Quiet Commitment Capacity Pill + 1-Click Utility Links (3-Click Rule) */}
-        <div className="flex items-center gap-2 shrink-0">
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-[12px] border border-border bg-card text-[12px] font-mono font-medium text-foreground tabular-nums">
-            <span
-              className={cn(
-                "size-2 rounded-full shrink-0",
-                activeFocus ? "bg-primary" : completedFocusToday ? "bg-primary" : "bg-muted-foreground/30",
-              )}
-              aria-hidden="true"
-            />
-            <span className="whitespace-nowrap">
-              {activeFocus ? "1 Focus" : completedFocusToday ? "1 Focus (Done)" : "0 Focus"}
-            </span>
-            <span className="text-muted-foreground/50">/</span>
-            <span className="text-muted-foreground whitespace-nowrap">{activeRoutines.length}/5 Routines</span>
-          </div>
-
-          <Link
-            to="/profile/history"
-            aria-label="Open task history"
-            title="Task History"
-            className="size-10 min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full border border-border/80 bg-card text-muted-foreground hover:text-foreground transition-colors active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <History className="size-4" aria-hidden="true" />
-          </Link>
-          <Link
-            to="/profile/settings"
-            aria-label="Open settings"
-            title="Settings"
-            className="size-10 min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full border border-border/80 bg-card text-muted-foreground hover:text-foreground transition-colors active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <Settings className="size-4" aria-hidden="true" />
-          </Link>
-        </div>
-      </header>
-
-      {/* Model 1 Factual, Dismissible 14-Day Reverse Trial Banner */}
-      {showTrialBanner && (
-        <div
-          role="region"
-          aria-label="Early Access Pro preview status"
-          className={cn(
-            "mt-4 rounded-[12px] border px-4 py-2.5 flex items-center justify-between gap-3 text-[13px]",
-            reverseTrial.inReminderWindow
-              ? "border-primary/40 bg-primary/10 text-foreground"
-              : "border-border bg-card text-muted-foreground"
+          {user ? (
+            <button
+              type="button"
+              onClick={() => void fetchProfile(user.id)}
+              className="inline-flex items-center justify-center min-h-[48px] px-5 border border-foreground bg-foreground text-background text-[15px] font-medium"
+            >
+              Try again
+            </button>
+          ) : (
+            <Link
+              to="/auth"
+              data-prevent-swipe
+              className="inline-flex items-center justify-center min-h-[48px] px-5 border border-foreground bg-foreground text-background text-[15px] font-medium"
+            >
+              Sign in
+            </Link>
           )}
-        >
-          <div className="flex items-center gap-2.5 min-w-0">
-            <Sparkles className="size-4 text-kinetic-ink shrink-0" aria-hidden="true" />
-            <p className="leading-snug">
-              {reverseTrial.isExpired ? (
-                !BILLING_LIVE ? (
-                  <>
-                    <strong className="text-foreground font-semibold">14-day Pro preview ended.</strong>{" "}
-                    Early Access remains unlocked at $0 while live store billing is offline.{" "}
-                    <Link to="/subscription" className="text-kinetic-ink underline underline-offset-2 font-medium">
-                      View plans
-                    </Link>
-                  </>
-                ) : (
-                  <>
-                    <strong className="text-foreground font-semibold">14-day Pro preview ended.</strong>{" "}
-                    Your Free plan includes 1 Focus, 5 Routines, and the ±10% cone on a 30-day cycle.{" "}
-                    <Link to="/subscription" className="text-kinetic-ink underline underline-offset-2 font-medium">
-                      Upgrade
-                    </Link>
-                  </>
-                )
-              ) : (
-                <>
-                  <strong className="text-foreground font-semibold">
-                    {reverseTrial.daysRemaining} {reverseTrial.daysRemaining === 1 ? "day" : "days"} left in your 14-day Pro preview.
-                  </strong>{" "}
-                  {reverseTrial.inReminderWindow
-                    ? "Includes 90-day horizons, Mentor auto-rebalance & Pause Mode. Free tier keeps 1 Focus + 5 Routines on a 30-day cycle."
-                    : "All Pro features are active with no card required."}{" "}
-                  <Link to="/subscription" className="text-kinetic-ink underline underline-offset-2 font-medium">
-                    Compare plans
-                  </Link>
-                </>
-              )}
-            </p>
-          </div>
+        </section>
+      </div>
+    );
+  }
+
+  // 3. Un-onboarded first-launch gate
+  if (!profile.has_completed_first_launch) {
+    return <FirstLaunchState name={profile.username || "there"} />;
+  }
+
+  // 4. Dashboard data loading skeleton
+  if (loading) {
+    return <DashboardSkeleton />;
+  }
+
+  // 5. Dashboard data error state
+  if (error) {
+    return (
+      <div className={CONTAINER_CLASSES}>
+        <section aria-labelledby="dashboard-error-heading" className="space-y-4">
+          <h1 id="dashboard-error-heading" className="text-[20px] font-semibold text-foreground">
+            Could not load tasks
+          </h1>
+          <p className="text-[15px] text-muted-foreground">
+            Check your connection and try loading again.
+          </p>
           <button
             type="button"
-            onClick={() => setSubState(dismissTrialBanner())}
-            aria-label="Dismiss preview notice"
-            className="min-h-[44px] min-w-[44px] -mr-2 flex items-center justify-center text-muted-foreground hover:text-foreground rounded-lg transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            onClick={() => void reload()}
+            className="inline-flex items-center justify-center min-h-[48px] px-5 border border-foreground bg-foreground text-background text-[15px] font-medium"
           >
-            <X className="size-4" aria-hidden="true" />
+            Try again
           </button>
-        </div>
-      )}
+        </section>
+      </div>
+    );
+  }
 
-      {/* ── 2. CONNECTED DAILY WORKSPACE (Workflow: Actions on Left / Context & Guidance on Right) ── */}
-      <div className="mt-6 lg:grid lg:grid-cols-12 lg:gap-6 lg:items-start space-y-6 lg:space-y-0">
-        {/* Left Column: Today's Actions (Primary Focus + Supporting Routines) */}
-        <div className="lg:col-span-7 space-y-6">
-          {/* Primary Focus Slot */}
-          {loading ? (
-            <section className="rounded-xl border border-border/80 bg-card p-6 milled-slab" aria-label="Loading today’s focus">
-              <div className="h-3 w-24 animate-pulse rounded bg-muted" />
-              <div className="mt-4 h-7 w-3/5 animate-pulse rounded bg-muted" />
-            </section>
-          ) : (
-            <AnimatePresence mode="wait" initial={false}>
-              {activeFocus ? (
-                <motion.div
-                  key={activeFocus.id}
-                  initial={{ opacity: 0, y: 8, scale: 0.985 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: -6, scale: 0.985 }}
-                  transition={TIS_SPRINGS.settle}
-                  className="isolate"
-                >
-                  <PrimaryActionPanel
-                    quest={activeFocus}
-                    completing={saving}
-                    onComplete={() => void handleComplete(activeFocus.id)}
-                    onEdit={setEditingQuest}
-                    onChooseQuest={chooseQuest}
-                    completedGoalQuests={goalStats.completed}
-                    horizonDays={pace?.targetCycleQuests ?? activeHorizonDays}
-                  />
-                  {completeError && (
-                    <div
-                      role="alert"
-                      className="mt-3 rounded-[12px] border border-border bg-muted/60 px-3.5 py-2.5 flex items-center gap-2 text-[13px] font-medium text-foreground"
-                    >
-                      <AlertCircle className="size-4 shrink-0" aria-hidden="true" />
-                      <span>That didn’t go through. You can try again.</span>
-                    </div>
-                  )}
-                </motion.div>
-              ) : completedFocusToday ? (
-                <motion.div
-                  key="focus-completed-card"
-                  initial={{ opacity: 0, y: 8, scale: 0.985 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: -6, scale: 0.985 }}
-                  transition={TIS_SPRINGS.settle}
-                  className="isolate rounded-[20px] milled-slab p-5 sm:p-7 border border-primary/35 bg-primary/[0.04]"
-                >
-                  <div className="flex items-center gap-2">
-                    <span className="flex size-7 items-center justify-center rounded-[12px] bg-primary/10 text-kinetic-ink border border-primary/25">
-                      <CheckCircle2 className="size-4" aria-hidden="true" />
-                    </span>
-                    <p className="text-xs font-mono font-medium text-kinetic-ink">
-                      Primary focus locked
-                    </p>
-                  </div>
-                  <h2 className="mt-3 text-xl sm:text-2xl font-bold tracking-tight text-foreground">
-                    {completedFocusToday.title}
-                  </h2>
-                  <p className="mt-1.5 text-[13px] sm:text-sm text-muted-foreground">
-                    Today&apos;s non-negotiable anchor is complete. Proceed with your supporting routines below or conclude your session.
-                  </p>
-                </motion.div>
-              ) : activeRoutines.length > 0 ? (
-                <motion.div
-                  key="focus-slot-open-card"
-                  initial={{ opacity: 0, y: 8, scale: 0.985 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: -6, scale: 0.985 }}
-                  transition={TIS_SPRINGS.settle}
-                  className="isolate rounded-[20px] border border-dashed border-primary/30 bg-primary/[0.02] p-5 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-                >
-                  <div>
-                    <span className="text-xs font-mono font-medium text-primary">
-                      Primary focus open
-                    </span>
-                    <h2 className="text-base sm:text-lg font-bold tracking-tight text-foreground mt-0.5">
-                      Anchor today with one decisive commitment
-                    </h2>
-                    <p className="text-[13px] text-muted-foreground mt-0.5 max-w-lg">
-                      Your routines are active below. Set your primary milestone to establish deterministic forward momentum.
-                    </p>
-                  </div>
-                  <Button
-                    onClick={chooseQuest}
-                    className="rounded-[12px] px-5 py-2.5 min-h-[44px] text-[13px] font-medium tracking-tight shrink-0 bg-primary hover:bg-primary-hover text-primary-foreground transition-colors duration-150 active:scale-[0.98] whitespace-nowrap"
-                  >
-                    Commit to Focus
-                    <ChevronRight className="size-3.5 ml-1" />
-                  </Button>
-                </motion.div>
-              ) : completedToday > 0 ? (
-                <DailyClosureCard
-                  key="daily-closure"
-                  completedToday={completedToday}
-                  onChooseQuest={chooseQuest}
-                />
-              ) : (
-                <RecoveryState
-                  key="recovery-state"
-                  onChooseQuest={chooseQuest}
-                  lastMissedQuest={lastMissedQuest}
-                  onRecommit={handleRecommit}
-                />
-              )}
-            </AnimatePresence>
+  const isDayZero =
+    !primaryFocusQuest &&
+    !completedFocusToday &&
+    activeRoutines.length === 0 &&
+    completedRoutinesToday.length === 0;
+
+  const isBusy = saving || pendingQuestId !== null;
+  const headerDateLabel = formatHeaderDate(effectiveTodayStr);
+  const timeWindowMeta = systemPrefs?.timeWindow
+    ? getTimeWindowMeta(systemPrefs.timeWindow)
+    : null;
+
+  const focusStepLabel =
+    primaryFocusQuest?.linkedToGoal && pace && pace.remainingGoalQuests > 0
+      ? `Goal step ${Math.min(pace.targetCycleQuests, pace.completedGoalQuests + 1)} of ${pace.targetCycleQuests}`
+      : null;
+
+  const progressPct =
+    pace && pace.targetCycleQuests > 0
+      ? Math.max(0, Math.min(100, Math.round((pace.completedGoalQuests / pace.targetCycleQuests) * 100)))
+      : 0;
+
+  const showTrialReminder =
+    BILLING_LIVE &&
+    entitlements.reverseTrial.inReminderWindow &&
+    !entitlements.reverseTrial.isDismissed;
+
+  const showZone4 = Boolean(mentorMessage) || showTrialReminder;
+
+  const editSlots = editingQuest
+    ? countReservedSlots(safeQuests, effectiveTodayStr, tz, editingQuest.id)
+    : null;
+
+  return (
+    <div className={CONTAINER_CLASSES}>
+      {/* Header Anchor — single compact row, no greeting or duplicated nav */}
+      <header className="pb-6 border-b border-border">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 min-w-0">
+            <h1 className="text-[15px] font-semibold text-foreground">{headerDateLabel}</h1>
+            {pace && (
+              <span className="text-[12px] text-muted-foreground tabular-nums whitespace-nowrap">
+                Day {Math.min(pace.elapsedDays, pace.cycleTotalDays)} of {pace.cycleTotalDays}
+              </span>
+            )}
+          </div>
+          {pace && (
+            <span className="text-[12px] font-medium text-muted-foreground whitespace-nowrap">
+              {paceDetails.badgeLabel}
+            </span>
+          )}
+        </div>
+        {isOfflineDateFallback && (
+          <p className="mt-2 text-[12px] text-muted-foreground" role="status">
+            Offline mode — showing tasks using your device date.
+          </p>
+        )}
+      </header>
+
+      {/* Main grid: identical DOM order across mobile (stacked) and xl desktop (asymmetric 2-col) */}
+      <div className="mt-8 grid grid-cols-1 gap-10 xl:grid-cols-[minmax(0,1fr)_320px] xl:gap-12 xl:items-start">
+        {/* Left column on xl: Action Zones (1 + 2) */}
+        <div className="min-w-0 space-y-10">
+          {actionError && (
+            <p
+              role="alert"
+              className="border border-border px-4 py-3 text-[12px] text-foreground"
+            >
+              {actionError}
+            </p>
           )}
 
-          {/* Supporting Routines (Directly following today's primary focus) */}
-          <section aria-labelledby="supporting-routines-heading" className="space-y-3">
-            <div className="flex items-center justify-between px-1">
-              <div className="flex items-center gap-2">
-                <h2 id="supporting-routines-heading" className="text-[13px] font-sans font-semibold text-muted-foreground">
-                  Supporting Routines ({activeRoutines.length} of 5)
-                </h2>
-                <span className="text-[13px] text-muted-foreground hidden sm:inline">/ Tap to complete</span>
-              </div>
-              <Link to="/quests" className="text-[13px] font-medium text-primary hover:underline whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md">
-                Manage routines →
-              </Link>
-            </div>
+          {/* Zone 1 — Primary Daily Focus */}
+          <section aria-labelledby="focus-heading">
+            <h2
+              id="focus-heading"
+              className="text-[12px] font-medium text-muted-foreground mb-3"
+            >
+              Primary focus
+            </h2>
 
-            {activeRoutines.length > 0 ? (
-              <ul className="divide-y divide-border/50 border-t border-b border-border/50">
-                <AnimatePresence mode="popLayout" initial={false}>
-                  {activeRoutines.map((routine) => (
-                    <SecondaryQuestItem
-                      key={routine.id}
-                      quest={routine}
-                      completing={saving}
-                      onComplete={handleComplete}
-                      onEdit={setEditingQuest}
-                      onReschedule={(id) => void handleRescheduleRoutine(id)}
-                    />
-                  ))}
-                </AnimatePresence>
-              </ul>
-            ) : activeFocus ? (
-              <div className="rounded-2xl border border-dashed border-border/70 px-4 py-3.5 flex items-center justify-between gap-3 text-[13px]">
-                <div>
-                  <p className="font-medium text-foreground">No supporting routines active today</p>
-                  <p className="text-muted-foreground mt-0.5">Add regular routines to reinforce daily habits alongside your focus.</p>
+            {primaryFocusQuest ? (
+              <article className="space-y-3">
+                <p className="text-[20px] sm:text-[24px] font-semibold leading-snug tracking-tight text-foreground break-words">
+                  {primaryFocusQuest.title}
+                </p>
+
+                {(focusStepLabel || timeWindowMeta) && (
+                  <p className="text-[12px] text-muted-foreground tabular-nums">
+                    {[focusStepLabel, timeWindowMeta ? `${timeWindowMeta.label} (${timeWindowMeta.hours})` : null]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </p>
+                )}
+
+                <div className="flex flex-wrap items-center gap-2 pt-2">
+                  <button
+                    type="button"
+                    disabled={isBusy}
+                    onClick={() => void handleComplete(primaryFocusQuest)}
+                    className="inline-flex items-center justify-center min-h-[48px] px-5 border border-foreground bg-foreground text-background text-[15px] font-medium whitespace-nowrap disabled:opacity-50"
+                  >
+                    Complete
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isBusy}
+                    onClick={() => setEditingQuest(primaryFocusQuest)}
+                    className="inline-flex items-center justify-center min-h-[48px] min-w-[48px] px-4 border border-border text-foreground text-[15px] font-medium whitespace-nowrap disabled:opacity-50"
+                  >
+                    Edit
+                  </button>
                 </div>
-                <Link to="/quests" className="text-kinetic-ink font-semibold hover:underline shrink-0 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md">
-                  Add routine
+              </article>
+            ) : completedFocusToday ? (
+              <article className="space-y-2">
+                <p className="text-[20px] font-semibold leading-snug text-foreground">
+                  {activeRoutines.length === 0
+                    ? "All daily items complete"
+                    : "Focus complete for today"}
+                </p>
+                <p className="text-[15px] text-muted-foreground break-words">
+                  {completedFocusToday.title}
+                </p>
+              </article>
+            ) : (
+              <div className="space-y-4">
+                <p className="text-[15px] text-muted-foreground">
+                  No primary focus is set for today.
+                </p>
+                <div>
+                  <Link
+                    to="/quests"
+                    data-prevent-swipe
+                    className="inline-flex items-center justify-center min-h-[48px] px-5 border border-foreground bg-foreground text-background text-[15px] font-medium whitespace-nowrap"
+                  >
+                    Set primary focus
+                  </Link>
+                </div>
+              </div>
+            )}
+          </section>
+
+          {/* Zone 2 — Supporting Routines (omitted on Day-0 for dignified silence) */}
+          {!isDayZero && (
+            <section aria-labelledby="routines-heading">
+              <div className="flex items-baseline justify-between gap-4 mb-3">
+                <h2
+                  id="routines-heading"
+                  className="text-[12px] font-medium text-muted-foreground tabular-nums"
+                >
+                  Routines · {activeRoutines.length}/{MAX_ROUTINE_SLOTS}
+                  {completedRoutinesToday.length > 0
+                    ? ` · ${completedRoutinesToday.length} done`
+                    : ""}
+                </h2>
+                <Link
+                  to="/quests"
+                  data-prevent-swipe
+                  className="inline-flex items-center min-h-[48px] px-2 -mr-2 text-[12px] font-medium text-muted-foreground whitespace-nowrap"
+                >
+                  Manage
                 </Link>
               </div>
-            ) : null}
-          </section>
+
+              {activeRoutines.length === 0 && completedRoutinesToday.length === 0 ? (
+                <div className="flex flex-wrap items-center justify-between gap-3 border-y border-border py-4">
+                  <p className="text-[15px] text-muted-foreground">
+                    No routines scheduled for today.
+                  </p>
+                  <Link
+                    to="/quests"
+                    data-prevent-swipe
+                    className="inline-flex items-center justify-center min-h-[48px] px-4 border border-border text-[15px] font-medium text-foreground whitespace-nowrap"
+                  >
+                    Add routine
+                  </Link>
+                </div>
+              ) : (
+                <ul className="border-y border-border divide-y divide-border">
+                  {activeRoutines.map((quest) => {
+                    const metaParts: string[] = [];
+                    if (quest.linkedToGoal) metaParts.push("Linked to goal");
+                    if (quest.scheduledFor && quest.scheduledFor === effectiveTodayStr) {
+                      metaParts.push("Scheduled today");
+                    }
+
+                    return (
+                      <li key={quest.id} className="flex items-start gap-2 py-2">
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          aria-label={`Complete ${quest.title}`}
+                          onClick={() => void handleComplete(quest)}
+                          className="min-h-[48px] min-w-[48px] -ml-[15px] shrink-0 flex items-center justify-center disabled:opacity-50"
+                        >
+                          <span
+                            aria-hidden="true"
+                            className="block h-[18px] w-[18px] border border-foreground/50"
+                          />
+                        </button>
+
+                        <div className="min-w-0 flex-1 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                          <div className="min-w-0 py-3">
+                            <p className="text-[15px] font-medium leading-snug text-foreground break-words">
+                              {quest.title}
+                            </p>
+                            {metaParts.length > 0 && (
+                              <p className="text-[12px] text-muted-foreground mt-0.5">
+                                {metaParts.join(" · ")}
+                              </p>
+                            )}
+                          </div>
+
+                          <div className="flex items-center gap-2 shrink-0 pb-1 sm:pb-0">
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              aria-label={`Move ${quest.title} to tomorrow`}
+                              onClick={() => void handleRescheduleTomorrow(quest)}
+                              className="inline-flex items-center justify-center min-h-[48px] min-w-[48px] px-3 border border-border text-[12px] font-medium text-muted-foreground whitespace-nowrap disabled:opacity-50"
+                            >
+                              Tomorrow
+                            </button>
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              aria-label={`Edit ${quest.title}`}
+                              onClick={() => setEditingQuest(quest)}
+                              className="inline-flex items-center justify-center min-h-[48px] min-w-[48px] px-3 border border-border text-[12px] font-medium text-foreground whitespace-nowrap disabled:opacity-50"
+                            >
+                              Edit
+                            </button>
+                          </div>
+                        </div>
+                      </li>
+                    );
+                  })}
+
+                  {completedRoutinesToday.map((quest) => (
+                    <li key={quest.id} className="flex items-start gap-2 py-2">
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        aria-label={`Undo completion for ${quest.title}`}
+                        onClick={() => void handleUndo(quest)}
+                        className="min-h-[48px] min-w-[48px] -ml-[15px] shrink-0 flex items-center justify-center disabled:opacity-50"
+                      >
+                        <span
+                          aria-hidden="true"
+                          className="flex h-[18px] w-[18px] items-center justify-center border border-muted-foreground bg-muted text-[12px] leading-none text-foreground"
+                        >
+                          ✓
+                        </span>
+                      </button>
+
+                      <div className="min-w-0 flex-1 py-3">
+                        <p className="text-[15px] leading-snug text-muted-foreground line-through break-words">
+                          {quest.title}
+                        </p>
+                        <p className="text-[12px] text-muted-foreground mt-0.5">
+                          Done today
+                        </p>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          )}
         </div>
 
-        {/* Right Column: Borderless Telemetry Rail & Left-Accented Mentor Callout */}
-        <div className="lg:col-span-5 space-y-6 lg:border-l lg:border-border/50 lg:pl-6">
-          <aside
-            aria-label="Goal projection and safety buffer"
-            className="divide-y divide-border/50 border-y border-border/50 lg:border-t-0"
-          >
-            {/* Metric 1: Projected Finish Hero */}
-            <div className="py-4 first:pt-2 space-y-1.5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[12px] font-medium text-muted-foreground">
-                  Projected finish
-                </span>
-                <Link
-                  to="/journey"
-                  className="text-kinetic-ink text-[13px] font-medium hover:underline inline-flex items-center gap-0.5 min-h-[44px] -my-2 shrink-0 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md"
-                >
-                  <span>View curve</span>
-                  <ChevronRight className="size-3.5" aria-hidden="true" />
-                </Link>
-              </div>
-              <div className="font-mono text-[40px] leading-none font-semibold tracking-tight text-foreground tabular-nums">
-                {projectedFinish}
-              </div>
-              <p
-                className={cn(
-                  "text-[13px] font-medium leading-snug pt-0.5",
-                  pace?.paceStatus === "complete" || pace?.isEarlyArrival
-                    ? "text-kinetic-ink"
-                    : "text-muted-foreground",
-                )}
-              >
-                {finishDeltaLabel}
-              </p>
-            </div>
-
-            {/* Metric 2: Safety Buffer Dots (exact count == bufferDaysTotal) */}
-            <div className="py-4 space-y-2.5">
-              <div className="flex items-baseline justify-between gap-2">
-                <span className="text-[13px] font-medium text-muted-foreground">
-                  Safety buffer
-                </span>
-                <span className="font-mono text-[13px] font-semibold text-kinetic-ink tabular-nums">
-                  {bufferDaysRemaining} flex {bufferDaysRemaining === 1 ? "day" : "days"} left
-                </span>
-              </div>
-              <div
-                className="flex flex-wrap items-center gap-1.5"
-                role="img"
-                aria-label={`${bufferDaysRemaining} of ${bufferDaysTotal} flex buffer days remaining`}
-              >
-                {Array.from({ length: bufferDaysTotal }, (_, index) => {
-                  const isFilled = index < bufferDaysRemaining;
-                  return (
-                    <span
-                      key={index}
-                      className={cn(
-                        "size-2 rounded-full transition-colors",
-                        isFilled ? "bg-kinetic" : "bg-muted-foreground/25",
-                      )}
-                    />
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Metric 3: Horizon Cycle Progress */}
-            <div className="py-4 space-y-2">
-              <div className="flex items-baseline justify-between gap-2">
-                <span className="text-[13px] font-medium text-muted-foreground">
-                  Cycle progress
-                </span>
-                <span className="font-mono text-[13px] font-semibold text-foreground tabular-nums">
-                  {elapsedDays} / {resolvedHorizonDays} days
-                </span>
-              </div>
-              <div className="h-1.5 w-full rounded-full bg-muted overflow-hidden">
-                <div
-                  className="h-full w-full origin-left bg-kinetic rounded-full transition-transform duration-500 ease-smooth"
-                  style={{
-                    transform: `scaleX(${Math.min(100, Math.round((elapsedDays / Math.max(1, resolvedHorizonDays)) * 100)) / 100})`,
-                  }}
-                />
-              </div>
-            </div>
-          </aside>
-
-          {/* Editorial Left-Accent Mentor Signal (No Outer Card Box) */}
-          {topMentorSignal && (
-            <aside
-              aria-label="Mentor Advisory Note"
-              className="border-l-2 border-kinetic-ink pl-3.5 py-1 flex items-center justify-between gap-3"
+        {/* Right column on xl: Read-only Orientation Zones (3 + 4) */}
+        <div className="min-w-0 space-y-10 border-t border-border pt-10 xl:border-t-0 xl:border-l xl:pt-0 xl:pl-8">
+          {/* Zone 3 — Goal Horizon, Projected Finish & ±10% Buffer */}
+          <section aria-labelledby="horizon-heading">
+            <h2
+              id="horizon-heading"
+              className="text-[12px] font-medium text-muted-foreground mb-3"
             >
-              <div className="min-w-0">
-                <p className="text-[13px] font-medium text-kinetic-ink">
-                  Mentor Note
-                </p>
-                <p className="text-[13px] text-foreground/90 mt-0.5 leading-relaxed line-clamp-2">
-                  {topMentorSignal}
-                </p>
+              Goal horizon
+            </h2>
+
+            {!primaryGoal || !pace ? (
+              <div className="space-y-4">
+                <p className="text-[15px] text-muted-foreground">No goal set.</p>
+                <div>
+                  <Link
+                    to="/profile"
+                    data-prevent-swipe
+                    className="inline-flex items-center justify-center min-h-[48px] px-4 border border-border text-[15px] font-medium text-foreground whitespace-nowrap"
+                  >
+                    Set goal
+                  </Link>
+                </div>
               </div>
-              <Link
-                to="/mentor"
-                className="inline-flex items-center gap-1 min-h-[44px] px-3 rounded-[12px] bg-secondary hover:bg-secondary/80 text-[13px] font-medium text-foreground shrink-0 active:scale-[0.98] whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            ) : isDayZero ? (
+              <div className="space-y-3">
+                <p className="text-[15px] font-medium leading-snug text-foreground break-words">
+                  {primaryGoal}
+                </p>
+                <p className="text-[12px] text-muted-foreground tabular-nums">
+                  {pace.horizonExtensionDays > 0
+                    ? `Projected finish ${pace.projectedFinishDateFormatted} (+${pace.horizonExtensionDays} ${pace.horizonExtensionDays === 1 ? "day" : "days"} extended target)`
+                    : `Projected finish ${pace.projectedFinishDateFormatted}`}{" "}
+                  · {pace.bufferDaysTotal} flex days (±10%)
+                </p>
+                <div className="pt-1">
+                  <Link
+                    to="/journey"
+                    data-prevent-swipe
+                    className="inline-flex items-center justify-center min-h-[48px] px-4 border border-border text-[15px] font-medium text-foreground whitespace-nowrap"
+                  >
+                    View trajectory
+                  </Link>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-5">
+                <p className="text-[15px] font-medium leading-snug text-foreground break-words">
+                  {primaryGoal}
+                </p>
+
+                <dl className="space-y-5">
+                  <div>
+                    <dt className="text-[12px] text-muted-foreground">Projected finish</dt>
+                    <dd className="mt-0.5">
+                      <p className="text-[20px] font-semibold tabular-nums text-foreground">
+                        {pace.projectedFinishDateFormatted}
+                      </p>
+                      <p className="text-[12px] text-muted-foreground tabular-nums mt-0.5">
+                        {pace.remainingGoalQuests === 0
+                          ? "All goal steps complete."
+                          : pace.horizonExtensionDays > 0
+                            ? `+${pace.horizonExtensionDays} ${pace.horizonExtensionDays === 1 ? "day" : "days"} extended target (${pace.targetDateFormatted})`
+                            : pace.isEarlyArrival
+                              ? "Ahead of target date."
+                              : "On target date."}
+                      </p>
+                    </dd>
+                  </div>
+
+                  <div>
+                    <dt className="text-[12px] text-muted-foreground">Goal progress</dt>
+                    <dd className="mt-1.5">
+                      <div
+                        role="progressbar"
+                        aria-valuemin={0}
+                        aria-valuemax={pace.targetCycleQuests}
+                        aria-valuenow={Math.min(pace.completedGoalQuests, pace.targetCycleQuests)}
+                        aria-label="Goal progress"
+                        className="h-2 w-full bg-muted border border-border overflow-hidden"
+                      >
+                        <div
+                          className="h-full bg-foreground/50"
+                          style={{ width: `${progressPct}%` }}
+                        />
+                      </div>
+                      <p className="text-[12px] text-muted-foreground tabular-nums mt-1.5">
+                        {pace.completedGoalQuests} / {pace.targetCycleQuests} goal steps
+                      </p>
+                    </dd>
+                  </div>
+
+                  <div>
+                    <dt className="text-[12px] text-muted-foreground">Flex buffer (±10%)</dt>
+                    <dd className="mt-0.5">
+                      <p className="text-[15px] font-medium tabular-nums text-foreground">
+                        {pace.bufferDaysRemaining} / {pace.bufferDaysTotal} flex days
+                      </p>
+                      {activePauseToday && (
+                        <p className="text-[12px] text-muted-foreground tabular-nums mt-0.5">
+                          Paused today ({activePauseToday.startDate} to {activePauseToday.endDate})
+                        </p>
+                      )}
+                    </dd>
+                  </div>
+                </dl>
+
+                {weeklyCadence.length > 0 && (
+                  <div className="border-t border-border pt-4">
+                    <p className="text-[12px] text-muted-foreground mb-2">Last 7 days</p>
+                    <ol className="grid grid-cols-7 gap-1" aria-label="Last 7 days activity">
+                      {weeklyCadence.map((day) => (
+                        <li
+                          key={day.dateStr}
+                          aria-current={day.isToday ? "date" : undefined}
+                          className="flex flex-col items-center gap-1 text-[12px] tabular-nums"
+                        >
+                          <span className={day.isToday ? "font-semibold text-foreground" : "text-muted-foreground"}>
+                            {day.dayLabel}
+                          </span>
+                          <span
+                            aria-hidden="true"
+                            className={
+                              day.completed
+                                ? "block h-2.5 w-2.5 bg-foreground"
+                                : "block h-2.5 w-2.5 border border-foreground/30"
+                            }
+                          />
+                          <span className="sr-only">
+                            {formatCadenceDayLabel(day.dateStr)}: {day.completed ? "done" : "open"}
+                          </span>
+                        </li>
+                      ))}
+                    </ol>
+                  </div>
+                )}
+
+                <div>
+                  <Link
+                    to="/journey"
+                    data-prevent-swipe
+                    className="inline-flex items-center justify-center min-h-[48px] px-4 border border-border text-[15px] font-medium text-foreground whitespace-nowrap"
+                  >
+                    View trajectory
+                  </Link>
+                </div>
+              </div>
+            )}
+          </section>
+
+          {/* Zone 4 — Conditional Low-Frequency Context / Mentor Note */}
+          {showZone4 && (
+            <aside
+              aria-labelledby="mentor-heading"
+              className="border-t border-border pt-10 space-y-4"
+            >
+              <h2
+                id="mentor-heading"
+                className="text-[12px] font-medium text-muted-foreground"
               >
-                <span>Review</span>
-                <ChevronRight className="size-3.5" aria-hidden="true" />
-              </Link>
+                Mentor note
+              </h2>
+
+              {mentorMessage && (
+                <div className="space-y-2">
+                  <p className="text-[15px] leading-snug text-foreground">
+                    {mentorMessage.text}
+                  </p>
+                  {mentorMessage.nextStep && (
+                    <p className="text-[12px] leading-snug text-muted-foreground">
+                      {mentorMessage.nextStep}
+                    </p>
+                  )}
+                  <div className="pt-1">
+                    <Link
+                      to="/mentor"
+                      data-prevent-swipe
+                      className="inline-flex items-center justify-center min-h-[48px] px-4 border border-border text-[15px] font-medium text-foreground whitespace-nowrap"
+                    >
+                      Open Mentor
+                    </Link>
+                  </div>
+                </div>
+              )}
+
+              {showTrialReminder && (
+                <div className="border-t border-border pt-4 space-y-2">
+                  <p className="text-[12px] text-muted-foreground tabular-nums">
+                    {entitlements.reverseTrial.daysRemaining} days left in your Pro preview.
+                  </p>
+                  <Link
+                    to="/subscription"
+                    data-prevent-swipe
+                    className="inline-flex items-center justify-center min-h-[48px] px-4 border border-border text-[12px] font-medium text-foreground whitespace-nowrap"
+                  >
+                    View plan
+                  </Link>
+                </div>
+              )}
             </aside>
           )}
         </div>
       </div>
 
-      <EditTaskDialog
-        quest={editingQuest}
-        open={Boolean(editingQuest)}
-        saving={saving}
-        goalLabel={profile?.primary_goal ?? undefined}
-        focusAvailable={!activeFocus && !completedFocusToday}
-        routineAvailable={activeRoutines.length < MAX_ROUTINE_SLOTS}
-        todayStr={todayStr}
-        onOpenChange={(open) => {
-          if (!open) setEditingQuest(null);
-        }}
-        onSave={handleSaveEdit}
-      />
-    </motion.div>
+      {/* Existing EditTaskDialog mounted unchanged only when opened */}
+      {editingQuest && editSlots && (
+        <EditTaskDialog
+          quest={editingQuest}
+          open={true}
+          saving={saving}
+          goalLabel={primaryGoal ?? undefined}
+          focusAvailable={editSlots.focusCount < 1}
+          routineAvailable={editSlots.routineCount < MAX_ROUTINE_SLOTS}
+          todayWeekday={todayWeekday}
+          todayStr={effectiveTodayStr}
+          onOpenChange={(open) => {
+            if (!open) setEditingQuest(null);
+          }}
+          onSave={handleSaveEdit}
+        />
+      )}
+    </div>
   );
 }

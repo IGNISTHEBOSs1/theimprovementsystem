@@ -25,11 +25,27 @@ function normalizeHeaders(headersInit?: HeadersInit): Record<string, string> {
   return result;
 }
 
+function buildSafeResponseHeaders(rawHeaders?: Record<string, string>): Headers {
+  const headers = new Headers();
+  if (!rawHeaders || typeof rawHeaders !== 'object') return headers;
+  const skip = new Set(['content-encoding', 'transfer-encoding', 'content-length']);
+  for (const [key, value] of Object.entries(rawHeaders)) {
+    if (!key || value == null) continue;
+    if (skip.has(key.toLowerCase())) continue;
+    try {
+      headers.append(key, Array.isArray(value) ? value.join(', ') : String(value));
+    } catch {
+      // Skip malformed header entries returned by native HttpURLConnection
+    }
+  }
+  return headers;
+}
+
 /**
  * Resilient fetch for Supabase calls:
  * 1. Uses standard fetch() first.
  * 2. On Android/iOS native WebViews, if WebView fetch fails (e.g. QUIC/DNS/socket reset),
- *    falls back to CapacitorHttp native networking (OkHttp/HttpURLConnection).
+ *    falls back to CapacitorHttp native networking (HttpURLConnection).
  * 3. On web, retries once after 350ms on transient network failures.
  */
 const resilientFetch: typeof fetch = async (input, init) => {
@@ -37,17 +53,30 @@ const resilientFetch: typeof fetch = async (input, init) => {
     return await fetch(input, init);
   } catch (err) {
     if (Capacitor.isNativePlatform()) {
+      const isRequest = typeof Request !== 'undefined' && input instanceof Request;
       const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
-      const method = (init?.method ?? 'GET').toUpperCase();
-      const headers = normalizeHeaders(init?.headers);
-      let data: unknown = init?.body;
-      if (typeof data === 'string') {
-        const contentType = headers['content-type'] || headers['Content-Type'] || '';
-        if (contentType.includes('application/json')) {
+      const method = (init?.method ?? (isRequest ? input.method : 'GET')).toUpperCase();
+      const headers = normalizeHeaders(init?.headers ?? (isRequest ? input.headers : undefined));
+
+      let data: unknown = undefined;
+      if (method !== 'GET' && method !== 'HEAD') {
+        data = init?.body;
+        if (data === undefined && isRequest) {
           try {
-            data = JSON.parse(data);
+            const text = await input.clone().text();
+            if (text) data = text;
           } catch {
-            // Keep raw string
+            // Leave body undefined if Request body cannot be cloned/read
+          }
+        }
+        if (typeof data === 'string') {
+          const contentType = headers['content-type'] || headers['Content-Type'] || '';
+          if (contentType.includes('application/json')) {
+            try {
+              data = JSON.parse(data);
+            } catch {
+              // Keep raw string
+            }
           }
         }
       }
@@ -61,16 +90,22 @@ const resilientFetch: typeof fetch = async (input, init) => {
         readTimeout: 15000,
       });
 
-      const responseBody =
-        typeof nativeRes.data === 'string'
+      const status =
+        typeof nativeRes.status === 'number' && nativeRes.status >= 200 && nativeRes.status <= 599
+          ? nativeRes.status
+          : 502;
+      const isNullBodyStatus = status === 204 || status === 205 || status === 304;
+      const responseBody = isNullBodyStatus
+        ? null
+        : typeof nativeRes.data === 'string'
           ? nativeRes.data
           : nativeRes.data == null
             ? ''
             : JSON.stringify(nativeRes.data);
 
       return new Response(responseBody, {
-        status: nativeRes.status,
-        headers: nativeRes.headers,
+        status,
+        headers: buildSafeResponseHeaders(nativeRes.headers),
       });
     }
 
