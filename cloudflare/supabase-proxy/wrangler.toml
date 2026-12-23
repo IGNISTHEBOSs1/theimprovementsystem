@@ -1,0 +1,6 @@
+name = "kinetic-supabase-proxy"
+main = "src/index.ts"
+compatibility_date = "2024-12-01"
+
+[vars]
+SUPABASE_UPSTREAM = "https://xbrzrxfntixkiykfczjf.supabase.co"

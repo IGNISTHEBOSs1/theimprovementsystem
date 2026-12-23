@@ -1,4 +1,5 @@
-import { ToastAction } from "@/components/ui/toast";
+import { toast as sonnerToast } from "sonner";
+import { TaskNotification } from "@/components/ui/task-notification";
 import { toast } from "@/hooks/use-toast";
 import { triggerHaptic } from "@/lib/haptics";
 
@@ -33,16 +34,21 @@ function defaultShowUndoToast(
   descriptor: ToastActionDescriptor,
   onUndo: () => void,
 ) {
-  toast({
-    title: descriptor.title,
-    description: descriptor.description,
-    duration: descriptor.duration,
-    action: (
-      <ToastAction altText={`Undo ${descriptor.description}`} onClick={onUndo}>
-        Undo
-      </ToastAction>
+  sonnerToast.custom(
+    (toastId) => (
+      <TaskNotification
+        taskName={descriptor.description}
+        onUndo={() => {
+          sonnerToast.dismiss(toastId);
+          onUndo();
+        }}
+      />
     ),
-  });
+    {
+      duration: descriptor.duration,
+      position: "bottom-center",
+    },
+  );
 }
 
 function defaultOnUndoError() {

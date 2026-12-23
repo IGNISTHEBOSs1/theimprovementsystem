@@ -4,7 +4,50 @@ import type { Database } from './types';
 import { logNetworkError, logSupabaseError, PERF_THRESHOLDS_MS } from '@/lib/devDiagnostics';
 
 const SUPABASE_URL = "https://xbrzrxfntixkiykfczjf.supabase.co";
+const DEFAULT_SUPABASE_PROXY_URL = "https://kinetic-supabase-proxy.arjunoct600.workers.dev";
+const SUPABASE_PROXY_URL =
+  (import.meta.env?.VITE_SUPABASE_PROXY_URL as string | undefined)?.trim().replace(/\/+$/, "") ||
+  DEFAULT_SUPABASE_PROXY_URL;
 const SUPABASE_PUBLISHABLE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhicnpyeGZudGl4a2l5a2ZjempmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzM4MzgxODQsImV4cCI6MjA4OTQxNDE4NH0.pnPti3O2u14daEWAen3Y2LvZHXeFYMFg7bWLJmXr-ZA";
+
+function rewriteToProxyUrl(url: string): string | null {
+  if (!SUPABASE_PROXY_URL || !url.startsWith(SUPABASE_URL)) return null;
+  return SUPABASE_PROXY_URL + url.slice(SUPABASE_URL.length);
+}
+
+async function nativeRequest(
+  url: string,
+  method: string,
+  headers: Record<string, string>,
+  data: unknown,
+): Promise<Response> {
+  const nativeRes = await CapacitorHttp.request({
+    url,
+    method,
+    headers,
+    data,
+    connectTimeout: 12000,
+    readTimeout: 15000,
+  });
+
+  const status =
+    typeof nativeRes.status === 'number' && nativeRes.status >= 200 && nativeRes.status <= 599
+      ? nativeRes.status
+      : 502;
+  const isNullBodyStatus = status === 204 || status === 205 || status === 304;
+  const responseBody = isNullBodyStatus
+    ? null
+    : typeof nativeRes.data === 'string'
+      ? nativeRes.data
+      : nativeRes.data == null
+        ? ''
+        : JSON.stringify(nativeRes.data);
+
+  return new Response(responseBody, {
+    status,
+    headers: buildSafeResponseHeaders(nativeRes.headers),
+  });
+}
 
 function normalizeHeaders(headersInit?: HeadersInit): Record<string, string> {
   const result: Record<string, string> = {};
@@ -46,67 +89,59 @@ function buildSafeResponseHeaders(rawHeaders?: Record<string, string>): Headers 
  * 1. Uses standard fetch() first.
  * 2. On Android/iOS native WebViews, if WebView fetch fails (e.g. QUIC/DNS/socket reset),
  *    falls back to CapacitorHttp native networking (HttpURLConnection).
- * 3. On web, retries once after 350ms on transient network failures.
+ * 3. If direct *.supabase.co fails (e.g. IPv6-only Wi-Fi with no IPv4 route) and
+ *    VITE_SUPABASE_PROXY_URL is configured, retries via the dual-stack Cloudflare Worker proxy.
+ * 4. On web without a proxy, retries once after 350ms on transient network failures.
  */
 const resilientFetch: typeof fetch = async (input, init) => {
   try {
     return await fetch(input, init);
   } catch (err) {
-    if (Capacitor.isNativePlatform()) {
-      const isRequest = typeof Request !== 'undefined' && input instanceof Request;
-      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
-      const method = (init?.method ?? (isRequest ? input.method : 'GET')).toUpperCase();
-      const headers = normalizeHeaders(init?.headers ?? (isRequest ? input.headers : undefined));
+    const isRequest = typeof Request !== 'undefined' && input instanceof Request;
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+    const method = (init?.method ?? (isRequest ? input.method : 'GET')).toUpperCase();
+    const headers = normalizeHeaders(init?.headers ?? (isRequest ? input.headers : undefined));
+    const proxyUrl = rewriteToProxyUrl(url);
 
-      let data: unknown = undefined;
-      if (method !== 'GET' && method !== 'HEAD') {
-        data = init?.body;
-        if (data === undefined && isRequest) {
-          try {
-            const text = await input.clone().text();
-            if (text) data = text;
-          } catch {
-            // Leave body undefined if Request body cannot be cloned/read
-          }
+    let rawBody: BodyInit | null | undefined = init?.body;
+    let parsedData: unknown = undefined;
+    if (method !== 'GET' && method !== 'HEAD') {
+      if (rawBody === undefined && isRequest) {
+        try {
+          const text = await input.clone().text();
+          if (text) rawBody = text;
+        } catch {
+          // Leave body undefined if Request body cannot be cloned/read
         }
-        if (typeof data === 'string') {
-          const contentType = headers['content-type'] || headers['Content-Type'] || '';
-          if (contentType.includes('application/json')) {
-            try {
-              data = JSON.parse(data);
-            } catch {
-              // Keep raw string
-            }
+      }
+      parsedData = rawBody;
+      if (typeof parsedData === 'string') {
+        const contentType = headers['content-type'] || headers['Content-Type'] || '';
+        if (contentType.includes('application/json')) {
+          try {
+            parsedData = JSON.parse(parsedData);
+          } catch {
+            // Keep raw string
           }
         }
       }
+    }
 
-      const nativeRes = await CapacitorHttp.request({
-        url,
-        method,
-        headers,
-        data,
-        connectTimeout: 12000,
-        readTimeout: 15000,
-      });
+    if (Capacitor.isNativePlatform()) {
+      try {
+        return await nativeRequest(url, method, headers, parsedData);
+      } catch (nativeErr) {
+        if (!proxyUrl) throw nativeErr;
+        try {
+          return await fetch(proxyUrl, { method, headers, body: rawBody ?? undefined });
+        } catch {
+          return await nativeRequest(proxyUrl, method, headers, parsedData);
+        }
+      }
+    }
 
-      const status =
-        typeof nativeRes.status === 'number' && nativeRes.status >= 200 && nativeRes.status <= 599
-          ? nativeRes.status
-          : 502;
-      const isNullBodyStatus = status === 204 || status === 205 || status === 304;
-      const responseBody = isNullBodyStatus
-        ? null
-        : typeof nativeRes.data === 'string'
-          ? nativeRes.data
-          : nativeRes.data == null
-            ? ''
-            : JSON.stringify(nativeRes.data);
-
-      return new Response(responseBody, {
-        status,
-        headers: buildSafeResponseHeaders(nativeRes.headers),
-      });
+    if (proxyUrl) {
+      return await fetch(proxyUrl, { method, headers, body: rawBody ?? undefined });
     }
 
     await new Promise((resolve) => setTimeout(resolve, 350));
