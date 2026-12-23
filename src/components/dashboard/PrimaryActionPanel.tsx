@@ -177,14 +177,16 @@ interface SwipeToCompleteProps {
   linkedToGoal?: boolean;
   stepNumber?: number;
   totalSteps?: number;
+  className?: string;
 }
 
-function SwipeToComplete({
+export function SwipeToComplete({
   completing,
   onComplete,
   linkedToGoal = false,
   stepNumber,
   totalSteps = 90,
+  className,
 }: SwipeToCompleteProps) {
   const shouldReduceMotion = useReducedMotion();
   const trackRef = useRef<HTMLButtonElement>(null);
@@ -480,7 +482,8 @@ function SwipeToComplete({
       className={cn(
         "relative isolate flex h-12 w-full sm:w-64 sm:shrink-0 items-center overflow-hidden rounded-full px-1 text-left touch-none select-none border glass-slider-track focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring whitespace-nowrap",
         thresholdMet && !isDone && "glass-slider-track-ready",
-        isDone && "border-primary/60 bg-primary/15"
+        isDone && "border-primary/60 bg-primary/15",
+        className,
       )}
       aria-label={
         isDone
