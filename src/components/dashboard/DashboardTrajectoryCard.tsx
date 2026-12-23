@@ -20,7 +20,7 @@ const ARC_SWEEP_DEG = 230;
 const ARC_CX = 140;
 const ARC_CY = 122;
 const ARC_INNER_R = 88;
-const ARC_OUTER_R = 108;
+const ARC_OUTER_R = 107;
 
 export function DashboardTrajectoryCard({
   projectedFinish,
@@ -36,8 +36,18 @@ export function DashboardTrajectoryCard({
   const safeHorizon = Math.max(1, resolvedHorizonDays);
   const progressRatio = Math.min(1, Math.max(0, elapsedDays / safeHorizon));
   const filledTicks = Math.round(progressRatio * ARC_TICK_COUNT);
+  const activeTickIndex =
+    filledTicks > 0 ? Math.min(ARC_TICK_COUNT - 1, filledTicks - 1) : 0;
   const safeBufferTotal = Math.max(1, bufferDaysTotal);
   const safeBufferRemaining = Math.max(0, Math.min(safeBufferTotal, bufferDaysRemaining));
+
+  // Arc foot positions for quiet mono end-cap markers ("1" and horizon)
+  const startRad = (ARC_START_DEG * Math.PI) / 180;
+  const endRad = ((ARC_START_DEG + ARC_SWEEP_DEG) * Math.PI) / 180;
+  const startLabelX = ARC_CX + Math.cos(startRad) * (ARC_OUTER_R + 6);
+  const startLabelY = ARC_CY + Math.sin(startRad) * (ARC_OUTER_R + 6) + 16;
+  const endLabelX = ARC_CX + Math.cos(endRad) * (ARC_OUTER_R + 6);
+  const endLabelY = ARC_CY + Math.sin(endRad) * (ARC_OUTER_R + 6) + 16;
 
   return (
     <section
@@ -58,10 +68,10 @@ export function DashboardTrajectoryCard({
         </Link>
       </div>
 
-      {/* Segmented Radial Arc Gauge framing Projected Finish */}
-      <div className="relative mt-2 mx-auto w-full max-w-[280px] aspect-[280/174]">
+      {/* Tactile Dual-State Bezel Arc Gauge framing Projected Finish */}
+      <div className="relative mt-2 mx-auto w-full max-w-[292px] aspect-[280/192]">
         <svg
-          viewBox="0 0 280 174"
+          viewBox="0 0 280 192"
           className="w-full h-full overflow-visible"
           role="img"
           aria-label={`Cycle progress: ${elapsedDays} of ${safeHorizon} days elapsed`}
@@ -70,11 +80,14 @@ export function DashboardTrajectoryCard({
             const angleDeg =
               ARC_START_DEG + (i / (ARC_TICK_COUNT - 1)) * ARC_SWEEP_DEG;
             const rad = (angleDeg * Math.PI) / 180;
-            const x1 = ARC_CX + Math.cos(rad) * ARC_INNER_R;
-            const y1 = ARC_CY + Math.sin(rad) * ARC_INNER_R;
-            const x2 = ARC_CX + Math.cos(rad) * ARC_OUTER_R;
-            const y2 = ARC_CY + Math.sin(rad) * ARC_OUTER_R;
+            const isActive = i === activeTickIndex && filledTicks > 0;
             const isFilled = i < filledTicks;
+            const innerR = isActive ? ARC_INNER_R - 2 : ARC_INNER_R;
+            const outerR = isActive ? ARC_OUTER_R + 6 : ARC_OUTER_R;
+            const x1 = ARC_CX + Math.cos(rad) * innerR;
+            const y1 = ARC_CY + Math.sin(rad) * innerR;
+            const x2 = ARC_CX + Math.cos(rad) * outerR;
+            const y2 = ARC_CY + Math.sin(rad) * outerR;
 
             return (
               <line
@@ -84,18 +97,40 @@ export function DashboardTrajectoryCard({
                 x2={x2.toFixed(2)}
                 y2={y2.toFixed(2)}
                 stroke={
-                  isFilled
+                  isActive
                     ? "hsl(var(--primary))"
-                    : "hsl(var(--muted-foreground) / 0.22)"
+                    : isFilled
+                      ? "hsl(var(--primary) / 0.72)"
+                      : "hsl(var(--muted-foreground) / 0.22)"
                 }
-                strokeWidth="6"
+                strokeWidth={isActive ? "7" : "5.5"}
                 strokeLinecap="round"
               />
             );
           })}
+
+          {/* Subtle mono end-cap markers beneath the arc feet */}
+          <text
+            x={startLabelX.toFixed(1)}
+            y={startLabelY.toFixed(1)}
+            textAnchor="middle"
+            className="fill-muted-foreground font-mono text-[11px]"
+            aria-hidden="true"
+          >
+            1
+          </text>
+          <text
+            x={endLabelX.toFixed(1)}
+            y={endLabelY.toFixed(1)}
+            textAnchor="middle"
+            className="fill-muted-foreground font-mono text-[11px]"
+            aria-hidden="true"
+          >
+            {safeHorizon}
+          </text>
         </svg>
 
-        <div className="absolute inset-x-0 bottom-3 flex flex-col items-center text-center pointer-events-none px-6">
+        <div className="absolute inset-x-0 bottom-7 flex flex-col items-center text-center pointer-events-none px-6">
           <span className="text-[12px] font-medium text-muted-foreground">
             Projected finish
           </span>
@@ -104,8 +139,10 @@ export function DashboardTrajectoryCard({
           </span>
           <span
             className={cn(
-              "mt-2 text-[12px] font-mono font-medium leading-none",
-              isPositiveDelta ? "text-kinetic-ink" : "text-muted-foreground",
+              "mt-2.5 inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-mono font-medium leading-tight",
+              isPositiveDelta
+                ? "border-primary/35 bg-primary/10 text-kinetic-ink"
+                : "border-border bg-muted text-muted-foreground",
             )}
           >
             {finishDeltaLabel}

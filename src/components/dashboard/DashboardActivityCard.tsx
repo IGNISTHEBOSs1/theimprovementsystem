@@ -17,7 +17,7 @@ export function DashboardActivityCard({ cells }: DashboardActivityCardProps) {
         28 days
       </h2>
 
-      <div className="mt-4 grid grid-cols-7 gap-2 text-center">
+      <div className="mt-4 grid grid-cols-7 gap-1.5 text-center">
         {WEEKDAY_HEADERS.map((label, idx) => (
           <span
             key={idx}
@@ -43,17 +43,17 @@ export function DashboardActivityCard({ cells }: DashboardActivityCardProps) {
                 title={cell.label}
                 aria-label={cell.label}
                 className={cn(
-                  "size-7 sm:size-8 rounded-full flex items-center justify-center font-mono text-[11px] tabular-nums transition-colors duration-150",
+                  "size-8 sm:size-9 rounded-[7px] flex items-center justify-center font-mono text-[11px] tabular-nums transition-colors duration-150",
                   level === "future" &&
-                    "border border-dashed border-border/50 text-muted-foreground/35",
+                    "border border-dashed border-border/55 bg-transparent text-muted-foreground/35",
                   level === "none" &&
-                    "bg-muted/80 border border-border/50 text-muted-foreground/75",
+                    "bg-muted/80 border border-border/45 text-muted-foreground/75",
                   level === "low" &&
-                    "bg-primary/25 border border-primary/50 text-kinetic-ink font-medium",
+                    "bg-primary/25 border border-primary/45 text-kinetic-ink font-medium",
                   level === "high" &&
                     "bg-primary text-primary-foreground font-semibold",
                   cell.isToday &&
-                    "ring-2 ring-foreground/85 ring-offset-2 ring-offset-card",
+                    "ring-[1.5px] ring-foreground/90 ring-offset-2 ring-offset-card",
                 )}
               >
                 {cell.dayNumber}
@@ -65,15 +65,15 @@ export function DashboardActivityCard({ cells }: DashboardActivityCardProps) {
 
       <div className="mt-4 pt-3 border-t border-border/50 flex flex-wrap items-center justify-end gap-x-3 gap-y-1.5 text-[11px] text-muted-foreground">
         <span className="inline-flex items-center gap-1.5">
-          <span className="size-2.5 rounded-full bg-muted/80 border border-border/60" aria-hidden="true" />
+          <span className="size-2.5 rounded-[3px] bg-muted/80 border border-border/60" aria-hidden="true" />
           <span>None</span>
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="size-2.5 rounded-full bg-primary/25 border border-primary/50" aria-hidden="true" />
+          <span className="size-2.5 rounded-[3px] bg-primary/25 border border-primary/45" aria-hidden="true" />
           <span>Routine</span>
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="size-2.5 rounded-full bg-primary" aria-hidden="true" />
+          <span className="size-2.5 rounded-[3px] bg-primary" aria-hidden="true" />
           <span>Focus / 2+</span>
         </span>
       </div>
