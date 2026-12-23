@@ -1,20 +1,13 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { AlertCircle, ChevronRight, History, Settings, Target, X } from "lucide-react";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { FirstLaunchState } from "@/components/dashboard/FirstLaunchState";
 import { AppTour } from "@/components/onboarding/AppTour";
-import { RecoveryState } from "@/components/dashboard/RecoveryState";
-import { DailyClosureCard } from "@/components/dashboard/DailyClosureCard";
-import {
-  DashboardFocusCard,
-  DashboardFocusCompletedCard,
-  DashboardFocusOpenCard,
-} from "@/components/dashboard/DashboardFocusCard";
+import { DashboardHeroCard } from "@/components/dashboard/DashboardHeroCard";
 import { DashboardRoutinesCard } from "@/components/dashboard/DashboardRoutinesCard";
-import { DashboardTrajectoryCard } from "@/components/dashboard/DashboardTrajectoryCard";
 import { DashboardActivityCard } from "@/components/dashboard/DashboardActivityCard";
 import {
   buildActivityMatrix28,
@@ -42,7 +35,6 @@ import {
   verifyIsNewAccount,
 } from "@/lib/onboardingPreferences";
 import { soundEngine } from "@/hooks/useSoundEffects";
-import { TIS_SPRINGS } from "@/lib/motion-tokens";
 import { type Quest, getQuestRole } from "@/types/quest";
 import {
   BILLING_LIVE,
@@ -90,8 +82,6 @@ export default function Dashboard() {
     !reverseTrial.isDismissed &&
     (reverseTrial.inReminderWindow || reverseTrial.isExpired || reverseTrial.daysRemaining > 0);
 
-  // If an already-initialized account logs in while stale pre-auth onboarding data
-  // is present on the device, clear it rather than overwriting their account.
   useEffect(() => {
     if (!profile || loading) return;
     const existingQuests = Array.isArray(state?.quests) ? state.quests.filter(Boolean) : [];
@@ -168,16 +158,15 @@ export default function Dashboard() {
   if (profileLoading) {
     return (
       <div className="max-w-[1160px] mx-auto w-full px-5 sm:px-6 lg:px-8 pt-3 pb-6 sm:py-7">
-        <div className="h-4 w-32 animate-pulse rounded bg-muted" />
-        <div className="mt-2 h-8 w-28 animate-pulse rounded bg-muted" />
-        <div className="mt-5 grid grid-cols-1 lg:grid-cols-12 gap-5">
-          <div className="lg:col-span-7 space-y-5">
-            <div className="h-[196px] animate-pulse rounded-[20px] border border-border bg-card" />
-            <div className="h-[240px] animate-pulse rounded-[20px] border border-border bg-card" />
+        <div className="h-4 w-28 animate-pulse rounded bg-muted" />
+        <div className="mt-2 h-8 w-24 animate-pulse rounded bg-muted" />
+        <div className="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8">
+          <div className="lg:col-span-7">
+            <div className="h-[540px] animate-pulse rounded-[20px] border border-border bg-card" />
           </div>
-          <div className="lg:col-span-5 space-y-5">
-            <div className="h-[390px] animate-pulse rounded-[20px] border border-border bg-card" />
-            <div className="h-[88px] animate-pulse rounded-[20px] border border-border bg-card" />
+          <div className="lg:col-span-5 space-y-6">
+            <div className="h-[260px] animate-pulse rounded bg-muted/50" />
+            <div className="h-[220px] animate-pulse rounded bg-muted/50" />
           </div>
         </div>
       </div>
@@ -319,7 +308,9 @@ export default function Dashboard() {
     pace && pace.isEarlyArrival && pace.daysRemaining > pace.remainingGoalQuests
       ? pace.daysRemaining - pace.remainingGoalQuests
       : 0;
-  const isPositiveDelta = Boolean(pace && (pace.paceStatus === "complete" || pace.isEarlyArrival || horizonExtensionDays === 0));
+  const isPositiveDelta = Boolean(
+    pace && (pace.paceStatus === "complete" || pace.isEarlyArrival || horizonExtensionDays === 0),
+  );
   const finishDeltaLabel =
     pace?.paceStatus === "complete"
       ? "Complete"
@@ -333,6 +324,16 @@ export default function Dashboard() {
 
   const activeFocus = primaryFocusQuest;
   const activeRoutines = routineQuests;
+
+  const heroFocusState = activeFocus
+    ? { kind: "active" as const, quest: activeFocus }
+    : completedFocusToday
+      ? { kind: "completed" as const, quest: completedFocusToday }
+      : activeRoutines.length > 0 || completedRoutinesToday.length > 0
+        ? { kind: "open" as const }
+        : completedToday > 0
+          ? { kind: "closure" as const, completedToday }
+          : { kind: "recovery" as const, lastMissedQuest };
 
   const activityMap = buildDailyActivityMap(safeQuests, completions, tz);
   const matrixCells = buildActivityMatrix28(activityMap, effectiveTodayStr);
@@ -362,187 +363,152 @@ export default function Dashboard() {
         transition={{ duration: shouldReduceMotion ? 0 : 0.3, ease: [0.16, 1, 0.3, 1] }}
         className="relative z-10 max-w-[1160px] mx-auto w-full px-5 sm:px-6 lg:px-8 pt-3 pb-6 sm:py-7 isolate"
       >
-      <AppTour />
+        <AppTour />
 
-      {/* ── 1. Header (naked utility glyphs, zero greeting clutter) ── */}
-      <header className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-[12px] font-mono text-muted-foreground tabular-nums">
-            {todayDateFormatted}
-          </p>
-          <h1 className="mt-1 text-[28px] sm:text-[32px] font-bold tracking-tight text-foreground leading-none">
-            Today
-          </h1>
-          {primaryGoal && (
-            <p className="mt-2 flex items-center gap-1.5 text-[13px] text-muted-foreground min-w-0">
-              <Target className="size-3.5 text-kinetic-ink shrink-0" aria-hidden="true" />
-              <span className="truncate">{primaryGoal}</span>
+        {/* ── 1. Header ── */}
+        <header className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-[12px] font-mono text-muted-foreground tabular-nums">
+              {todayDateFormatted}
             </p>
-          )}
-        </div>
+            <h1 className="mt-1 text-[28px] sm:text-[32px] font-bold tracking-tight text-foreground leading-none">
+              Today
+            </h1>
+            {primaryGoal && (
+              <p className="mt-2 flex items-center gap-1.5 text-[13px] text-muted-foreground min-w-0">
+                <Target className="size-3.5 text-kinetic-ink shrink-0" aria-hidden="true" />
+                <span className="truncate">{primaryGoal}</span>
+              </p>
+            )}
+          </div>
 
-        <div className="flex items-center gap-0.5 shrink-0 -mr-2 -mt-1">
-          <Link
-            to="/profile/history"
-            aria-label="Open task history"
-            title="Task history"
-            className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-[12px] text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <History className="size-[18px]" aria-hidden="true" />
-          </Link>
-          <Link
-            to="/profile/settings"
-            aria-label="Open settings"
-            title="Settings"
-            className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-[12px] text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <Settings className="size-[18px]" aria-hidden="true" />
-          </Link>
-        </div>
-      </header>
+          <div className="flex items-center gap-0.5 shrink-0 -mr-2 -mt-1">
+            <Link
+              to="/profile/history"
+              aria-label="Open task history"
+              title="Task history"
+              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-[12px] text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <History className="size-[18px]" aria-hidden="true" />
+            </Link>
+            <Link
+              to="/profile/settings"
+              aria-label="Open settings"
+              title="Settings"
+              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-[12px] text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <Settings className="size-[18px]" aria-hidden="true" />
+            </Link>
+          </div>
+        </header>
 
-      {/* ── Optional Compact Reverse Trial Notice ── */}
-      {showTrialBanner && (
-        <div
-          role="region"
-          aria-label="Early Access Pro preview status"
-          className={cn(
-            "mt-4 rounded-[12px] border pl-4 pr-1 py-1.5 flex items-center justify-between gap-3 text-[13px]",
-            reverseTrial.inReminderWindow
-              ? "border-primary/40 bg-primary/[0.08] text-foreground"
-              : "border-border bg-card text-muted-foreground",
-          )}
-        >
-          <p className="leading-snug min-w-0 py-1">
-            {reverseTrial.isExpired ? (
-              !BILLING_LIVE ? (
+        {/* ── Optional Compact Reverse Trial Notice ── */}
+        {showTrialBanner && (
+          <div
+            role="region"
+            aria-label="Early Access Pro preview status"
+            className={cn(
+              "mt-4 rounded-[12px] border pl-4 pr-1 py-1.5 flex items-center justify-between gap-3 text-[13px]",
+              reverseTrial.inReminderWindow
+                ? "border-primary/40 bg-primary/[0.08] text-foreground"
+                : "border-border bg-card text-muted-foreground",
+            )}
+          >
+            <p className="leading-snug min-w-0 py-1">
+              {reverseTrial.isExpired ? (
+                !BILLING_LIVE ? (
+                  <>
+                    <span className="font-semibold text-foreground">Preview ended.</span>{" "}
+                    Early access stays free.{" "}
+                    <Link to="/subscription" className="text-kinetic-ink hover:underline font-medium whitespace-nowrap">
+                      Plans
+                    </Link>
+                  </>
+                ) : (
+                  <>
+                    <span className="font-semibold text-foreground">Preview ended.</span>{" "}
+                    Free: 1 focus, 5 routines (30d).{" "}
+                    <Link to="/subscription" className="text-kinetic-ink hover:underline font-medium whitespace-nowrap">
+                      Upgrade
+                    </Link>
+                  </>
+                )
+              ) : (
                 <>
-                  <span className="font-semibold text-foreground">Preview ended.</span>{" "}
-                  Early access stays free.{" "}
+                  <span className="font-semibold text-foreground">
+                    {reverseTrial.daysRemaining}d left in preview.
+                  </span>{" "}
                   <Link to="/subscription" className="text-kinetic-ink hover:underline font-medium whitespace-nowrap">
                     Plans
                   </Link>
                 </>
-              ) : (
-                <>
-                  <span className="font-semibold text-foreground">Preview ended.</span>{" "}
-                  Free: 1 focus, 5 routines (30d).{" "}
-                  <Link to="/subscription" className="text-kinetic-ink hover:underline font-medium whitespace-nowrap">
-                    Upgrade
-                  </Link>
-                </>
-              )
+              )}
+            </p>
+            <button
+              type="button"
+              onClick={() => setSubState(dismissTrialBanner())}
+              aria-label="Dismiss preview notice"
+              className="min-h-[44px] min-w-[44px] flex items-center justify-center text-muted-foreground hover:text-foreground rounded-[12px] transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <X className="size-4" aria-hidden="true" />
+            </button>
+          </div>
+        )}
+
+        {/* ── 2. ONE HERO CARD (Left) + OPEN CANVAS RAIL (Right) ── */}
+        <div className="mt-5 lg:mt-6 grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-8 items-start">
+          {/* Left: The sole elevated card — Bezel Arc + Focus + Slide-to-Complete + Buffer */}
+          <div className="lg:col-span-7 space-y-5 min-w-0">
+            {loading ? (
+              <section
+                className="rounded-[20px] border border-border bg-card p-6 sm:p-7 h-[540px] flex flex-col justify-between"
+                aria-label="Loading dashboard instrument"
+              >
+                <div className="h-3 w-28 animate-pulse rounded bg-muted" />
+                <div className="mx-auto size-44 animate-pulse rounded-full bg-muted/60" />
+                <div className="space-y-3">
+                  <div className="h-6 w-3/4 mx-auto animate-pulse rounded bg-muted" />
+                  <div className="h-12 w-full animate-pulse rounded-full bg-muted" />
+                </div>
+                <div className="h-14 w-full animate-pulse rounded-[12px] bg-muted/50" />
+              </section>
             ) : (
               <>
-                <span className="font-semibold text-foreground">
-                  {reverseTrial.daysRemaining}d left in preview.
-                </span>{" "}
-                <Link to="/subscription" className="text-kinetic-ink hover:underline font-medium whitespace-nowrap">
-                  Plans
-                </Link>
+                <DashboardHeroCard
+                  focusState={heroFocusState}
+                  completing={saving}
+                  onComplete={(id) => void handleComplete(id)}
+                  onEdit={setEditingQuest}
+                  onChooseQuest={chooseQuest}
+                  onRecommit={handleRecommit}
+                  completedGoalQuests={goalStats.completed}
+                  projectedFinish={projectedFinish}
+                  finishDeltaLabel={finishDeltaLabel}
+                  isPositiveDelta={isPositiveDelta}
+                  elapsedDays={elapsedDays}
+                  resolvedHorizonDays={resolvedHorizonDays}
+                  bufferDaysRemaining={bufferDaysRemaining}
+                  bufferDaysTotal={bufferDaysTotal}
+                  followThroughRate={followThroughRate}
+                />
+                {completeError && (
+                  <div
+                    role="alert"
+                    className="rounded-[12px] border border-border bg-muted/60 px-3.5 py-2.5 flex items-center gap-2 text-[13px] font-medium text-foreground"
+                  >
+                    <AlertCircle className="size-4 shrink-0" aria-hidden="true" />
+                    <span>That didn&apos;t go through. Try again.</span>
+                  </div>
+                )}
               </>
             )}
-          </p>
-          <button
-            type="button"
-            onClick={() => setSubState(dismissTrialBanner())}
-            aria-label="Dismiss preview notice"
-            className="min-h-[44px] min-w-[44px] flex items-center justify-center text-muted-foreground hover:text-foreground rounded-[12px] transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <X className="size-4" aria-hidden="true" />
-          </button>
-        </div>
-      )}
 
-      {/* ── 2. Main Asymmetric Workspace ── */}
-      <div className="mt-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        {/* Left Column: Primary Focus + Supporting Routines */}
-        <div className="lg:col-span-7 space-y-5 min-w-0">
-          {loading ? (
-            <section
-              className="rounded-[20px] border border-border bg-card p-5 sm:p-6"
-              aria-label="Loading today's focus"
-            >
-              <div className="h-3 w-24 animate-pulse rounded bg-muted" />
-              <div className="mt-4 h-7 w-3/5 animate-pulse rounded bg-muted" />
-              <div className="mt-6 h-12 w-full animate-pulse rounded-full bg-muted" />
-            </section>
-          ) : (
-            <AnimatePresence mode="wait" initial={false}>
-              {activeFocus ? (
-                <motion.div
-                  key={activeFocus.id}
-                  initial={{ opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -4 }}
-                  transition={TIS_SPRINGS.settle}
-                  className="isolate"
-                >
-                  <DashboardFocusCard
-                    quest={activeFocus}
-                    completing={saving}
-                    onComplete={() => void handleComplete(activeFocus.id)}
-                    onEdit={setEditingQuest}
-                    completedGoalQuests={goalStats.completed}
-                    horizonDays={resolvedHorizonDays}
-                  />
-                  {completeError && (
-                    <div
-                      role="alert"
-                      className="mt-3 rounded-[12px] border border-border bg-muted/60 px-3.5 py-2.5 flex items-center gap-2 text-[13px] font-medium text-foreground"
-                    >
-                      <AlertCircle className="size-4 shrink-0" aria-hidden="true" />
-                      <span>That didn&apos;t go through. Try again.</span>
-                    </div>
-                  )}
-                </motion.div>
-              ) : completedFocusToday ? (
-                <DashboardFocusCompletedCard
-                  key="focus-completed"
-                  quest={completedFocusToday}
-                  completedGoalQuests={goalStats.completed}
-                  horizonDays={resolvedHorizonDays}
-                />
-              ) : activeRoutines.length > 0 || completedRoutinesToday.length > 0 ? (
-                <DashboardFocusOpenCard
-                  key="focus-slot-open"
-                  onChooseQuest={chooseQuest}
-                />
-              ) : completedToday > 0 ? (
-                <DailyClosureCard
-                  key="daily-closure"
-                  completedToday={completedToday}
-                  onChooseQuest={chooseQuest}
-                />
-              ) : (
-                <RecoveryState
-                  key="recovery-state"
-                  onChooseQuest={chooseQuest}
-                  lastMissedQuest={lastMissedQuest}
-                  onRecommit={handleRecommit}
-                />
-              )}
-            </AnimatePresence>
-          )}
-
-          {/* Supporting Routines Card (Tasks widget + ring progress) */}
-          <DashboardRoutinesCard
-            activeRoutines={activeRoutines}
-            completedRoutinesToday={completedRoutinesToday}
-            completing={saving}
-            onComplete={(id) => void handleComplete(id)}
-            onEdit={setEditingQuest}
-            onReschedule={(id) => void handleRescheduleRoutine(id)}
-          />
-
-          {/* Compact Mentor Note */}
-          {topMentorSignal && (
-            <aside
-              aria-label="Mentor note"
-              className="rounded-[20px] border border-border bg-card shadow-card px-5 py-4 flex items-center justify-between gap-4"
-            >
-              <div className="flex items-stretch gap-3 min-w-0">
-                <span className="w-0.5 rounded-full bg-primary shrink-0" aria-hidden="true" />
+            {/* Open editorial Mentor annotation (no outer box) */}
+            {topMentorSignal && (
+              <aside
+                aria-label="Mentor note"
+                className="flex items-center justify-between gap-4 border-l-2 border-primary pl-3.5 py-1"
+              >
                 <div className="min-w-0">
                   <p className="text-[12px] font-mono font-medium text-kinetic-ink">
                     Mentor
@@ -551,48 +517,47 @@ export default function Dashboard() {
                     {topMentorSignal}
                   </p>
                 </div>
-              </div>
-              <Link
-                to="/mentor"
-                className="inline-flex items-center gap-1 min-h-[40px] px-3.5 rounded-[12px] bg-secondary hover:bg-secondary/80 text-[13px] font-medium text-foreground shrink-0 active:scale-[0.98] whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                <span>Review</span>
-                <ChevronRight className="size-3.5" aria-hidden="true" />
-              </Link>
-            </aside>
-          )}
+                <Link
+                  to="/mentor"
+                  className="inline-flex items-center gap-0.5 min-h-[40px] px-2 text-[13px] font-medium text-foreground hover:text-kinetic-ink shrink-0 active:scale-[0.98] whitespace-nowrap rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <span>Review</span>
+                  <ChevronRight className="size-3.5" aria-hidden="true" />
+                </Link>
+              </aside>
+            )}
+          </div>
+
+          {/* Right: Open canvas rail (zero card boxes — connected by hairlines) */}
+          <div className="lg:col-span-5 lg:border-l lg:border-border/50 lg:pl-8 space-y-7 min-w-0">
+            <DashboardRoutinesCard
+              activeRoutines={activeRoutines}
+              completedRoutinesToday={completedRoutinesToday}
+              completing={saving}
+              onComplete={(id) => void handleComplete(id)}
+              onEdit={setEditingQuest}
+              onReschedule={(id) => void handleRescheduleRoutine(id)}
+            />
+
+            <div className="border-t border-border/50 pt-6">
+              <DashboardActivityCard cells={matrixCells} />
+            </div>
+          </div>
         </div>
 
-        {/* Right Column: Trajectory Instrument Gauge + 28-Day Dot Calendar */}
-        <div className="lg:col-span-5 space-y-5 min-w-0">
-          <DashboardTrajectoryCard
-            projectedFinish={projectedFinish}
-            finishDeltaLabel={finishDeltaLabel}
-            isPositiveDelta={isPositiveDelta}
-            elapsedDays={elapsedDays}
-            resolvedHorizonDays={resolvedHorizonDays}
-            bufferDaysRemaining={bufferDaysRemaining}
-            bufferDaysTotal={bufferDaysTotal}
-            followThroughRate={followThroughRate}
-          />
-
-          <DashboardActivityCard cells={matrixCells} />
-        </div>
-      </div>
-
-      <EditTaskDialog
-        quest={editingQuest}
-        open={Boolean(editingQuest)}
-        saving={saving}
-        goalLabel={profile?.primary_goal ?? undefined}
-        focusAvailable={!activeFocus && !completedFocusToday}
-        routineAvailable={activeRoutines.length < MAX_ROUTINE_SLOTS}
-        todayStr={todayStr}
-        onOpenChange={(open) => {
-          if (!open) setEditingQuest(null);
-        }}
-        onSave={handleSaveEdit}
-      />
+        <EditTaskDialog
+          quest={editingQuest}
+          open={Boolean(editingQuest)}
+          saving={saving}
+          goalLabel={profile?.primary_goal ?? undefined}
+          focusAvailable={!activeFocus && !completedFocusToday}
+          routineAvailable={activeRoutines.length < MAX_ROUTINE_SLOTS}
+          todayStr={todayStr}
+          onOpenChange={(open) => {
+            if (!open) setEditingQuest(null);
+          }}
+          onSave={handleSaveEdit}
+        />
       </motion.div>
     </div>
   );

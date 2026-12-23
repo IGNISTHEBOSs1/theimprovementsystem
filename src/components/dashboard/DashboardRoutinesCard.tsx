@@ -18,7 +18,7 @@ interface DashboardRoutinesCardProps {
   onReschedule: (questId: string) => void;
 }
 
-interface RoutinePillRowProps {
+interface RoutineRowProps {
   quest: Quest;
   completing: boolean;
   onComplete: (questId: string) => void;
@@ -26,13 +26,13 @@ interface RoutinePillRowProps {
   onReschedule: (questId: string) => void;
 }
 
-function ActiveRoutinePill({
+function ActiveRoutineRow({
   quest,
   completing,
   onComplete,
   onEdit,
   onReschedule,
-}: RoutinePillRowProps) {
+}: RoutineRowProps) {
   const shouldReduceMotion = useReducedMotion();
   const [marking, setMarking] = useState(false);
 
@@ -53,13 +53,13 @@ function ActiveRoutinePill({
   return (
     <motion.li
       layout
-      initial={shouldReduceMotion ? false : { opacity: 0, y: 6 }}
+      initial={shouldReduceMotion ? false : { opacity: 0, y: 4 }}
       animate={{ opacity: 1, y: 0 }}
-      exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.98 }}
+      exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0 }}
       transition={{ layout: TIS_SPRINGS.settle, duration: 0.16 }}
       className={cn(
-        "rounded-[14px] border border-border/80 bg-muted/40 hover:bg-muted/65 px-3 py-2.5 flex items-center justify-between gap-2 transition-colors duration-150",
-        marking && "border-primary/45 bg-primary/10",
+        "py-2.5 flex items-center justify-between gap-2 transition-colors duration-150",
+        marking && "bg-primary/[0.06] rounded-[12px] px-2 -mx-2",
       )}
     >
       <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-1">
@@ -68,7 +68,7 @@ function ActiveRoutinePill({
           onClick={handleMark}
           disabled={completing || marking}
           aria-label={`Mark routine "${quest.title}" as complete`}
-          className="min-h-[44px] min-w-[40px] sm:min-w-[44px] -my-2 -ml-1.5 flex items-center justify-center shrink-0 rounded-full cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+          className="min-h-[44px] min-w-[40px] -my-2 -ml-2 flex items-center justify-center shrink-0 rounded-full cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
         >
           <span
             className={cn(
@@ -105,7 +105,7 @@ function ActiveRoutinePill({
         </p>
       </div>
 
-      <div className="flex items-center shrink-0 -mr-1">
+      <div className="flex items-center shrink-0 -mr-2">
         <button
           type="button"
           onClick={() => {
@@ -115,7 +115,7 @@ function ActiveRoutinePill({
           disabled={completing || marking}
           aria-label={`Reschedule "${quest.title}" to tomorrow`}
           title="Move to tomorrow"
-          className="size-9 sm:size-10 flex items-center justify-center rounded-[12px] text-muted-foreground hover:text-foreground hover:bg-background/50 active:scale-[0.97] transition-colors cursor-pointer disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="size-9 sm:size-10 flex items-center justify-center rounded-[12px] text-muted-foreground hover:text-foreground hover:bg-muted/60 active:scale-[0.97] transition-colors cursor-pointer disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <CalendarClock className="size-4" aria-hidden="true" />
         </button>
@@ -128,7 +128,7 @@ function ActiveRoutinePill({
           disabled={completing || marking}
           aria-label={`Edit routine "${quest.title}"`}
           title="Edit routine"
-          className="size-9 sm:size-10 flex items-center justify-center rounded-[12px] text-muted-foreground hover:text-foreground hover:bg-background/50 active:scale-[0.97] transition-colors cursor-pointer disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="size-9 sm:size-10 flex items-center justify-center rounded-[12px] text-muted-foreground hover:text-foreground hover:bg-muted/60 active:scale-[0.97] transition-colors cursor-pointer disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <Pencil className="size-4" aria-hidden="true" />
         </button>
@@ -137,16 +137,16 @@ function ActiveRoutinePill({
   );
 }
 
-function CompletedRoutinePill({ quest }: { quest: Quest }) {
+function CompletedRoutineRow({ quest }: { quest: Quest }) {
   return (
     <motion.li
       layout
       initial={{ opacity: 0, y: 4 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ layout: TIS_SPRINGS.settle, duration: 0.16 }}
-      className="rounded-[14px] border border-primary/30 bg-primary/[0.06] px-3 py-2.5 flex items-center gap-2 min-w-0"
+      className="py-2.5 flex items-center gap-1.5 sm:gap-2 min-w-0"
     >
-      <span className="min-h-[44px] min-w-[40px] sm:min-w-[44px] -my-2 -ml-1.5 flex items-center justify-center shrink-0">
+      <span className="min-h-[44px] min-w-[40px] -my-2 -ml-2 flex items-center justify-center shrink-0">
         <span className="size-6 rounded-full bg-primary text-primary-foreground flex items-center justify-center">
           <Check className="size-3.5 stroke-[3]" aria-hidden="true" />
         </span>
@@ -158,6 +158,10 @@ function CompletedRoutinePill({ quest }: { quest: Quest }) {
   );
 }
 
+/**
+ * Open-canvas Routines section — zero outer card border, zero nested pill boxes.
+ * Connects directly to the rest of the workspace via subtle hairline rows.
+ */
 export function DashboardRoutinesCard({
   activeRoutines,
   completedRoutinesToday,
@@ -171,17 +175,12 @@ export function DashboardRoutinesCard({
   const progressRatio = totalCount > 0 ? Math.min(1, doneCount / totalCount) : 0;
   const openSlots = Math.max(0, MAX_ROUTINE_SLOTS - activeRoutines.length);
 
-  // Crisp 40x40 completion ring (Tasks widget style)
   const radius = 16;
   const circumference = 2 * Math.PI * radius;
   const dashOffset = circumference * (1 - progressRatio);
 
   return (
-    <section
-      aria-labelledby="dashboard-routines-heading"
-      className="rounded-[20px] border border-border bg-card shadow-card p-5 sm:p-6"
-    >
-      {/* Header row with title + circular completion ring */}
+    <section aria-labelledby="dashboard-routines-heading" className="min-w-0">
       <div className="flex items-center justify-between gap-3">
         <h2
           id="dashboard-routines-heading"
@@ -227,19 +226,18 @@ export function DashboardRoutinesCard({
 
           <Link
             to="/quests"
-            className="inline-flex items-center justify-center gap-1 min-h-[36px] px-3 rounded-[12px] bg-secondary hover:bg-secondary/80 text-[13px] font-medium text-foreground transition-colors active:scale-[0.98] whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="inline-flex items-center justify-center min-h-[36px] px-3 rounded-[12px] bg-secondary hover:bg-secondary/80 text-[13px] font-medium text-foreground transition-colors active:scale-[0.98] whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <span>Manage</span>
+            Manage
           </Link>
         </div>
       </div>
 
-      {/* Capsule list */}
       {totalCount > 0 ? (
-        <ul className="mt-4 space-y-2">
+        <ul className="mt-3 divide-y divide-border/50 border-y border-border/50">
           <AnimatePresence mode="popLayout" initial={false}>
             {activeRoutines.map((routine) => (
-              <ActiveRoutinePill
+              <ActiveRoutineRow
                 key={routine.id}
                 quest={routine}
                 completing={completing}
@@ -249,12 +247,12 @@ export function DashboardRoutinesCard({
               />
             ))}
             {completedRoutinesToday.map((routine) => (
-              <CompletedRoutinePill key={routine.id} quest={routine} />
+              <CompletedRoutineRow key={routine.id} quest={routine} />
             ))}
           </AnimatePresence>
         </ul>
       ) : (
-        <div className="mt-4 rounded-[14px] border border-dashed border-border/80 px-4 py-4 flex items-center justify-between gap-3">
+        <div className="mt-3 border-y border-border/50 py-4 flex items-center justify-between gap-3">
           <p className="text-[14px] text-muted-foreground">None today</p>
           <Link
             to="/quests"
@@ -266,9 +264,8 @@ export function DashboardRoutinesCard({
         </div>
       )}
 
-      {/* Quiet slot capacity dots footer when open slots remain */}
       {totalCount > 0 && openSlots > 0 && (
-        <div className="mt-4 pt-3 border-t border-border/50 flex items-center justify-between gap-2">
+        <div className="mt-3 flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5" aria-hidden="true">
             {Array.from({ length: MAX_ROUTINE_SLOTS }, (_, idx) => (
               <span
