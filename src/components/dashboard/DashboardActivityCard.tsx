@@ -14,7 +14,7 @@ export function DashboardActivityCard({ cells }: DashboardActivityCardProps) {
       className="rounded-[20px] border border-border bg-card shadow-card p-5 sm:p-6"
     >
       <h2 className="text-[16px] font-semibold tracking-tight text-foreground">
-        Last 28 days
+        28 days
       </h2>
 
       <div className="mt-4 grid grid-cols-7 gap-2 text-center">
@@ -47,7 +47,7 @@ export function DashboardActivityCard({ cells }: DashboardActivityCardProps) {
                   level === "future" &&
                     "border border-dashed border-border/50 text-muted-foreground/35",
                   level === "none" &&
-                    "bg-muted/65 text-muted-foreground/70",
+                    "bg-muted/80 border border-border/50 text-muted-foreground/75",
                   level === "low" &&
                     "bg-primary/25 border border-primary/50 text-kinetic-ink font-medium",
                   level === "high" &&
@@ -63,9 +63,9 @@ export function DashboardActivityCard({ cells }: DashboardActivityCardProps) {
         })}
       </div>
 
-      <div className="mt-4 pt-3 border-t border-border/50 flex items-center justify-end gap-3 text-[11px] text-muted-foreground">
+      <div className="mt-4 pt-3 border-t border-border/50 flex flex-wrap items-center justify-end gap-x-3 gap-y-1.5 text-[11px] text-muted-foreground">
         <span className="inline-flex items-center gap-1.5">
-          <span className="size-2.5 rounded-full bg-muted/65" aria-hidden="true" />
+          <span className="size-2.5 rounded-full bg-muted/80 border border-border/60" aria-hidden="true" />
           <span>None</span>
         </span>
         <span className="inline-flex items-center gap-1.5">

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Check, ChevronRight, Lock, Pencil, Target } from "lucide-react";
+import { Check, ChevronRight, Lock, Pencil } from "lucide-react";
 import { motion, useReducedMotion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { type Quest } from "@/types/quest";
@@ -73,64 +73,50 @@ export function DashboardFocusCard({
         isComplete && "border-primary/50 bg-primary/10",
       )}
     >
-      {/* Top bar: status tag on left, step ratio + edit button on right */}
-      <div className="flex items-start justify-between gap-3">
+      {/* Top bar: status tag on left, edit button on right */}
+      <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2 min-w-0">
           <span className="size-2 rounded-full bg-primary shrink-0" aria-hidden="true" />
           <span className="text-[12px] font-medium text-kinetic-ink whitespace-nowrap">
             Primary focus
           </span>
-          <span className="inline-flex items-center gap-1 text-[12px] font-mono text-muted-foreground whitespace-nowrap">
+          <span
+            className="inline-flex items-center text-muted-foreground shrink-0"
+            title="Locked for today"
+            aria-label="Locked for today"
+          >
             <Lock className="size-3" aria-hidden="true" />
-            <span>Locked</span>
           </span>
         </div>
 
-        <div className="flex items-center gap-1 shrink-0 -mt-1.5 -mr-2">
-          {quest.linkedToGoal && (
-            <span className="font-mono text-[20px] sm:text-[24px] font-semibold leading-none tracking-tight text-foreground tabular-nums pr-1">
-              {stepNumber}
-              <span className="text-[13px] font-normal text-muted-foreground">
-                /{horizonDays}
-              </span>
-            </span>
-          )}
-          {onEdit && (
-            <button
-              type="button"
-              onClick={() => {
-                soundEngine.playTap();
-                onEdit(quest);
-              }}
-              disabled={completing}
-              aria-label={`Edit focus "${quest.title}"`}
-              title="Edit focus"
-              className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-[12px] text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors active:scale-[0.97] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <Pencil className="size-4" aria-hidden="true" />
-            </button>
-          )}
-        </div>
+        {onEdit && (
+          <button
+            type="button"
+            onClick={() => {
+              soundEngine.playTap();
+              onEdit(quest);
+            }}
+            disabled={completing}
+            aria-label={`Edit focus "${quest.title}"`}
+            title="Edit focus"
+            className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] -my-2 -mr-2 rounded-[12px] text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors active:scale-[0.97] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <Pencil className="size-4" aria-hidden="true" />
+          </button>
+        )}
       </div>
 
       {/* Main focus commitment title */}
-      <div className="mt-3 sm:mt-4 min-w-0">
+      <div className="mt-3 min-w-0">
         <h2
           id="dashboard-focus-heading"
           className={cn(
-            "text-[20px] sm:text-[26px] font-semibold tracking-tight leading-snug text-foreground line-clamp-3 break-words",
+            "text-[20px] sm:text-[24px] font-semibold tracking-tight leading-snug text-foreground line-clamp-3 break-words",
             isComplete && "line-through text-muted-foreground",
           )}
         >
           {quest.title}
         </h2>
-
-        {quest.linkedToGoal && (
-          <div className="mt-2 flex items-center gap-1.5 text-[13px] text-muted-foreground min-w-0">
-            <Target className="size-3.5 text-kinetic-ink shrink-0" aria-hidden="true" />
-            <span className="truncate">{quest.goalName || "Primary goal"}</span>
-          </div>
-        )}
       </div>
 
       {/* Full-width tactile Slide-to-Complete bar */}
@@ -157,8 +143,6 @@ interface DashboardFocusCompletedCardProps {
 
 export function DashboardFocusCompletedCard({
   quest,
-  completedGoalQuests,
-  horizonDays,
 }: DashboardFocusCompletedCardProps) {
   return (
     <motion.section
@@ -169,24 +153,13 @@ export function DashboardFocusCompletedCard({
       aria-labelledby="focus-complete-heading"
       className="rounded-[20px] border border-primary/35 bg-primary/[0.06] p-5 sm:p-6"
     >
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <span className="size-6 rounded-full bg-primary text-primary-foreground flex items-center justify-center shrink-0">
-            <Check className="size-3.5 stroke-[3]" aria-hidden="true" />
-          </span>
-          <span className="text-[12px] font-medium text-kinetic-ink">
-            Focus complete
-          </span>
-        </div>
-
-        {quest.linkedToGoal && (
-          <span className="font-mono text-[20px] font-semibold leading-none text-foreground tabular-nums">
-            {completedGoalQuests}
-            <span className="text-[13px] font-normal text-muted-foreground">
-              /{horizonDays}
-            </span>
-          </span>
-        )}
+      <div className="flex items-center gap-2">
+        <span className="size-6 rounded-full bg-primary text-primary-foreground flex items-center justify-center shrink-0">
+          <Check className="size-3.5 stroke-[3]" aria-hidden="true" />
+        </span>
+        <span className="text-[12px] font-medium text-kinetic-ink">
+          Focus complete
+        </span>
       </div>
 
       <h2
@@ -195,13 +168,6 @@ export function DashboardFocusCompletedCard({
       >
         {quest.title}
       </h2>
-
-      {quest.linkedToGoal && quest.goalName && (
-        <div className="mt-2 flex items-center gap-1.5 text-[13px] text-muted-foreground">
-          <Target className="size-3.5 text-kinetic-ink shrink-0" aria-hidden="true" />
-          <span className="truncate">{quest.goalName}</span>
-        </div>
-      )}
     </motion.section>
   );
 }

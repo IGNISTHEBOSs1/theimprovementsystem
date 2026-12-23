@@ -319,17 +319,17 @@ export default function Dashboard() {
     pace && pace.isEarlyArrival && pace.daysRemaining > pace.remainingGoalQuests
       ? pace.daysRemaining - pace.remainingGoalQuests
       : 0;
-  const isPositiveDelta = Boolean(pace?.paceStatus === "complete" || pace?.isEarlyArrival || horizonExtensionDays === 0);
+  const isPositiveDelta = Boolean(pace && (pace.paceStatus === "complete" || pace.isEarlyArrival || horizonExtensionDays === 0));
   const finishDeltaLabel =
     pace?.paceStatus === "complete"
-      ? "Goal completed"
+      ? "Complete"
       : horizonExtensionDays > 0
-        ? `Moved +${horizonExtensionDays} ${horizonExtensionDays === 1 ? "day" : "days"}`
+        ? `+${horizonExtensionDays}d`
         : pace?.isEarlyArrival
           ? earlyDays > 0
-            ? `${earlyDays} ${earlyDays === 1 ? "day" : "days"} early`
-            : "Ahead of target"
-          : "On your date";
+            ? `${earlyDays}d early`
+            : "Ahead"
+          : "On target";
 
   const activeFocus = primaryFocusQuest;
   const activeRoutines = routineQuests;
@@ -339,31 +339,36 @@ export default function Dashboard() {
 
   const bufferMentorNote = pace
     ? pace.paceStatus === "complete"
-      ? "Goal complete. View your full record on Journey."
+      ? "Goal complete. Review your record on Journey."
       : horizonExtensionDays > 0
-        ? `Your finish moved to ${projectedFinish}. One task today holds it.`
+        ? "One task today holds your new date."
         : bufferDaysRemaining > 0
-          ? `${bufferDaysRemaining} flex ${bufferDaysRemaining === 1 ? "day" : "days"} left. One task today keeps ${projectedFinish}.`
-          : `0 flex days left. One task today holds ${projectedFinish}.`
+          ? "One task today keeps your target date."
+          : "No buffer left — act today to hold your date."
     : null;
   const topMentorSignal = bufferMentorNote || guidance[0]?.text || insights[0]?.observation;
 
   return (
-    <motion.div
-      initial={shouldReduceMotion ? false : { opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: shouldReduceMotion ? 0 : 0.3, ease: [0.16, 1, 0.3, 1] }}
-      className="max-w-[1160px] mx-auto w-full px-5 sm:px-6 lg:px-8 pt-3 pb-6 sm:py-7 isolate"
-    >
+    <div className="relative w-full min-h-full overflow-x-clip">
+      {/* Subtle, restrained Top Horizon Wash (token-backed, scrolls with header) */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-[300px] sm:h-[340px] z-0 bg-[linear-gradient(180deg,hsl(var(--primary)/0.065)_0%,hsl(var(--primary)/0.02)_46%,transparent_100%)] dark:bg-[linear-gradient(180deg,hsl(var(--primary)/0.10)_0%,hsl(var(--primary)/0.03)_48%,transparent_100%)]"
+      />
+
+      <motion.div
+        initial={shouldReduceMotion ? false : { opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: shouldReduceMotion ? 0 : 0.3, ease: [0.16, 1, 0.3, 1] }}
+        className="relative z-10 max-w-[1160px] mx-auto w-full px-5 sm:px-6 lg:px-8 pt-3 pb-6 sm:py-7 isolate"
+      >
       <AppTour />
 
       {/* ── 1. Header (naked utility glyphs, zero greeting clutter) ── */}
       <header className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-[12px] font-mono text-muted-foreground tabular-nums flex flex-wrap items-center gap-1.5">
-            <span>{todayDateFormatted}</span>
-            <span className="text-muted-foreground/45" aria-hidden="true">·</span>
-            <span>Day {elapsedDays} of {resolvedHorizonDays}</span>
+          <p className="text-[12px] font-mono text-muted-foreground tabular-nums">
+            {todayDateFormatted}
           </p>
           <h1 className="mt-1 text-[28px] sm:text-[32px] font-bold tracking-tight text-foreground leading-none">
             Today
@@ -412,16 +417,16 @@ export default function Dashboard() {
             {reverseTrial.isExpired ? (
               !BILLING_LIVE ? (
                 <>
-                  <span className="font-semibold text-foreground">Pro preview ended.</span>{" "}
-                  Early access stays unlocked at $0.{" "}
+                  <span className="font-semibold text-foreground">Preview ended.</span>{" "}
+                  Early access stays free.{" "}
                   <Link to="/subscription" className="text-kinetic-ink hover:underline font-medium whitespace-nowrap">
-                    View plans
+                    Plans
                   </Link>
                 </>
               ) : (
                 <>
-                  <span className="font-semibold text-foreground">Pro preview ended.</span>{" "}
-                  Free includes 1 focus and 5 routines (30d).{" "}
+                  <span className="font-semibold text-foreground">Preview ended.</span>{" "}
+                  Free: 1 focus, 5 routines (30d).{" "}
                   <Link to="/subscription" className="text-kinetic-ink hover:underline font-medium whitespace-nowrap">
                     Upgrade
                   </Link>
@@ -430,11 +435,10 @@ export default function Dashboard() {
             ) : (
               <>
                 <span className="font-semibold text-foreground">
-                  {reverseTrial.daysRemaining}d left in Pro preview.
+                  {reverseTrial.daysRemaining}d left in preview.
                 </span>{" "}
-                No card required.{" "}
                 <Link to="/subscription" className="text-kinetic-ink hover:underline font-medium whitespace-nowrap">
-                  Compare plans
+                  Plans
                 </Link>
               </>
             )}
@@ -541,7 +545,7 @@ export default function Dashboard() {
                 <span className="w-0.5 rounded-full bg-primary shrink-0" aria-hidden="true" />
                 <div className="min-w-0">
                   <p className="text-[12px] font-mono font-medium text-kinetic-ink">
-                    Mentor note
+                    Mentor
                   </p>
                   <p className="text-[13px] text-foreground/90 mt-0.5 leading-snug line-clamp-2">
                     {topMentorSignal}
@@ -589,6 +593,7 @@ export default function Dashboard() {
         }}
         onSave={handleSaveEdit}
       />
-    </motion.div>
+      </motion.div>
+    </div>
   );
 }

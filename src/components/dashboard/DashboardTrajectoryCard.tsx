@@ -53,7 +53,7 @@ export function DashboardTrajectoryCard({
           to="/journey"
           className="inline-flex items-center gap-0.5 min-h-[44px] -my-2 -mr-1 px-1 text-[13px] font-medium text-kinetic-ink hover:underline whitespace-nowrap rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <span>View curve</span>
+          <span>Curve</span>
           <ChevronRight className="size-3.5" aria-hidden="true" />
         </Link>
       </div>
@@ -113,28 +113,19 @@ export function DashboardTrajectoryCard({
         </div>
       </div>
 
-      {/* 3-Column Hairline Stat Strip */}
-      <div className="mt-3 pt-4 border-t border-border/60 grid grid-cols-3 divide-x divide-border/60 text-center">
-        <div className="px-1.5">
-          <div className="font-mono text-[16px] sm:text-[18px] font-semibold text-foreground tabular-nums leading-tight">
+      {/* 2-Column Hairline Stat Strip (no duplicate flex readout) */}
+      <div className="mt-3 pt-4 border-t border-border/60 grid grid-cols-2 divide-x divide-border/60 text-center">
+        <div className="px-2">
+          <div className="font-mono text-[18px] font-semibold text-foreground tabular-nums leading-tight">
             {elapsedDays}
             <span className="text-[12px] font-normal text-muted-foreground">
               /{safeHorizon}
             </span>
           </div>
-          <div className="text-[12px] text-muted-foreground mt-1">Cycle days</div>
+          <div className="text-[12px] text-muted-foreground mt-1">Cycle</div>
         </div>
-        <div className="px-1.5">
-          <div className="font-mono text-[16px] sm:text-[18px] font-semibold text-kinetic-ink tabular-nums leading-tight">
-            {safeBufferRemaining}
-            <span className="text-[12px] font-normal text-muted-foreground">
-              /{safeBufferTotal}
-            </span>
-          </div>
-          <div className="text-[12px] text-muted-foreground mt-1">Flex left</div>
-        </div>
-        <div className="px-1.5">
-          <div className="font-mono text-[16px] sm:text-[18px] font-semibold text-foreground tabular-nums leading-tight">
+        <div className="px-2">
+          <div className="font-mono text-[18px] font-semibold text-foreground tabular-nums leading-tight">
             {followThroughRate !== null ? `${followThroughRate}%` : "—"}
           </div>
           <div className="text-[12px] text-muted-foreground mt-1">Follow-through</div>
@@ -145,10 +136,10 @@ export function DashboardTrajectoryCard({
       <div className="mt-5 pt-4 border-t border-border/60">
         <div className="flex items-baseline justify-between gap-2 mb-2.5">
           <span className="text-[13px] font-medium text-foreground">
-            Safety buffer
+            Buffer
           </span>
           <span className="font-mono text-[12px] font-semibold text-kinetic-ink tabular-nums">
-            {safeBufferRemaining} flex {safeBufferRemaining === 1 ? "day" : "days"} left
+            {safeBufferRemaining}/{safeBufferTotal}
           </span>
         </div>
 
