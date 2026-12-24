@@ -31,6 +31,7 @@ interface DashboardHeroCardProps {
   resolvedHorizonDays: number;
   bufferDaysRemaining: number;
   bufferDaysTotal: number;
+  bufferSentence?: string | null;
   followThroughRate: number | null;
 }
 
@@ -57,6 +58,7 @@ export function DashboardHeroCard({
   resolvedHorizonDays,
   bufferDaysRemaining,
   bufferDaysTotal,
+  bufferSentence,
   followThroughRate,
 }: DashboardHeroCardProps) {
   const hatchId = useId().replace(/:/g, "");
@@ -109,7 +111,7 @@ export function DashboardHeroCard({
       transition={{ layout: TIS_SPRINGS.settle, duration: 0.28, ease: TIS_EASINGS.exitDecel }}
       aria-label="Primary focus and trajectory instrument"
       className={cn(
-        "relative isolate rounded-[20px] border border-border bg-card shadow-card p-5 sm:p-7 transition-colors duration-150",
+        "relative isolate rounded-[20px] border border-border bg-card p-5 sm:p-7 transition-colors duration-150",
         isCompletingActive && "border-primary/50 bg-primary/[0.06]",
       )}
     >
@@ -129,9 +131,9 @@ export function DashboardHeroCard({
             {focusState.kind === "completed"
               ? "Focus complete"
               : focusState.kind === "closure"
-                ? "Session complete"
+                ? "Done for today"
                 : focusState.kind === "recovery"
-                  ? "Recovery"
+                  ? "Open today"
                   : focusState.kind === "open"
                     ? "Focus open"
                     : "Primary focus"}
@@ -163,13 +165,16 @@ export function DashboardHeroCard({
               <Pencil className="size-4" aria-hidden="true" />
             </button>
           )}
-          <Link
-            to="/journey"
-            className="inline-flex items-center gap-0.5 min-h-[44px] px-1.5 text-[13px] font-medium text-kinetic-ink hover:underline whitespace-nowrap rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          <Button
+            asChild
+            variant="ghost"
+            className="min-h-[44px] px-2.5 rounded-[12px] text-[13px] font-medium text-kinetic-ink active:scale-[0.98] whitespace-nowrap"
           >
-            <span>Curve</span>
-            <ChevronRight className="size-3.5" aria-hidden="true" />
-          </Link>
+            <Link to="/journey">
+              <span>Journey</span>
+              <ChevronRight className="size-3.5 ml-0.5" aria-hidden="true" />
+            </Link>
+          </Button>
         </div>
       </div>
 
@@ -325,7 +330,7 @@ export function DashboardHeroCard({
         {focusState.kind === "recovery" && (
           <div className="flex flex-col items-center gap-3 py-1">
             <h2 className="text-[18px] font-semibold tracking-tight text-foreground">
-              Begin again from here
+              Set a focus for today
             </h2>
             <div className="flex flex-wrap items-center justify-center gap-2.5">
               {focusState.lastMissedQuest && !focusState.lastMissedQuest.seriesId && (
@@ -360,7 +365,7 @@ export function DashboardHeroCard({
                 /{safeHorizon}
               </span>
             </div>
-            <div className="text-[12px] text-muted-foreground mt-1">Cycle</div>
+            <div className="text-[12px] text-muted-foreground mt-1">Days</div>
           </div>
           <div className="px-2">
             <div className="font-mono text-[18px] font-semibold text-foreground tabular-nums leading-tight">
@@ -371,12 +376,17 @@ export function DashboardHeroCard({
         </div>
 
         <div>
-          <div className="flex items-baseline justify-between gap-2 mb-2">
-            <span className="text-[13px] font-medium text-foreground">Buffer</span>
+          <div className="flex items-baseline justify-between gap-2 mb-1">
+            <span className="text-[13px] font-medium text-foreground">Flex days</span>
             <span className="font-mono text-[12px] font-semibold text-kinetic-ink tabular-nums">
               {safeBufferRemaining}/{safeBufferTotal}
             </span>
           </div>
+          {bufferSentence && (
+            <p className="text-[13px] text-muted-foreground mb-2.5 leading-snug">
+              {bufferSentence}
+            </p>
+          )}
 
           <svg className="sr-only" width="0" height="0" aria-hidden="true">
             <defs>

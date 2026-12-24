@@ -431,7 +431,12 @@ export function SwipeToComplete({
       soundEngine.playLockIn();
       soundEngine.playSuccess();
 
-      // 3. Hold confirmation visible cleanly before lifting the card out
+      // 3. Hold confirmation visible cleanly before lifting the card out (skip delay under reduced motion)
+      if (shouldReduceMotion) {
+        isSubmittingRef.current = false;
+        onComplete();
+        return;
+      }
       completeTimerRef.current = setTimeout(() => {
         isSubmittingRef.current = false;
         onComplete();

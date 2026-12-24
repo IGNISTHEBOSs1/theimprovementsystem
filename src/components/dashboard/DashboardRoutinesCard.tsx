@@ -58,17 +58,17 @@ function ActiveRoutineRow({
       exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0 }}
       transition={{ layout: TIS_SPRINGS.settle, duration: 0.16 }}
       className={cn(
-        "py-2.5 flex items-center justify-between gap-2 transition-colors duration-150",
+        "py-2.5 flex items-center justify-between gap-1 transition-colors duration-150",
         marking && "bg-primary/[0.06] rounded-[12px] px-2 -mx-2",
       )}
     >
-      <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-1">
+      <div className="flex items-center gap-0.5 sm:gap-1 min-w-0 flex-1">
         <button
           type="button"
           onClick={handleMark}
           disabled={completing || marking}
           aria-label={`Mark routine "${quest.title}" as complete`}
-          className="min-h-[44px] min-w-[40px] -my-2 -ml-2 flex items-center justify-center shrink-0 rounded-full cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+          className="min-h-[44px] min-w-[44px] -my-2 -ml-2.5 flex items-center justify-center shrink-0 rounded-full cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
         >
           <span
             className={cn(
@@ -92,20 +92,17 @@ function ActiveRoutineRow({
             marking && "text-muted-foreground",
           )}
         >
-          <span>{quest.title}</span>
+          {quest.title}
           {quest.linkedToGoal && (
-            <span
-              className="inline-flex align-[-2px] ml-1.5 text-kinetic-ink"
-              title={quest.goalName ? `Linked to ${quest.goalName}` : "Linked to goal"}
+            <Target
+              className="inline align-[-2px] ml-1.5 size-3 text-kinetic-ink shrink-0"
               aria-label={quest.goalName ? `Linked to ${quest.goalName}` : "Linked to goal"}
-            >
-              <Target className="size-3" aria-hidden="true" />
-            </span>
+            />
           )}
         </p>
       </div>
 
-      <div className="flex items-center shrink-0 -mr-2">
+      <div className="flex items-center -space-x-2 shrink-0 -mr-3">
         <button
           type="button"
           onClick={() => {
@@ -115,7 +112,7 @@ function ActiveRoutineRow({
           disabled={completing || marking}
           aria-label={`Reschedule "${quest.title}" to tomorrow`}
           title="Move to tomorrow"
-          className="size-9 sm:size-10 flex items-center justify-center rounded-[12px] text-muted-foreground hover:text-foreground hover:bg-muted/60 active:scale-[0.97] transition-colors cursor-pointer disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="size-11 flex items-center justify-center rounded-[12px] text-muted-foreground hover:text-foreground hover:bg-muted/60 active:scale-[0.98] transition-colors cursor-pointer disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <CalendarClock className="size-4" aria-hidden="true" />
         </button>
@@ -128,7 +125,7 @@ function ActiveRoutineRow({
           disabled={completing || marking}
           aria-label={`Edit routine "${quest.title}"`}
           title="Edit routine"
-          className="size-9 sm:size-10 flex items-center justify-center rounded-[12px] text-muted-foreground hover:text-foreground hover:bg-muted/60 active:scale-[0.97] transition-colors cursor-pointer disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="size-11 flex items-center justify-center rounded-[12px] text-muted-foreground hover:text-foreground hover:bg-muted/60 active:scale-[0.98] transition-colors cursor-pointer disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <Pencil className="size-4" aria-hidden="true" />
         </button>
@@ -138,15 +135,16 @@ function ActiveRoutineRow({
 }
 
 function CompletedRoutineRow({ quest }: { quest: Quest }) {
+  const shouldReduceMotion = useReducedMotion();
   return (
     <motion.li
       layout
-      initial={{ opacity: 0, y: 4 }}
+      initial={shouldReduceMotion ? false : { opacity: 0, y: 4 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ layout: TIS_SPRINGS.settle, duration: 0.16 }}
-      className="py-2.5 flex items-center gap-1.5 sm:gap-2 min-w-0"
+      transition={{ layout: TIS_SPRINGS.settle, duration: shouldReduceMotion ? 0 : 0.16 }}
+      className="py-2.5 flex items-center gap-0.5 sm:gap-1 min-w-0"
     >
-      <span className="min-h-[44px] min-w-[40px] -my-2 -ml-2 flex items-center justify-center shrink-0">
+      <span className="min-h-[44px] min-w-[44px] -my-2 -ml-2.5 flex items-center justify-center shrink-0">
         <span className="size-6 rounded-full bg-primary text-primary-foreground flex items-center justify-center">
           <Check className="size-3.5 stroke-[3]" aria-hidden="true" />
         </span>
@@ -226,7 +224,7 @@ export function DashboardRoutinesCard({
 
           <Link
             to="/quests"
-            className="inline-flex items-center justify-center min-h-[36px] px-3 rounded-[12px] bg-secondary hover:bg-secondary/80 text-[13px] font-medium text-foreground transition-colors active:scale-[0.98] whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="inline-flex items-center justify-center min-h-[44px] px-3.5 rounded-[12px] bg-secondary hover:bg-secondary/80 text-[13px] font-medium text-foreground transition-colors active:scale-[0.98] whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             Manage
           </Link>
@@ -253,10 +251,10 @@ export function DashboardRoutinesCard({
         </ul>
       ) : (
         <div className="mt-3 border-y border-border/50 py-4 flex items-center justify-between gap-3">
-          <p className="text-[14px] text-muted-foreground">None today</p>
+          <p className="text-[14px] text-muted-foreground">No routines today.</p>
           <Link
             to="/quests"
-            className="inline-flex items-center gap-1 min-h-[40px] px-3.5 rounded-[12px] bg-secondary hover:bg-secondary/80 text-[13px] font-medium text-foreground shrink-0 active:scale-[0.98] whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="inline-flex items-center gap-1 min-h-[44px] px-4 rounded-[12px] bg-secondary hover:bg-secondary/80 text-[13px] font-medium text-foreground shrink-0 active:scale-[0.98] whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <Plus className="size-3.5" aria-hidden="true" />
             <span>Add</span>
@@ -265,7 +263,7 @@ export function DashboardRoutinesCard({
       )}
 
       {totalCount > 0 && openSlots > 0 && (
-        <div className="mt-3 flex items-center justify-between gap-2">
+        <div className="mt-2 flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5" aria-hidden="true">
             {Array.from({ length: MAX_ROUTINE_SLOTS }, (_, idx) => (
               <span
@@ -279,9 +277,10 @@ export function DashboardRoutinesCard({
           </div>
           <Link
             to="/quests"
-            className="text-[12px] font-medium text-muted-foreground hover:text-foreground transition-colors whitespace-nowrap rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="inline-flex items-center gap-1 min-h-[44px] px-3 -mr-3 rounded-[12px] text-[13px] font-medium text-muted-foreground hover:text-foreground hover:bg-muted/60 active:scale-[0.98] transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            {openSlots} open
+            <Plus className="size-3.5" aria-hidden="true" />
+            <span>Add routine</span>
           </Link>
         </div>
       )}

@@ -67,7 +67,7 @@ export default function Dashboard() {
   } = useDashboardDataContext();
 
   const name = profile?.username || "there";
-  const [completeError, setCompleteError] = useState(false);
+  const [completeErrorId, setCompleteErrorId] = useState<string | null>(null);
   const [editingQuest, setEditingQuest] = useState<Quest | null>(null);
   const [subState, setSubState] = useState(() => {
     const existing = getSubscriptionState();
@@ -110,7 +110,7 @@ export default function Dashboard() {
   };
 
   const handleComplete = async (questId: string) => {
-    setCompleteError(false);
+    setCompleteErrorId(null);
     const questTitle = (state?.quests ?? []).find((q) => q?.id === questId)?.title;
     await executeCompletionWithUndo({
       questId,
@@ -118,7 +118,7 @@ export default function Dashboard() {
       dayKey: todayStr ?? undefined,
       completeQuest,
       undoCompletion,
-      onError: () => setCompleteError(true),
+      onError: () => setCompleteErrorId(questId),
     });
   };
 
@@ -162,11 +162,25 @@ export default function Dashboard() {
         <div className="mt-2 h-8 w-24 animate-pulse rounded bg-muted" />
         <div className="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8">
           <div className="lg:col-span-7">
-            <div className="h-[540px] animate-pulse rounded-[20px] border border-border bg-card" />
+            <div className="rounded-[20px] border border-border bg-card p-5 sm:p-7 space-y-6">
+              <div className="flex items-center justify-between">
+                <div className="h-3.5 w-28 animate-pulse rounded bg-muted" />
+                <div className="h-4 w-20 animate-pulse rounded bg-muted" />
+              </div>
+              <div className="mx-auto w-56 h-36 animate-pulse rounded-t-full bg-muted/50" />
+              <div className="space-y-3">
+                <div className="h-6 w-3/4 mx-auto animate-pulse rounded bg-muted" />
+                <div className="h-12 w-full animate-pulse rounded-full bg-muted" />
+              </div>
+              <div className="pt-4 border-t border-border/60 space-y-3">
+                <div className="h-4 w-48 animate-pulse rounded bg-muted/60" />
+                <div className="h-5 w-full animate-pulse rounded-[4px] bg-muted/50" />
+              </div>
+            </div>
           </div>
           <div className="lg:col-span-5 space-y-6">
-            <div className="h-[260px] animate-pulse rounded bg-muted/50" />
             <div className="h-[220px] animate-pulse rounded bg-muted/50" />
+            <div className="h-[180px] animate-pulse rounded bg-muted/50" />
           </div>
         </div>
       </div>
@@ -177,11 +191,10 @@ export default function Dashboard() {
     return (
       <div className="max-w-[1160px] mx-auto w-full px-5 sm:px-6 lg:px-8 pt-3 pb-6 sm:py-7">
         <section
-          className="rounded-[20px] border border-border bg-card shadow-card p-6 sm:p-7"
+          className="rounded-[20px] border border-border bg-card p-6 sm:p-7"
           aria-label="Profile unavailable"
         >
-          <p className="text-[12px] font-mono text-muted-foreground">Account</p>
-          <h2 className="mt-2 text-[20px] font-semibold tracking-tight text-foreground">
+          <h2 className="text-[20px] font-semibold tracking-tight text-foreground">
             We couldn&apos;t load your profile.
           </h2>
           <p className="mt-2 text-[15px] text-muted-foreground">
@@ -207,11 +220,10 @@ export default function Dashboard() {
     return (
       <div className="max-w-[1160px] mx-auto w-full px-5 sm:px-6 lg:px-8 pt-3 pb-6 sm:py-7">
         <section
-          className="rounded-[20px] border border-border bg-card shadow-card p-6 sm:p-7"
+          className="rounded-[20px] border border-border bg-card p-6 sm:p-7"
           aria-label="Progress unavailable"
         >
-          <p className="text-[12px] font-mono text-muted-foreground">Dashboard</p>
-          <h2 className="mt-2 text-[20px] font-semibold tracking-tight text-foreground">
+          <h2 className="text-[20px] font-semibold tracking-tight text-foreground">
             We couldn&apos;t load your progress.
           </h2>
           <p className="mt-2 text-[15px] text-muted-foreground">
@@ -338,6 +350,16 @@ export default function Dashboard() {
   const activityMap = buildDailyActivityMap(safeQuests, completions, tz);
   const matrixCells = buildActivityMatrix28(activityMap, effectiveTodayStr);
 
+  const bufferSentence = pace
+    ? pace.paceStatus === "complete"
+      ? "Goal complete."
+      : horizonExtensionDays > 0
+        ? `Moved ${horizonExtensionDays} ${horizonExtensionDays === 1 ? "day" : "days"} later. One task today holds this date.`
+        : bufferDaysRemaining > 0
+          ? `${bufferDaysRemaining} of ${bufferDaysTotal} flex days left. One task today holds this date.`
+          : "No flex days left. One task today holds this date."
+    : null;
+
   const bufferMentorNote = pace
     ? pace.paceStatus === "complete"
       ? "Goal complete. Review your record on Journey."
@@ -345,7 +367,7 @@ export default function Dashboard() {
         ? "One task today holds your new date."
         : bufferDaysRemaining > 0
           ? "One task today keeps your target date."
-          : "No buffer left — act today to hold your date."
+          : "No flex days left — act today to hold your date."
     : null;
   const topMentorSignal = bufferMentorNote || guidance[0]?.text || insights[0]?.observation;
 
@@ -402,75 +424,28 @@ export default function Dashboard() {
           </div>
         </header>
 
-        {/* ── Optional Compact Reverse Trial Notice ── */}
-        {showTrialBanner && (
-          <div
-            role="region"
-            aria-label="Early Access Pro preview status"
-            className={cn(
-              "mt-4 rounded-[12px] border pl-4 pr-1 py-1.5 flex items-center justify-between gap-3 text-[13px]",
-              reverseTrial.inReminderWindow
-                ? "border-primary/40 bg-primary/[0.08] text-foreground"
-                : "border-border bg-card text-muted-foreground",
-            )}
-          >
-            <p className="leading-snug min-w-0 py-1">
-              {reverseTrial.isExpired ? (
-                !BILLING_LIVE ? (
-                  <>
-                    <span className="font-semibold text-foreground">Preview ended.</span>{" "}
-                    Early access stays free.{" "}
-                    <Link to="/subscription" className="text-kinetic-ink hover:underline font-medium whitespace-nowrap">
-                      Plans
-                    </Link>
-                  </>
-                ) : (
-                  <>
-                    <span className="font-semibold text-foreground">Preview ended.</span>{" "}
-                    Free: 1 focus, 5 routines (30d).{" "}
-                    <Link to="/subscription" className="text-kinetic-ink hover:underline font-medium whitespace-nowrap">
-                      Upgrade
-                    </Link>
-                  </>
-                )
-              ) : (
-                <>
-                  <span className="font-semibold text-foreground">
-                    {reverseTrial.daysRemaining}d left in preview.
-                  </span>{" "}
-                  <Link to="/subscription" className="text-kinetic-ink hover:underline font-medium whitespace-nowrap">
-                    Plans
-                  </Link>
-                </>
-              )}
-            </p>
-            <button
-              type="button"
-              onClick={() => setSubState(dismissTrialBanner())}
-              aria-label="Dismiss preview notice"
-              className="min-h-[44px] min-w-[44px] flex items-center justify-center text-muted-foreground hover:text-foreground rounded-[12px] transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <X className="size-4" aria-hidden="true" />
-            </button>
-          </div>
-        )}
-
         {/* ── 2. ONE HERO CARD (Left) + OPEN CANVAS RAIL (Right) ── */}
         <div className="mt-5 lg:mt-6 grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-8 items-start">
           {/* Left: The sole elevated card — Bezel Arc + Focus + Slide-to-Complete + Buffer */}
           <div className="lg:col-span-7 space-y-5 min-w-0">
             {loading ? (
               <section
-                className="rounded-[20px] border border-border bg-card p-6 sm:p-7 h-[540px] flex flex-col justify-between"
+                className="rounded-[20px] border border-border bg-card p-5 sm:p-7 space-y-6"
                 aria-label="Loading dashboard instrument"
               >
-                <div className="h-3 w-28 animate-pulse rounded bg-muted" />
-                <div className="mx-auto size-44 animate-pulse rounded-full bg-muted/60" />
+                <div className="flex items-center justify-between">
+                  <div className="h-3.5 w-28 animate-pulse rounded bg-muted" />
+                  <div className="h-4 w-20 animate-pulse rounded bg-muted" />
+                </div>
+                <div className="mx-auto w-56 h-36 animate-pulse rounded-t-full bg-muted/50" />
                 <div className="space-y-3">
                   <div className="h-6 w-3/4 mx-auto animate-pulse rounded bg-muted" />
                   <div className="h-12 w-full animate-pulse rounded-full bg-muted" />
                 </div>
-                <div className="h-14 w-full animate-pulse rounded-[12px] bg-muted/50" />
+                <div className="pt-4 border-t border-border/60 space-y-3">
+                  <div className="h-4 w-48 animate-pulse rounded bg-muted/60" />
+                  <div className="h-5 w-full animate-pulse rounded-[4px] bg-muted/50" />
+                </div>
               </section>
             ) : (
               <>
@@ -489,15 +464,26 @@ export default function Dashboard() {
                   resolvedHorizonDays={resolvedHorizonDays}
                   bufferDaysRemaining={bufferDaysRemaining}
                   bufferDaysTotal={bufferDaysTotal}
+                  bufferSentence={bufferSentence}
                   followThroughRate={followThroughRate}
                 />
-                {completeError && (
+                {completeErrorId && (
                   <div
                     role="alert"
-                    className="rounded-[12px] border border-border bg-muted/60 px-3.5 py-2.5 flex items-center gap-2 text-[13px] font-medium text-foreground"
+                    className="rounded-[12px] border border-border bg-muted/60 pl-3.5 pr-2 py-2 flex items-center justify-between gap-3 text-[13px] font-medium text-foreground"
                   >
-                    <AlertCircle className="size-4 shrink-0" aria-hidden="true" />
-                    <span>That didn&apos;t go through. Try again.</span>
+                    <div className="flex items-center gap-2 min-w-0">
+                      <AlertCircle className="size-4 shrink-0" aria-hidden="true" />
+                      <span>That didn&apos;t go through.</span>
+                    </div>
+                    <Button
+                      variant="outline"
+                      onClick={() => void handleComplete(completeErrorId)}
+                      disabled={saving}
+                      className="min-h-[44px] px-3.5 rounded-[12px] text-[13px] font-medium shrink-0 active:scale-[0.98] whitespace-nowrap"
+                    >
+                      Try again
+                    </Button>
                   </div>
                 )}
               </>
@@ -507,7 +493,7 @@ export default function Dashboard() {
             {topMentorSignal && (
               <aside
                 aria-label="Mentor note"
-                className="flex items-center justify-between gap-4 border-l-2 border-primary pl-3.5 py-1"
+                className="flex items-center justify-between gap-3 border-l-2 border-primary pl-3.5 py-1"
               >
                 <div className="min-w-0">
                   <p className="text-[12px] font-mono font-medium text-kinetic-ink">
@@ -517,13 +503,16 @@ export default function Dashboard() {
                     {topMentorSignal}
                   </p>
                 </div>
-                <Link
-                  to="/mentor"
-                  className="inline-flex items-center gap-0.5 min-h-[40px] px-2 text-[13px] font-medium text-foreground hover:text-kinetic-ink shrink-0 active:scale-[0.98] whitespace-nowrap rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                <Button
+                  asChild
+                  variant="ghost"
+                  className="min-h-[44px] px-3 rounded-[12px] text-[13px] font-medium text-foreground hover:text-kinetic-ink shrink-0 active:scale-[0.98] whitespace-nowrap"
                 >
-                  <span>Review</span>
-                  <ChevronRight className="size-3.5" aria-hidden="true" />
-                </Link>
+                  <Link to="/mentor">
+                    <span>Open mentor</span>
+                    <ChevronRight className="size-3.5 ml-1" aria-hidden="true" />
+                  </Link>
+                </Button>
               </aside>
             )}
           </div>
@@ -538,6 +527,58 @@ export default function Dashboard() {
               onEdit={setEditingQuest}
               onReschedule={(id) => void handleRescheduleRoutine(id)}
             />
+
+            {showTrialBanner && (
+              <div
+                role="region"
+                aria-label="Early Access Pro preview status"
+                className={cn(
+                  "rounded-[12px] border pl-3.5 pr-1 py-1 flex items-center justify-between gap-2 text-[13px]",
+                  reverseTrial.inReminderWindow
+                    ? "border-primary/40 bg-primary/[0.08] text-foreground"
+                    : "border-border bg-card text-muted-foreground",
+                )}
+              >
+                <p className="leading-snug min-w-0 py-1.5">
+                  {reverseTrial.isExpired ? (
+                    !BILLING_LIVE ? (
+                      <>
+                        <span className="font-semibold text-foreground">Preview ended.</span>{" "}
+                        Early access stays free.
+                      </>
+                    ) : (
+                      <>
+                        <span className="font-semibold text-foreground">Preview ended.</span>{" "}
+                        Free: 1 focus, 5 routines (30d).
+                      </>
+                    )
+                  ) : (
+                    <span className="font-semibold text-foreground">
+                      {reverseTrial.daysRemaining}d left in preview.
+                    </span>
+                  )}
+                </p>
+                <div className="flex items-center shrink-0">
+                  <Button
+                    asChild
+                    variant="ghost"
+                    className="min-h-[44px] px-3 rounded-[12px] text-[13px] font-medium text-kinetic-ink active:scale-[0.98] whitespace-nowrap"
+                  >
+                    <Link to="/subscription">
+                      {reverseTrial.isExpired && BILLING_LIVE ? "Upgrade" : "Plans"}
+                    </Link>
+                  </Button>
+                  <button
+                    type="button"
+                    onClick={() => setSubState(dismissTrialBanner())}
+                    aria-label="Dismiss preview notice"
+                    className="min-h-[44px] min-w-[44px] flex items-center justify-center text-muted-foreground hover:text-foreground rounded-[12px] transition-colors cursor-pointer shrink-0 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <X className="size-4" aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+            )}
 
             <div className="border-t border-border/50 pt-6">
               <DashboardActivityCard cells={matrixCells} />
