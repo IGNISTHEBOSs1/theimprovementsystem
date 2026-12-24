@@ -19,15 +19,15 @@ export function DashboardActivityCard({ cells }: DashboardActivityCardProps) {
         </h2>
         <div className="flex flex-wrap items-center justify-end gap-x-2.5 gap-y-1 text-[11px] text-muted-foreground">
           <span className="inline-flex items-center gap-1">
-            <span className="size-2.5 rounded-[3px] bg-muted/80 border border-border/60" aria-hidden="true" />
+            <span className="size-2.5 rounded-[3px] bg-muted/75 border border-border/50" aria-hidden="true" />
             <span>None</span>
           </span>
           <span className="inline-flex items-center gap-1">
-            <span className="size-2.5 rounded-[3px] bg-primary/25 border border-primary/45" aria-hidden="true" />
+            <span className="size-2.5 rounded-[3px] bg-foreground/25 border border-foreground/15" aria-hidden="true" />
             <span>Routine</span>
           </span>
           <span className="inline-flex items-center gap-1">
-            <span className="size-2.5 rounded-[3px] bg-primary" aria-hidden="true" />
+            <span className="size-2.5 rounded-[3px] bg-foreground/85" aria-hidden="true" />
             <span>Focus / 2+</span>
           </span>
         </div>
@@ -63,13 +63,13 @@ export function DashboardActivityCard({ cells }: DashboardActivityCardProps) {
                 level === "future" &&
                   "border border-dashed border-border/55 bg-transparent",
                 level === "none" &&
-                  "bg-muted/80 border border-border/45",
+                  "bg-muted/75 border border-border/40",
                 level === "low" &&
-                  "bg-primary/30 border border-primary/50",
+                  "bg-foreground/25 border border-foreground/10",
                 level === "high" &&
-                  "bg-primary",
+                  "bg-foreground/85",
                 cell.isToday &&
-                  "ring-[1.5px] ring-foreground/90 ring-offset-2 ring-offset-background",
+                  "ring-[1.5px] ring-foreground/85 ring-offset-2 ring-offset-background",
               )}
             />
           );

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { AlertCircle, ChevronRight, History, Settings, Target, X } from "lucide-react";
+import { AlertCircle, History, Settings, X } from "lucide-react";
 import { motion, useReducedMotion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -373,12 +373,6 @@ export default function Dashboard() {
 
   return (
     <div className="relative w-full min-h-full overflow-x-clip">
-      {/* Subtle, restrained Top Horizon Wash (token-backed, scrolls with header) */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-[300px] sm:h-[340px] z-0 bg-[linear-gradient(180deg,hsl(var(--primary)/0.065)_0%,hsl(var(--primary)/0.02)_46%,transparent_100%)] dark:bg-[linear-gradient(180deg,hsl(var(--primary)/0.10)_0%,hsl(var(--primary)/0.03)_48%,transparent_100%)]"
-      />
-
       <motion.div
         initial={shouldReduceMotion ? false : { opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
@@ -397,9 +391,8 @@ export default function Dashboard() {
               Today
             </h1>
             {primaryGoal && (
-              <p className="mt-2 flex items-center gap-1.5 text-[13px] text-muted-foreground min-w-0">
-                <Target className="size-3.5 text-kinetic-ink shrink-0" aria-hidden="true" />
-                <span className="truncate">{primaryGoal}</span>
+              <p className="mt-2 text-[13px] text-muted-foreground truncate">
+                {primaryGoal}
               </p>
             )}
           </div>
@@ -493,10 +486,10 @@ export default function Dashboard() {
             {topMentorSignal && (
               <aside
                 aria-label="Mentor note"
-                className="flex items-center justify-between gap-3 border-l-2 border-primary pl-3.5 py-1"
+                className="flex items-center justify-between gap-3 border-l-2 border-border pl-3.5 py-1"
               >
                 <div className="min-w-0">
-                  <p className="text-[12px] font-mono font-medium text-kinetic-ink">
+                  <p className="text-[12px] font-mono font-medium text-muted-foreground">
                     Mentor
                   </p>
                   <p className="text-[13px] text-foreground/90 mt-0.5 leading-snug line-clamp-2">
@@ -506,12 +499,9 @@ export default function Dashboard() {
                 <Button
                   asChild
                   variant="ghost"
-                  className="min-h-[44px] px-3 rounded-[12px] text-[13px] font-medium text-foreground hover:text-kinetic-ink shrink-0 active:scale-[0.98] whitespace-nowrap"
+                  className="min-h-[44px] px-3 rounded-[12px] text-[13px] font-medium text-muted-foreground hover:text-foreground shrink-0 active:scale-[0.98] whitespace-nowrap"
                 >
-                  <Link to="/mentor">
-                    <span>Open mentor</span>
-                    <ChevronRight className="size-3.5 ml-1" aria-hidden="true" />
-                  </Link>
+                  <Link to="/mentor">Open mentor</Link>
                 </Button>
               </aside>
             )}
@@ -562,7 +552,7 @@ export default function Dashboard() {
                   <Button
                     asChild
                     variant="ghost"
-                    className="min-h-[44px] px-3 rounded-[12px] text-[13px] font-medium text-kinetic-ink active:scale-[0.98] whitespace-nowrap"
+                    className="min-h-[44px] px-3 rounded-[12px] text-[13px] font-medium text-foreground active:scale-[0.98] whitespace-nowrap"
                   >
                     <Link to="/subscription">
                       {reverseTrial.isExpired && BILLING_LIVE ? "Upgrade" : "Plans"}

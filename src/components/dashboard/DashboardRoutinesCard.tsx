@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { CalendarClock, Check, Loader2, Pencil, Plus, Target } from "lucide-react";
+import { CalendarClock, Check, Loader2, Pencil } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { type Quest } from "@/types/quest";
@@ -74,8 +74,8 @@ function ActiveRoutineRow({
             className={cn(
               "size-6 rounded-full border-[1.5px] flex items-center justify-center transition-colors duration-150",
               marking
-                ? "border-primary bg-primary text-primary-foreground"
-                : "border-muted-foreground/50 bg-transparent text-transparent hover:border-primary",
+                ? "border-foreground bg-foreground text-background"
+                : "border-muted-foreground/45 bg-transparent text-transparent hover:border-foreground/75",
             )}
           >
             {completing && !marking ? (
@@ -93,12 +93,6 @@ function ActiveRoutineRow({
           )}
         >
           {quest.title}
-          {quest.linkedToGoal && (
-            <Target
-              className="inline align-[-2px] ml-1.5 size-3 text-kinetic-ink shrink-0"
-              aria-label={quest.goalName ? `Linked to ${quest.goalName}` : "Linked to goal"}
-            />
-          )}
         </p>
       </div>
 
@@ -145,8 +139,8 @@ function CompletedRoutineRow({ quest }: { quest: Quest }) {
       className="py-2.5 flex items-center gap-0.5 sm:gap-1 min-w-0"
     >
       <span className="min-h-[44px] min-w-[44px] -my-2 -ml-2.5 flex items-center justify-center shrink-0">
-        <span className="size-6 rounded-full bg-primary text-primary-foreground flex items-center justify-center">
-          <Check className="size-3.5 stroke-[3]" aria-hidden="true" />
+        <span className="size-6 rounded-full bg-foreground/15 text-foreground flex items-center justify-center">
+          <Check className="size-3.5 stroke-[2.75]" aria-hidden="true" />
         </span>
       </span>
       <p className="text-[14px] font-medium text-muted-foreground leading-snug min-w-0">
@@ -208,7 +202,7 @@ export function DashboardRoutinesCard({
                   cy="20"
                   r={radius}
                   fill="none"
-                  stroke="hsl(var(--primary))"
+                  stroke="hsl(var(--foreground))"
                   strokeWidth="3"
                   strokeLinecap="round"
                   strokeDasharray={circumference}
@@ -254,34 +248,46 @@ export function DashboardRoutinesCard({
           <p className="text-[14px] text-muted-foreground">No routines today.</p>
           <Link
             to="/quests"
-            className="inline-flex items-center gap-1 min-h-[44px] px-4 rounded-[12px] bg-secondary hover:bg-secondary/80 text-[13px] font-medium text-foreground shrink-0 active:scale-[0.98] whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="inline-flex items-center min-h-[44px] px-4 rounded-[12px] bg-secondary hover:bg-secondary/80 text-[13px] font-medium text-foreground shrink-0 active:scale-[0.98] whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <Plus className="size-3.5" aria-hidden="true" />
-            <span>Add</span>
+            Add
           </Link>
         </div>
       )}
 
-      {totalCount > 0 && openSlots > 0 && (
-        <div className="mt-2 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5" aria-hidden="true">
-            {Array.from({ length: MAX_ROUTINE_SLOTS }, (_, idx) => (
-              <span
-                key={idx}
-                className={cn(
-                  "h-1.5 w-4 rounded-full transition-colors",
-                  idx < activeRoutines.length ? "bg-primary" : "bg-muted",
-                )}
-              />
-            ))}
-          </div>
-          <Link
-            to="/quests"
-            className="inline-flex items-center gap-1 min-h-[44px] px-3 -mr-3 rounded-[12px] text-[13px] font-medium text-muted-foreground hover:text-foreground hover:bg-muted/60 active:scale-[0.98] transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      {totalCount > 0 && (
+        <div className="mt-2.5 flex items-center justify-between gap-2 min-h-[44px]">
+          <div
+            className="flex items-center gap-1.5"
+            role="img"
+            aria-label={`${doneCount} of ${totalCount} scheduled routines completed today`}
           >
-            <Plus className="size-3.5" aria-hidden="true" />
-            <span>Add routine</span>
-          </Link>
+            {Array.from({ length: MAX_ROUTINE_SLOTS }, (_, idx) => {
+              const isDoneSlot = idx < doneCount;
+              const isPendingSlot = !isDoneSlot && idx < totalCount;
+              return (
+                <span
+                  key={idx}
+                  className={cn(
+                    "h-1.5 w-5 rounded-full transition-colors duration-200",
+                    isDoneSlot
+                      ? "bg-foreground"
+                      : isPendingSlot
+                        ? "bg-foreground/20"
+                        : "bg-muted",
+                  )}
+                />
+              );
+            })}
+          </div>
+          {openSlots > 0 && (
+            <Link
+              to="/quests"
+              className="inline-flex items-center min-h-[44px] px-3 -mr-3 rounded-[12px] text-[13px] font-medium text-muted-foreground hover:text-foreground hover:bg-muted/60 active:scale-[0.98] transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              Add routine
+            </Link>
+          )}
         </div>
       )}
     </section>

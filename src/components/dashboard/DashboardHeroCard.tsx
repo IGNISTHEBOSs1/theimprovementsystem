@@ -1,6 +1,6 @@
 import { useId, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, Check, ChevronRight, Lock, Pencil, RotateCcw } from "lucide-react";
+import { Check, Pencil } from "lucide-react";
 import { motion, useReducedMotion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { type Quest } from "@/types/quest";
@@ -115,19 +115,10 @@ export function DashboardHeroCard({
         isCompletingActive && "border-primary/50 bg-primary/[0.06]",
       )}
     >
-      {/* Top chrome row: status on left, Curve link + optional Edit on right */}
+      {/* Top chrome row: status on left, Journey link + optional Edit on right */}
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2 min-w-0">
-          <span
-            className={cn(
-              "size-2 rounded-full shrink-0",
-              focusState.kind === "active" || focusState.kind === "completed" || focusState.kind === "closure"
-                ? "bg-primary"
-                : "bg-muted-foreground/50",
-            )}
-            aria-hidden="true"
-          />
-          <span className="text-[12px] font-medium text-kinetic-ink whitespace-nowrap">
+          <span className="text-[12px] font-medium text-muted-foreground whitespace-nowrap">
             {focusState.kind === "completed"
               ? "Focus complete"
               : focusState.kind === "closure"
@@ -138,15 +129,6 @@ export function DashboardHeroCard({
                     ? "Focus open"
                     : "Primary focus"}
           </span>
-          {focusState.kind === "active" && (
-            <span
-              className="inline-flex items-center text-muted-foreground shrink-0"
-              title="Locked for today"
-              aria-label="Locked for today"
-            >
-              <Lock className="size-3" aria-hidden="true" />
-            </span>
-          )}
         </div>
 
         <div className="flex items-center gap-1 shrink-0 -my-2 -mr-1">
@@ -168,12 +150,9 @@ export function DashboardHeroCard({
           <Button
             asChild
             variant="ghost"
-            className="min-h-[44px] px-2.5 rounded-[12px] text-[13px] font-medium text-kinetic-ink active:scale-[0.98] whitespace-nowrap"
+            className="min-h-[44px] px-2.5 rounded-[12px] text-[13px] font-medium text-muted-foreground hover:text-foreground active:scale-[0.98] whitespace-nowrap"
           >
-            <Link to="/journey">
-              <span>Journey</span>
-              <ChevronRight className="size-3.5 ml-0.5" aria-hidden="true" />
-            </Link>
+            <Link to="/journey">Journey</Link>
           </Button>
         </div>
       </div>
@@ -210,8 +189,8 @@ export function DashboardHeroCard({
                   isActive
                     ? "hsl(var(--primary))"
                     : isFilled
-                      ? "hsl(var(--primary) / 0.72)"
-                      : "hsl(var(--muted-foreground) / 0.22)"
+                      ? "hsl(var(--foreground) / 0.52)"
+                      : "hsl(var(--muted-foreground) / 0.18)"
                 }
                 strokeWidth={isActive ? "7" : "5.5"}
                 strokeLinecap="round"
@@ -255,8 +234,8 @@ export function DashboardHeroCard({
             className={cn(
               "mt-2 inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-mono font-medium leading-tight whitespace-nowrap",
               isPositiveDelta
-                ? "border-primary/35 bg-primary/10 text-kinetic-ink"
-                : "border-border bg-muted text-muted-foreground",
+                ? "border-border bg-muted/60 text-foreground"
+                : "border-foreground/35 bg-muted text-foreground",
             )}
           >
             {finishDeltaLabel}
@@ -283,6 +262,7 @@ export function DashboardHeroCard({
               linkedToGoal={Boolean(focusState.quest.linkedToGoal)}
               stepNumber={completedGoalQuests + 1}
               totalSteps={safeHorizon}
+              accentHandle
               className="sm:w-full"
             />
           </div>
@@ -310,8 +290,7 @@ export function DashboardHeroCard({
               onClick={onChooseQuest}
               className="rounded-[12px] px-5 min-h-[44px] text-[14px] font-medium bg-primary hover:bg-primary-hover text-primary-foreground active:scale-[0.98] whitespace-nowrap"
             >
-              <span>Set focus</span>
-              <ChevronRight className="size-4 ml-1" aria-hidden="true" />
+              Set focus
             </Button>
           </div>
         )}
@@ -339,7 +318,6 @@ export function DashboardHeroCard({
                   onClick={() => onRecommit(focusState.lastMissedQuest!)}
                   className="min-h-[44px] rounded-[12px] text-[13px] font-medium active:scale-[0.98] whitespace-nowrap"
                 >
-                  <RotateCcw className="size-3.5 mr-1.5" aria-hidden="true" />
                   Recommit
                 </Button>
               )}
@@ -347,8 +325,7 @@ export function DashboardHeroCard({
                 onClick={onChooseQuest}
                 className="min-h-[44px] rounded-[12px] px-5 text-[14px] font-medium bg-primary hover:bg-primary-hover text-primary-foreground active:scale-[0.98] whitespace-nowrap"
               >
-                <span>Set focus</span>
-                <ArrowRight className="size-4 ml-1.5" aria-hidden="true" />
+                Set focus
               </Button>
             </div>
           </div>
@@ -378,7 +355,7 @@ export function DashboardHeroCard({
         <div>
           <div className="flex items-baseline justify-between gap-2 mb-1">
             <span className="text-[13px] font-medium text-foreground">Flex days</span>
-            <span className="font-mono text-[12px] font-semibold text-kinetic-ink tabular-nums">
+            <span className="font-mono text-[12px] font-semibold text-foreground tabular-nums">
               {safeBufferRemaining}/{safeBufferTotal}
             </span>
           </div>
@@ -422,7 +399,7 @@ export function DashboardHeroCard({
                   className={cn(
                     "h-5 rounded-[4px] overflow-hidden transition-colors duration-150",
                     safeBufferTotal <= 12 ? "flex-1 min-w-[10px]" : "w-3",
-                    isRemaining ? "bg-primary" : "bg-muted border border-border/60",
+                    isRemaining ? "bg-foreground/80" : "bg-muted border border-border/60",
                   )}
                 >
                   {!isRemaining && (

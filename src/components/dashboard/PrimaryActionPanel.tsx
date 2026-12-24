@@ -177,6 +177,7 @@ interface SwipeToCompleteProps {
   linkedToGoal?: boolean;
   stepNumber?: number;
   totalSteps?: number;
+  accentHandle?: boolean;
   className?: string;
 }
 
@@ -186,6 +187,7 @@ export function SwipeToComplete({
   linkedToGoal = false,
   stepNumber,
   totalSteps = 90,
+  accentHandle = false,
   className,
 }: SwipeToCompleteProps) {
   const shouldReduceMotion = useReducedMotion();
@@ -553,6 +555,10 @@ export function SwipeToComplete({
           "pointer-events-none absolute left-1 top-1/2 isolate flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full",
           isDone
             ? "glass-slider-handle-done"
+            : accentHandle
+            ? thresholdMet
+              ? "bg-primary border border-primary text-primary-foreground will-change-transform scale-105 transition-transform duration-150"
+              : "bg-primary border border-primary text-primary-foreground will-change-transform transition-colors duration-150"
             : thresholdMet
             ? "glass-slider-handle glass-slider-handle-ready"
             : "glass-slider-handle"
@@ -564,6 +570,10 @@ export function SwipeToComplete({
             "absolute size-4 transition-[transform,opacity] duration-150 ease-out",
             isDone
               ? "opacity-0 scale-75 rotate-12"
+              : accentHandle
+              ? thresholdMet
+                ? "opacity-100 scale-105 text-primary-foreground stroke-[2.5]"
+                : "opacity-100 scale-100 text-primary-foreground stroke-[2.25]"
               : thresholdMet
               ? "opacity-100 scale-105 text-kinetic-ink stroke-[2.5]"
               : "opacity-100 scale-100 text-foreground"
