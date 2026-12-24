@@ -37,10 +37,10 @@ interface DashboardHeroCardProps {
 const ARC_TICK_COUNT = 28;
 const ARC_START_DEG = -205;
 const ARC_SWEEP_DEG = 230;
-const ARC_CX = 140;
-const ARC_CY = 122;
-const ARC_INNER_R = 88;
-const ARC_OUTER_R = 107;
+const ARC_CX = 150;
+const ARC_CY = 128;
+const ARC_INNER_R = 96;
+const ARC_OUTER_R = 114;
 
 export function DashboardHeroCard({
   focusState,
@@ -70,6 +70,14 @@ export function DashboardHeroCard({
     filledTicks > 0 ? Math.min(ARC_TICK_COUNT - 1, filledTicks - 1) : 0;
   const safeBufferTotal = Math.max(1, bufferDaysTotal);
   const safeBufferRemaining = Math.max(0, Math.min(safeBufferTotal, bufferDaysRemaining));
+
+  const dateLen = projectedFinish.trim().length;
+  const finishFontClass =
+    dateLen >= 10
+      ? "text-[20px] sm:text-[24px]"
+      : dateLen >= 7
+        ? "text-[24px] sm:text-[28px]"
+        : "text-[28px] sm:text-[32px]";
 
   const startRad = (ARC_START_DEG * Math.PI) / 180;
   const endRad = ((ARC_START_DEG + ARC_SWEEP_DEG) * Math.PI) / 180;
@@ -166,9 +174,9 @@ export function DashboardHeroCard({
       </div>
 
       {/* HERO BEZEL ARC GAUGE (Centerpiece of the instrument) */}
-      <div className="relative mt-2 sm:mt-3 mx-auto w-full max-w-[310px] aspect-[280/192]">
+      <div className="relative mt-2 sm:mt-3 mx-auto w-full max-w-[330px] aspect-[300/202]">
         <svg
-          viewBox="0 0 280 192"
+          viewBox="0 0 300 202"
           className="w-full h-full overflow-visible"
           role="img"
           aria-label={`Cycle progress: ${elapsedDays} of ${safeHorizon} days elapsed`}
@@ -226,16 +234,21 @@ export function DashboardHeroCard({
           </text>
         </svg>
 
-        <div className="absolute inset-x-0 bottom-7 flex flex-col items-center text-center pointer-events-none px-6">
-          <span className="text-[12px] font-medium text-muted-foreground">
+        <div className="absolute inset-x-0 top-[56%] -translate-y-1/2 flex flex-col items-center text-center pointer-events-none px-12 sm:px-14">
+          <span className="text-[11px] sm:text-[12px] font-medium text-muted-foreground whitespace-nowrap">
             Projected finish
           </span>
-          <span className="mt-1 font-mono text-[36px] sm:text-[40px] font-semibold tracking-tight text-foreground leading-none tabular-nums">
+          <span
+            className={cn(
+              "mt-1 font-mono font-semibold tracking-tight text-foreground leading-none tabular-nums whitespace-nowrap max-w-full",
+              finishFontClass,
+            )}
+          >
             {projectedFinish}
           </span>
           <span
             className={cn(
-              "mt-2.5 inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-mono font-medium leading-tight",
+              "mt-2 inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-mono font-medium leading-tight whitespace-nowrap",
               isPositiveDelta
                 ? "border-primary/35 bg-primary/10 text-kinetic-ink"
                 : "border-border bg-muted text-muted-foreground",

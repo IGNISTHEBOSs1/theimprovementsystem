@@ -33,11 +33,11 @@ export function DashboardActivityCard({ cells }: DashboardActivityCardProps) {
         </div>
       </div>
 
-      <div className="mt-3.5 grid grid-cols-7 gap-1.5 text-center">
+      <div className="mt-3.5 grid grid-cols-7 gap-2 max-w-[268px]">
         {WEEKDAY_HEADERS.map((label, idx) => (
           <span
             key={idx}
-            className="text-[11px] font-mono font-medium text-muted-foreground/80 leading-none pb-1"
+            className="text-[10px] font-mono font-medium text-muted-foreground/75 text-center leading-none pb-0.5"
             aria-hidden="true"
           >
             {label}
@@ -54,27 +54,24 @@ export function DashboardActivityCard({ cells }: DashboardActivityCardProps) {
                 : "low";
 
           return (
-            <div key={cell.dateStr} className="flex items-center justify-center">
-              <span
-                title={cell.label}
-                aria-label={cell.label}
-                className={cn(
-                  "w-full max-w-[38px] aspect-square rounded-[7px] flex items-center justify-center font-mono text-[11px] tabular-nums transition-colors duration-150",
-                  level === "future" &&
-                    "border border-dashed border-border/55 bg-transparent text-muted-foreground/35",
-                  level === "none" &&
-                    "bg-muted/80 border border-border/45 text-muted-foreground/75",
-                  level === "low" &&
-                    "bg-primary/25 border border-primary/45 text-kinetic-ink font-medium",
-                  level === "high" &&
-                    "bg-primary text-primary-foreground font-semibold",
-                  cell.isToday &&
-                    "ring-[1.5px] ring-foreground/90 ring-offset-2 ring-offset-background",
-                )}
-              >
-                {cell.dayNumber}
-              </span>
-            </div>
+            <span
+              key={cell.dateStr}
+              title={cell.label}
+              aria-label={cell.label}
+              className={cn(
+                "w-full aspect-square rounded-[6px] transition-colors duration-150",
+                level === "future" &&
+                  "border border-dashed border-border/55 bg-transparent",
+                level === "none" &&
+                  "bg-muted/80 border border-border/45",
+                level === "low" &&
+                  "bg-primary/30 border border-primary/50",
+                level === "high" &&
+                  "bg-primary",
+                cell.isToday &&
+                  "ring-[1.5px] ring-foreground/90 ring-offset-2 ring-offset-background",
+              )}
+            />
           );
         })}
       </div>
