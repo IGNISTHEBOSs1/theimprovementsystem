@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { AlertCircle, History, Settings, X } from "lucide-react";
 import { motion, useReducedMotion } from "framer-motion";
@@ -43,250 +43,6 @@ import {
   getSubscriptionState,
   startReverseTrial,
 } from "@/services/monetizationService";
-
-/**
- * Sculpted Studio Glass Backdrop:
- * Combines directional tonal lighting, sweeping trajectory arcs, concentric
- * orbital contours, a masked precision dot field, and optical film grain so
- * frosted glass panes visibly refract real geometry and light from top to bottom.
- */
-function DashboardAtmosphere() {
-  const uid = useId().replace(/:/g, "");
-  const grainId = `${uid}-grain`;
-  const sweepPrimaryId = `${uid}-sweep-p`;
-  const sweepNeutralId = `${uid}-sweep-n`;
-  const orbitGradId = `${uid}-orbit`;
-  const beamGradId = `${uid}-beam`;
-  const gridMaskId = `${uid}-grid-mask`;
-  const dotPatternId = `${uid}-dots`;
-
-  return (
-    <div
-      aria-hidden="true"
-      className="pointer-events-none absolute inset-0 z-0 overflow-hidden select-none"
-    >
-      {/* 1. Directional studio tonal wash (light mode: pearl-to-cool-mist, dark mode: obsidian-to-slate) */}
-      <div
-        className="absolute inset-0"
-        style={{
-          background:
-            "linear-gradient(142deg, hsl(var(--foreground) / 0.09) 0%, hsl(var(--background) / 0) 42%, hsl(var(--primary) / 0.08) 76%, hsl(var(--foreground) / 0.06) 100%)",
-        }}
-      />
-
-      {/* 2. Sculpted luminous light pools positioned directly behind glass card edges */}
-      <div
-        className="absolute -top-[140px] -left-[120px] h-[640px] w-[640px] rounded-full blur-[72px]"
-        style={{
-          background:
-            "radial-gradient(circle, hsl(var(--primary) / 0.34) 0%, hsl(var(--primary) / 0.14) 38%, transparent 72%)",
-        }}
-      />
-      <div
-        className="absolute top-[10%] left-[24%] h-[420px] w-[520px] rounded-full blur-[80px] opacity-85"
-        style={{
-          background:
-            "radial-gradient(ellipse, hsl(var(--foreground) / 0.18) 0%, hsl(var(--foreground) / 0.06) 44%, transparent 74%)",
-        }}
-      />
-      <div
-        className="absolute top-[22%] -right-[140px] h-[620px] w-[620px] rounded-full blur-[68px]"
-        style={{
-          background:
-            "radial-gradient(circle, hsl(var(--foreground) / 0.22) 0%, hsl(var(--primary) / 0.16) 42%, transparent 72%)",
-        }}
-      />
-      <div
-        className="absolute top-[56%] -left-[90px] h-[540px] w-[540px] rounded-full blur-[76px]"
-        style={{
-          background:
-            "radial-gradient(circle, hsl(var(--primary) / 0.24) 0%, hsl(var(--foreground) / 0.08) 46%, transparent 74%)",
-        }}
-      />
-      <div
-        className="absolute -bottom-[120px] right-[8%] h-[580px] w-[620px] rounded-full blur-[74px]"
-        style={{
-          background:
-            "radial-gradient(ellipse, hsl(var(--primary) / 0.22) 0%, hsl(var(--foreground) / 0.10) 44%, transparent 74%)",
-        }}
-      />
-
-      {/* 3. Crisp architectural trajectory arcs & glass-refraction ribbons (blur across card seams!) */}
-      <svg
-        viewBox="0 0 1200 1000"
-        preserveAspectRatio="xMidYMid slice"
-        className="absolute inset-0 h-full w-full opacity-95 dark:opacity-100"
-      >
-        <defs>
-          <linearGradient id={sweepPrimaryId} x1="0%" y1="100%" x2="100%" y2="0%">
-            <stop offset="0%" stopColor="hsl(var(--primary))" stopOpacity="0" />
-            <stop offset="28%" stopColor="hsl(var(--primary))" stopOpacity="0.34" />
-            <stop offset="56%" stopColor="hsl(var(--foreground))" stopOpacity="0.22" />
-            <stop offset="85%" stopColor="hsl(var(--primary))" stopOpacity="0.26" />
-            <stop offset="100%" stopColor="hsl(var(--primary))" stopOpacity="0" />
-          </linearGradient>
-
-          <linearGradient id={sweepNeutralId} x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="hsl(var(--foreground))" stopOpacity="0.20" />
-            <stop offset="48%" stopColor="hsl(var(--foreground))" stopOpacity="0.06" />
-            <stop offset="100%" stopColor="hsl(var(--primary))" stopOpacity="0.22" />
-          </linearGradient>
-
-          <linearGradient id={orbitGradId} x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="hsl(var(--primary))" stopOpacity="0.55" />
-            <stop offset="50%" stopColor="hsl(var(--foreground))" stopOpacity="0.24" />
-            <stop offset="100%" stopColor="hsl(var(--primary))" stopOpacity="0.06" />
-          </linearGradient>
-
-          <linearGradient id={beamGradId} x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="hsl(var(--foreground))" stopOpacity="0.16" />
-            <stop offset="45%" stopColor="hsl(var(--primary))" stopOpacity="0.12" />
-            <stop offset="100%" stopColor="hsl(var(--foreground))" stopOpacity="0" />
-          </linearGradient>
-
-          <radialGradient id={gridMaskId} cx="52%" cy="44%" r="58%">
-            <stop offset="0%" stopColor="hsl(0 0% 100%)" stopOpacity="1" />
-            <stop offset="68%" stopColor="hsl(0 0% 100%)" stopOpacity="0.55" />
-            <stop offset="100%" stopColor="hsl(0 0% 100%)" stopOpacity="0" />
-          </radialGradient>
-
-          <pattern
-            id={dotPatternId}
-            width="28"
-            height="28"
-            patternUnits="userSpaceOnUse"
-          >
-            <circle cx="1" cy="1" r="1.05" fill="hsl(var(--foreground) / 0.16)" />
-          </pattern>
-
-          <mask id={`${uid}-mask`}>
-            <rect width="1200" height="1000" fill={`url(#${gridMaskId})`} />
-          </mask>
-        </defs>
-
-        {/* Masked architectural micro-dot matrix */}
-        <rect
-          width="1200"
-          height="1000"
-          fill={`url(#${dotPatternId})`}
-          mask={`url(#${uid}-mask)`}
-        />
-
-        {/* Soft diagonal volumetric light ribbon crossing behind Hero <-> Routines seam */}
-        <polygon
-          points="80,-40 430,-40 940,1040 520,1040"
-          fill={`url(#${beamGradId})`}
-          opacity="0.55"
-        />
-
-        {/* Sweeping refractive glass-lens ribbons crossing under all major cards */}
-        <path
-          d="M -120 790 C 180 560, 480 420, 1280 210 L 1280 330 C 520 530, 210 680, -120 930 Z"
-          fill={`url(#${sweepPrimaryId})`}
-          opacity="0.62"
-        />
-        <path
-          d="M -100 180 C 310 120, 680 360, 1280 650 L 1280 790 C 640 510, 280 290, -100 320 Z"
-          fill={`url(#${sweepNeutralId})`}
-          opacity="0.58"
-        />
-
-        {/* Concentric orbital trajectory lines — turn silky behind frosted edges */}
-        <circle
-          cx="460"
-          cy="430"
-          r="300"
-          fill="none"
-          stroke="hsl(var(--foreground) / 0.12)"
-          strokeWidth="1"
-        />
-        <circle
-          cx="460"
-          cy="430"
-          r="430"
-          fill="none"
-          stroke={`url(#${orbitGradId})`}
-          strokeWidth="1.5"
-        />
-        <circle
-          cx="460"
-          cy="430"
-          r="575"
-          fill="none"
-          stroke="hsl(var(--foreground) / 0.09)"
-          strokeWidth="1"
-          strokeDasharray="6 10"
-        />
-        <circle
-          cx="980"
-          cy="740"
-          r="260"
-          fill="none"
-          stroke="hsl(var(--primary) / 0.24)"
-          strokeWidth="1.25"
-        />
-        <circle
-          cx="980"
-          cy="740"
-          r="380"
-          fill="none"
-          stroke="hsl(var(--foreground) / 0.09)"
-          strokeWidth="1"
-        />
-
-        {/* Crisp glass specular lens highlight orbs (create unmistakable bokeh under frost) */}
-        <circle
-          cx="735"
-          cy="240"
-          r="92"
-          fill="hsl(var(--primary) / 0.18)"
-        />
-        <circle
-          cx="735"
-          cy="240"
-          r="92"
-          fill="none"
-          stroke="hsl(var(--primary) / 0.34)"
-          strokeWidth="1"
-        />
-        <circle
-          cx="235"
-          cy="685"
-          r="76"
-          fill="hsl(var(--foreground) / 0.12)"
-        />
-        <circle
-          cx="1040"
-          cy="565"
-          r="64"
-          fill="hsl(var(--foreground) / 0.10)"
-        />
-        <circle
-          cx="1040"
-          cy="565"
-          r="64"
-          fill="none"
-          stroke="hsl(var(--foreground) / 0.16)"
-          strokeWidth="1"
-        />
-      </svg>
-
-      {/* 4. Subtle optical film grain — kills gradient banding & adds physical frost texture */}
-      <svg className="absolute inset-0 h-full w-full opacity-[0.045] dark:opacity-[0.06] mix-blend-overlay">
-        <filter id={grainId}>
-          <feTurbulence
-            type="fractalNoise"
-            baseFrequency="0.82"
-            numOctaves="3"
-            stitchTiles="stitch"
-          />
-          <feColorMatrix type="saturate" values="0" />
-        </filter>
-        <rect width="100%" height="100%" filter={`url(#${grainId})`} />
-      </svg>
-    </div>
-  );
-}
 
 export default function Dashboard() {
   const navigate = useNavigate();
@@ -616,14 +372,12 @@ export default function Dashboard() {
   const topMentorSignal = bufferMentorNote || guidance[0]?.text || insights[0]?.observation;
 
   return (
-    <div className="relative w-full min-h-[100dvh] overflow-hidden bg-background">
-      <DashboardAtmosphere />
-
+    <div className="w-full min-h-[100dvh] bg-background">
       <motion.div
         initial={shouldReduceMotion ? false : { opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: shouldReduceMotion ? 0 : 0.32, ease: [0.16, 1, 0.3, 1] }}
-        className="relative z-10 max-w-[1160px] mx-auto w-full px-5 sm:px-6 lg:px-8 pt-3 pb-10 sm:py-7 isolate"
+        className="max-w-[1120px] mx-auto w-full px-4 sm:px-6 lg:px-8 pt-4 pb-12 sm:py-8"
       >
         <AppTour />
 
@@ -653,19 +407,20 @@ export default function Dashboard() {
           </div>
         </header>
 
-        {/* ── 2. Frosted Glass Workspace Grid ── */}
-        <div className="mt-4 lg:mt-6 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
-          {/* Left: Unified Frosted-Glass Focus & Trajectory Centerpiece */}
+        {/* ── 2. Flat Solid Workspace Grid (8px steps) ── */}
+        <div className="mt-4 lg:mt-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {/* Left: Single Solid Focus Card (20px radius, zero blur/glow) */}
           <div className="lg:col-span-7 space-y-4 min-w-0">
             {loading ? (
               <div
-                className="rounded-[24px] border border-foreground/[0.14] dark:border-foreground/[0.16] bg-card/55 dark:bg-card/40 backdrop-blur-2xl backdrop-saturate-[160%] shadow-[inset_0_1px_0_0_hsl(var(--card)/0.92),0_20px_50px_-22px_hsl(var(--foreground)/0.16)] dark:shadow-[inset_0_1px_0_0_hsl(var(--foreground)/0.22),0_24px_60px_-20px_hsl(var(--background)/0.9)] p-6 sm:p-7 space-y-6"
+                className="rounded-[20px] bg-card p-6 sm:p-8 space-y-6"
                 aria-label="Loading dashboard"
               >
-                <div className="h-3.5 w-32 animate-pulse rounded bg-foreground/[0.08]" />
-                <div className="h-9 w-4/5 animate-pulse rounded bg-foreground/[0.08]" />
-                <div className="h-12 w-full animate-pulse rounded-full bg-foreground/[0.08]" />
-                <div className="h-[180px] w-full animate-pulse rounded-[16px] bg-foreground/[0.05]" />
+                <div className="h-3.5 w-32 animate-pulse rounded bg-muted" />
+                <div className="h-9 w-4/5 animate-pulse rounded bg-muted" />
+                <div className="h-12 w-full animate-pulse rounded-full bg-muted" />
+                <div className="h-1.5 w-full animate-pulse rounded-full bg-muted" />
+                <div className="h-16 w-full animate-pulse rounded-[16px] bg-muted/70" />
               </div>
             ) : (
               <>
@@ -710,19 +465,19 @@ export default function Dashboard() {
               </>
             )}
 
-            {/* Whisper-quiet Frosted Mentor Capsule (non-interruptive) */}
+            {/* Quiet Mentor note (no extra card box) */}
             {topMentorSignal && (
               <aside
                 aria-label="Mentor note"
-                className="rounded-[22px] border border-foreground/[0.13] dark:border-foreground/[0.16] bg-card/50 dark:bg-card/36 backdrop-blur-2xl backdrop-saturate-[160%] shadow-[inset_0_1px_0_0_hsl(var(--card)/0.9),0_12px_32px_-16px_hsl(var(--foreground)/0.14)] dark:shadow-[inset_0_1px_0_0_hsl(var(--foreground)/0.20),0_16px_38px_-18px_hsl(var(--background)/0.85)] pl-4 pr-1.5 py-1.5 flex items-center justify-between gap-2.5"
+                className="px-1 pt-1 flex items-center justify-between gap-3"
               >
-                <p className="text-[13px] text-foreground/80 leading-snug line-clamp-2 min-w-0">
+                <p className="text-[14px] text-muted-foreground leading-snug line-clamp-2 min-w-0">
                   {topMentorSignal}
                 </p>
                 <Button
                   asChild
                   variant="ghost"
-                  className="min-h-[44px] px-3.5 rounded-full text-[13px] font-medium text-foreground hover:bg-foreground/[0.08] shrink-0 active:scale-[0.98] whitespace-nowrap"
+                  className="min-h-[44px] px-3.5 rounded-[12px] text-[14px] font-medium text-foreground hover:bg-muted shrink-0 active:scale-[0.98] whitespace-nowrap"
                 >
                   <Link to="/mentor">Open mentor</Link>
                 </Button>

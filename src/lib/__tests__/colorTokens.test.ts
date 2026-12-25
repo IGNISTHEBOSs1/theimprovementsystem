@@ -34,17 +34,17 @@ describe("Phase C Design Tokens (Woodsmoke + Neon Emerald #34D399 / #047857)", (
       "100": "#f4f5f5",
       "200": "#e5e6e7",
       "300": "#d5d6d7",
-      "400": "#a3a5a8",
-      "500": "#737679",
+      "400": "#a3a3a3",
+      "500": "#737373",
       "600": "#54575a",
-      "700": "#404245",
-      "800": "#282929",
-      "900": "#181a1b",
-      "950": "#0e0f10",
+      "700": "#262626",
+      "800": "#1f1f1f",
+      "900": "#161616",
+      "950": "#0a0a0a",
     });
     assert.equal(ACCENT.DEFAULT, "#34D399");
     assert.equal(ACCENT.inkLight, "#047857");
-    assert.equal(WOODSMOKE["950"], "#0e0f10");
+    assert.equal(WOODSMOKE["950"], "#0a0a0a");
   });
 
   it("enforces WCAG AA >= 4.5:1 contrast across dark (90% #0e0f10 / 10% #34D399) and light tokens", () => {
@@ -192,8 +192,8 @@ describe("Phase C Design Tokens (Woodsmoke + Neon Emerald #34D399 / #047857)", (
       path.resolve(process.cwd(), "android/app/src/main/res/values-night/colors.xml"),
       "utf8",
     );
-    assert.match(nightColors, /#0E0F10/i);
-    assert.match(nightColors, /#181A1B/i);
+    assert.match(nightColors, /#0A0A0A/i);
+    assert.match(nightColors, /#161616/i);
     assert.match(nightColors, /#34D399/i);
   });
 

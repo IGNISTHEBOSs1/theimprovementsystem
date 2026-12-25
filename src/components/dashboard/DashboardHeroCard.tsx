@@ -35,18 +35,11 @@ interface DashboardHeroCardProps {
   followThroughRate: number | null;
 }
 
-const ARC_TICK_COUNT = 28;
-const ARC_START_DEG = -205;
-const ARC_SWEEP_DEG = 230;
-const ARC_CX = 150;
-const ARC_CY = 128;
-const ARC_INNER_R = 96;
-const ARC_OUTER_R = 114;
-
 /**
- * Unified Frosted-Glass Hero Centerpiece:
- * Focus title, tactile glass Swipe-to-Complete, precision Bezel Dial,
- * glass metric tiles, and Flex days bar all live as ONE cohesive instrument.
+ * Single Focus Card:
+ * Today's focus title, slide-to-complete, thin "Day X of Y" progress line,
+ * projected finish date with the flex-day sentence directly beneath it,
+ * and the flex days band.
  */
 export function DashboardHeroCard({
   focusState,
@@ -65,7 +58,6 @@ export function DashboardHeroCard({
   bufferDaysRemaining,
   bufferDaysTotal,
   bufferSentence,
-  followThroughRate,
 }: DashboardHeroCardProps) {
   const hatchId = useId().replace(/:/g, "");
   const shouldReduceMotion = useReducedMotion();
@@ -73,26 +65,8 @@ export function DashboardHeroCard({
 
   const safeHorizon = Math.max(1, resolvedHorizonDays);
   const progressRatio = Math.min(1, Math.max(0, elapsedDays / safeHorizon));
-  const filledTicks = Math.round(progressRatio * ARC_TICK_COUNT);
-  const activeTickIndex =
-    filledTicks > 0 ? Math.min(ARC_TICK_COUNT - 1, filledTicks - 1) : 0;
   const safeBufferTotal = Math.max(1, bufferDaysTotal);
   const safeBufferRemaining = Math.max(0, Math.min(safeBufferTotal, bufferDaysRemaining));
-
-  const dateLen = projectedFinish.trim().length;
-  const finishFontClass =
-    dateLen >= 10
-      ? "text-[18px] sm:text-[20px]"
-      : dateLen >= 7
-        ? "text-[21px] sm:text-[24px]"
-        : "text-[24px] sm:text-[26px]";
-
-  const startRad = (ARC_START_DEG * Math.PI) / 180;
-  const endRad = ((ARC_START_DEG + ARC_SWEEP_DEG) * Math.PI) / 180;
-  const startLabelX = ARC_CX + Math.cos(startRad) * (ARC_OUTER_R + 6);
-  const startLabelY = ARC_CY + Math.sin(startRad) * (ARC_OUTER_R + 6) + 16;
-  const endLabelX = ARC_CX + Math.cos(endRad) * (ARC_OUTER_R + 6);
-  const endLabelY = ARC_CY + Math.sin(endRad) * (ARC_OUTER_R + 6) + 16;
 
   const isCompletingActive = completionStage === "complete";
 
@@ -115,27 +89,17 @@ export function DashboardHeroCard({
       initial={shouldReduceMotion ? false : { opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ layout: TIS_SPRINGS.settle, duration: 0.3, ease: TIS_EASINGS.exitDecel }}
-      aria-label="Primary focus and trajectory instrument"
+      aria-label="Primary focus and finish date"
       className={cn(
-        "relative isolate overflow-hidden rounded-[24px] border border-foreground/[0.14] dark:border-foreground/[0.16] bg-card/55 dark:bg-card/40 backdrop-blur-2xl backdrop-saturate-[160%] shadow-[inset_0_1px_0_0_hsl(var(--card)/0.95),inset_0_0_0_1px_hsl(var(--foreground)/0.03),0_22px_56px_-22px_hsl(var(--foreground)/0.18)] dark:shadow-[inset_0_1px_0_0_hsl(var(--foreground)/0.22),inset_0_0_0_1px_hsl(var(--foreground)/0.04),0_26px_64px_-22px_hsl(var(--background)/0.92)] p-5 sm:p-7 transition-colors duration-200",
-        isCompletingActive && "border-primary/45 bg-primary/[0.08]",
+        "rounded-[20px] bg-card p-6 sm:p-8 space-y-6 transition-colors duration-200",
+        isCompletingActive && "ring-1 ring-primary",
       )}
     >
-      {/* Internal optical top-edge sheen */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 h-48 w-[420px] rounded-full bg-[radial-gradient(ellipse,hsl(var(--foreground)/0.11)_0%,transparent_70%)] dark:bg-[radial-gradient(ellipse,hsl(var(--foreground)/0.14)_0%,transparent_70%)]"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-foreground/[0.22] dark:via-foreground/[0.34] to-transparent"
-      />
-
-      {/* ── 1. Unified Header & Focus Action ── */}
-      <div className="relative z-10 space-y-5">
+        {/* ── 1. Focus Title + Primary Action ── */}
+      <div className="space-y-4">
         <div className="flex items-center justify-between gap-3">
-          <span className="text-[12px] font-medium text-muted-foreground truncate">
-            {goalLabel || (focusState.kind === "completed" ? "Focus complete" : "Primary focus")}
+          <span className="text-[13px] font-medium text-muted-foreground truncate">
+            {goalLabel || (focusState.kind === "completed" ? "Focus complete" : "Today's focus")}
           </span>
 
           {focusState.kind === "active" && (
@@ -148,7 +112,7 @@ export function DashboardHeroCard({
               disabled={completing}
               aria-label={`Edit focus "${focusState.quest.title}"`}
               title="Edit focus"
-              className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] -my-2 -mr-2 rounded-[12px] text-muted-foreground hover:text-foreground hover:bg-foreground/[0.06] transition-colors active:scale-[0.98] disabled:opacity-40 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] -my-2 -mr-2 rounded-[12px] text-muted-foreground hover:text-foreground hover:bg-muted transition-colors active:scale-[0.98] disabled:opacity-40 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <Pencil className="size-4" aria-hidden="true" />
             </button>
@@ -156,10 +120,10 @@ export function DashboardHeroCard({
         </div>
 
         {focusState.kind === "active" && (
-          <div className="space-y-5">
+          <div className="space-y-6">
             <h1
               className={cn(
-                "text-[24px] sm:text-[30px] font-semibold tracking-[-0.02em] leading-[1.16] text-foreground line-clamp-3",
+                "text-[26px] sm:text-[32px] font-semibold tracking-[-0.02em] leading-[1.15] text-foreground line-clamp-3",
                 isCompletingActive && "line-through text-muted-foreground",
               )}
             >
@@ -181,10 +145,10 @@ export function DashboardHeroCard({
 
         {focusState.kind === "completed" && (
           <div className="flex items-start gap-3 py-1">
-            <span className="mt-0.5 size-7 rounded-full bg-primary/15 border border-primary/35 text-kinetic-ink flex items-center justify-center shrink-0">
+            <span className="mt-0.5 size-7 rounded-full bg-primary text-primary-foreground flex items-center justify-center shrink-0">
               <Check className="size-4 stroke-[2.75]" aria-hidden="true" />
             </span>
-            <h1 className="text-[22px] sm:text-[26px] font-semibold tracking-[-0.02em] leading-[1.2] text-foreground">
+            <h1 className="text-[24px] sm:text-[28px] font-semibold tracking-[-0.02em] leading-[1.18] text-foreground">
               {focusState.quest.title}
             </h1>
           </div>
@@ -192,12 +156,12 @@ export function DashboardHeroCard({
 
         {focusState.kind === "open" && (
           <div className="space-y-4">
-            <h1 className="text-[24px] sm:text-[28px] font-semibold tracking-[-0.02em] leading-[1.18] text-foreground">
+            <h1 className="text-[26px] sm:text-[30px] font-semibold tracking-[-0.02em] leading-[1.18] text-foreground">
               Pick one focus for today
             </h1>
             <Button
               onClick={onChooseQuest}
-              className="rounded-[12px] px-6 min-h-[48px] text-[15px] font-medium bg-primary hover:bg-primary-hover text-primary-foreground active:scale-[0.98] whitespace-nowrap"
+              className="rounded-[12px] px-6 min-h-[48px] text-[15px] font-semibold bg-primary hover:bg-primary-hover text-primary-foreground active:scale-[0.98] whitespace-nowrap"
             >
               Set focus
             </Button>
@@ -206,10 +170,10 @@ export function DashboardHeroCard({
 
         {focusState.kind === "closure" && (
           <div className="flex items-center gap-3 py-1">
-            <span className="size-7 rounded-full bg-primary/15 border border-primary/35 text-kinetic-ink flex items-center justify-center shrink-0">
+            <span className="size-7 rounded-full bg-primary text-primary-foreground flex items-center justify-center shrink-0">
               <Check className="size-4 stroke-[2.75]" aria-hidden="true" />
             </span>
-            <h1 className="text-[24px] sm:text-[28px] font-semibold tracking-[-0.02em] text-foreground">
+            <h1 className="text-[26px] sm:text-[30px] font-semibold tracking-[-0.02em] text-foreground">
               Done for today
             </h1>
           </div>
@@ -217,7 +181,7 @@ export function DashboardHeroCard({
 
         {focusState.kind === "recovery" && (
           <div className="space-y-4">
-            <h1 className="text-[24px] sm:text-[28px] font-semibold tracking-[-0.02em] leading-[1.18] text-foreground">
+            <h1 className="text-[26px] sm:text-[30px] font-semibold tracking-[-0.02em] leading-[1.18] text-foreground">
               Set a focus for today
             </h1>
             <div className="flex flex-wrap items-center gap-3">
@@ -232,7 +196,7 @@ export function DashboardHeroCard({
               )}
               <Button
                 onClick={onChooseQuest}
-                className="min-h-[48px] rounded-[12px] px-6 text-[15px] font-medium bg-primary hover:bg-primary-hover text-primary-foreground active:scale-[0.98] whitespace-nowrap"
+                className="min-h-[48px] rounded-[12px] px-6 text-[15px] font-semibold bg-primary hover:bg-primary-hover text-primary-foreground active:scale-[0.98] whitespace-nowrap"
               >
                 Set focus
               </Button>
@@ -241,180 +205,99 @@ export function DashboardHeroCard({
         )}
       </div>
 
-      {/* ── 2. Precision Bezel Dial + Frosted Metric Tiles ── */}
-      <div className="relative z-10 mt-6 pt-6 border-t border-foreground/[0.08] space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-center gap-5 sm:gap-7">
-          <div className="flex justify-center sm:justify-start shrink-0">
-            <div className="relative w-[240px] aspect-[300/202]">
-              <svg
-                viewBox="0 0 300 202"
-                className="w-full h-full overflow-visible"
-                role="img"
-                aria-label={`Progress: ${elapsedDays} of ${safeHorizon} days elapsed`}
-              >
-                {Array.from({ length: ARC_TICK_COUNT }, (_, i) => {
-                  const angleDeg =
-                    ARC_START_DEG + (i / (ARC_TICK_COUNT - 1)) * ARC_SWEEP_DEG;
-                  const rad = (angleDeg * Math.PI) / 180;
-                  const isActive = i === activeTickIndex && filledTicks > 0;
-                  const isFilled = i < filledTicks;
-                  const innerR = isActive ? ARC_INNER_R - 2 : ARC_INNER_R;
-                  const outerR = isActive ? ARC_OUTER_R + 6 : ARC_OUTER_R;
-                  const x1 = ARC_CX + Math.cos(rad) * innerR;
-                  const y1 = ARC_CY + Math.sin(rad) * innerR;
-                  const x2 = ARC_CX + Math.cos(rad) * outerR;
-                  const y2 = ARC_CY + Math.sin(rad) * outerR;
-
-                  return (
-                    <line
-                      key={i}
-                      x1={x1.toFixed(2)}
-                      y1={y1.toFixed(2)}
-                      x2={x2.toFixed(2)}
-                      y2={y2.toFixed(2)}
-                      stroke={
-                        isActive
-                          ? "hsl(var(--primary))"
-                          : isFilled
-                            ? "hsl(var(--foreground) / 0.56)"
-                            : "hsl(var(--muted-foreground) / 0.22)"
-                      }
-                      strokeWidth={isActive ? "7.5" : "5.5"}
-                      strokeLinecap="round"
-                      style={
-                        isActive
-                          ? { filter: "drop-shadow(0 0 6px hsl(var(--primary) / 0.6))" }
-                          : undefined
-                      }
-                    />
-                  );
-                })}
-
-                <text
-                  x={startLabelX.toFixed(1)}
-                  y={startLabelY.toFixed(1)}
-                  textAnchor="middle"
-                  className="fill-muted-foreground font-mono text-[12px]"
-                  aria-hidden="true"
-                >
-                  1
-                </text>
-                <text
-                  x={endLabelX.toFixed(1)}
-                  y={endLabelY.toFixed(1)}
-                  textAnchor="middle"
-                  className="fill-muted-foreground font-mono text-[12px]"
-                  aria-hidden="true"
-                >
-                  {safeHorizon}
-                </text>
-              </svg>
-
-              <div className="absolute inset-x-0 top-[56%] -translate-y-1/2 flex flex-col items-center text-center pointer-events-none px-5">
-                <span className="text-[11px] font-medium text-muted-foreground whitespace-nowrap">
-                  Projected finish
-                </span>
-                <span
-                  className={cn(
-                    "mt-1 font-mono font-semibold tracking-tight text-foreground leading-none tabular-nums whitespace-nowrap",
-                    finishFontClass,
-                  )}
-                >
-                  {projectedFinish}
-                </span>
-                <span
-                  className={cn(
-                    "mt-2 inline-flex items-center rounded-full border border-foreground/[0.10] bg-foreground/[0.06] dark:bg-foreground/[0.07] px-2.5 py-0.5 text-[11px] font-mono font-medium leading-tight whitespace-nowrap text-foreground",
-                    !isPositiveDelta && "border-foreground/[0.22]",
-                  )}
-                >
-                  {finishDeltaLabel}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <div className="flex-1 min-w-0 grid grid-cols-2 sm:grid-cols-1 gap-3">
-            <div className="rounded-[16px] border border-foreground/[0.11] bg-card/35 dark:bg-foreground/[0.05] shadow-[inset_0_1px_0_0_hsl(var(--card)/0.7)] dark:shadow-[inset_0_1px_0_0_hsl(var(--foreground)/0.12)] px-4 py-3.5">
-              <div className="font-mono text-[22px] sm:text-[26px] font-semibold text-foreground tabular-nums leading-none">
-                {elapsedDays}
-                <span className="text-[13px] font-normal text-muted-foreground">
-                  /{safeHorizon}
-                </span>
-              </div>
-              <div className="text-[12px] text-muted-foreground mt-1.5">Days</div>
-            </div>
-            <div className="rounded-[16px] border border-foreground/[0.11] bg-card/35 dark:bg-foreground/[0.05] shadow-[inset_0_1px_0_0_hsl(var(--card)/0.7)] dark:shadow-[inset_0_1px_0_0_hsl(var(--foreground)/0.12)] px-4 py-3.5">
-              <div className="font-mono text-[22px] sm:text-[26px] font-semibold text-foreground tabular-nums leading-none">
-                {followThroughRate !== null ? `${followThroughRate}%` : "—"}
-              </div>
-              <div className="text-[12px] text-muted-foreground mt-1.5">Follow-through</div>
-            </div>
-          </div>
+      {/* ── 2. Thin "Day X of Y" progress line ── */}
+      <div className="space-y-2 pt-2">
+        <div className="flex items-center justify-between gap-3 text-[13px] font-mono tabular-nums">
+          <span className="text-foreground font-medium">
+            Day {elapsedDays} of {safeHorizon}
+          </span>
+          <span className="text-muted-foreground">{Math.round(progressRatio * 100)}%</span>
         </div>
+        <div
+          className="h-1.5 w-full rounded-full bg-muted overflow-hidden"
+          role="progressbar"
+          aria-valuenow={elapsedDays}
+          aria-valuemin={0}
+          aria-valuemax={safeHorizon}
+          aria-label={`Day ${elapsedDays} of ${safeHorizon}`}
+        >
+          <div
+            className="h-full rounded-full bg-primary transition-all duration-300"
+            style={{ width: `${Math.max(2, progressRatio * 100)}%` }}
+          />
+        </div>
+      </div>
 
-        {/* Flex Days Well */}
-        <div className="rounded-[16px] border border-foreground/[0.10] bg-foreground/[0.03] dark:bg-background/35 shadow-[inset_0_1px_0_0_hsl(var(--foreground)/0.08)] p-4">
-          <div className="flex items-baseline justify-between gap-2 mb-1">
-            <span className="text-[13px] font-medium text-foreground">Flex days</span>
-            <span className="font-mono text-[12px] font-semibold text-foreground tabular-nums">
-              {safeBufferRemaining}/{safeBufferTotal}
+      {/* ── 3. Finish date, then what protects it ── */}
+      <div className="space-y-4">
+        <div className="space-y-1.5">
+          <div className="flex flex-wrap items-baseline gap-2.5">
+            <span className="font-mono text-[26px] sm:text-[30px] font-semibold tracking-tight text-foreground leading-none tabular-nums">
+              {projectedFinish}
+            </span>
+            <span
+              className={cn(
+                "text-[12px] font-mono font-medium px-2.5 py-0.5 rounded-full whitespace-nowrap",
+                isPositiveDelta
+                  ? "bg-muted text-foreground"
+                  : "bg-foreground/15 text-foreground",
+              )}
+            >
+              {finishDeltaLabel}
             </span>
           </div>
           {bufferSentence && (
-            <p className="text-[13px] text-muted-foreground mb-3 leading-snug">
+            <p className="text-[15px] text-muted-foreground leading-snug">
               {bufferSentence}
             </p>
           )}
+        </div>
 
-          <svg className="sr-only" width="0" height="0" aria-hidden="true">
-            <defs>
-              <pattern
-                id={hatchId}
-                width="6"
-                height="6"
-                patternUnits="userSpaceOnUse"
-                patternTransform="rotate(45)"
+        <svg className="sr-only" width="0" height="0" aria-hidden="true">
+          <defs>
+            <pattern
+              id={hatchId}
+              width="6"
+              height="6"
+              patternUnits="userSpaceOnUse"
+              patternTransform="rotate(45)"
+            >
+              <line
+                x1="0"
+                y1="0"
+                x2="0"
+                y2="6"
+                stroke="hsl(var(--foreground) / 0.16)"
+                strokeWidth="2"
+              />
+            </pattern>
+          </defs>
+        </svg>
+
+        <div
+          className="flex flex-wrap items-center gap-1.5"
+          role="img"
+          aria-label={`${safeBufferRemaining} of ${safeBufferTotal} flex days remaining`}
+        >
+          {Array.from({ length: safeBufferTotal }, (_, index) => {
+            const isRemaining = index < safeBufferRemaining;
+            return (
+              <span
+                key={index}
+                className={cn(
+                  "h-3.5 rounded-[4px] overflow-hidden transition-colors duration-150",
+                  safeBufferTotal <= 12 ? "flex-1 min-w-[10px]" : "w-3",
+                  isRemaining ? "bg-primary" : "bg-muted",
+                )}
               >
-                <line
-                  x1="0"
-                  y1="0"
-                  x2="0"
-                  y2="6"
-                  stroke="hsl(var(--foreground) / 0.16)"
-                  strokeWidth="2"
-                />
-              </pattern>
-            </defs>
-          </svg>
-
-          <div
-            className="flex flex-wrap items-center gap-1.5"
-            role="img"
-            aria-label={`${safeBufferRemaining} of ${safeBufferTotal} flex buffer days remaining`}
-          >
-            {Array.from({ length: safeBufferTotal }, (_, index) => {
-              const isRemaining = index < safeBufferRemaining;
-              return (
-                <span
-                  key={index}
-                  className={cn(
-                    "h-5 rounded-[5px] overflow-hidden transition-colors duration-150",
-                    safeBufferTotal <= 12 ? "flex-1 min-w-[10px]" : "w-3",
-                    isRemaining
-                      ? "bg-foreground/85 shadow-[inset_0_1px_0_0_hsl(var(--card)/0.35)]"
-                      : "bg-foreground/[0.05] dark:bg-background/70 border border-foreground/[0.08]",
-                  )}
-                >
-                  {!isRemaining && (
-                    <svg className="w-full h-full block" aria-hidden="true">
-                      <rect width="100%" height="100%" fill={`url(#${hatchId})`} />
-                    </svg>
-                  )}
-                </span>
-              );
-            })}
-          </div>
+                {!isRemaining && (
+                  <svg className="w-full h-full block" aria-hidden="true">
+                    <rect width="100%" height="100%" fill={`url(#${hatchId})`} />
+                  </svg>
+                )}
+              </span>
+            );
+          })}
         </div>
       </div>
     </motion.section>

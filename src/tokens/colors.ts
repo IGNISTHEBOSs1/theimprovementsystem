@@ -15,14 +15,17 @@ export const WOODSMOKE = {
   "100": "#f4f5f5",
   "200": "#e5e6e7",
   "300": "#d5d6d7",
-  "400": "#a3a5a8",
-  "500": "#737679",
+  "400": "#a3a3a3",
+  "500": "#737373",
   "600": "#54575a",
-  "700": "#404245",
-  "800": "#282929",
-  "900": "#181a1b",
-  "950": "#0e0f10",
+  "700": "#262626",
+  "800": "#1f1f1f",
+  "900": "#161616",
+  "950": "#0a0a0a",
 } as const;
+
+export const SURFACE_DARK_NAV = "#121212" as const;
+export const TEXT_DARK_MAIN = "#f5f5f5" as const;
 
 export const ACCENT = {
   /** Canonical Neon Emerald accent (#34D399 dark primary, progress bars, dots). */
@@ -120,23 +123,23 @@ export function getContrastRatio(hexA: string, hexB: string): number {
  */
 export const SEMANTIC_HEX = {
   dark: {
-    background: WOODSMOKE["950"],         // #0e0f10
-    foreground: WOODSMOKE["50"],          // #fafbfc
-    card: WOODSMOKE["900"],               // #181a1b
-    cardElevated: WOODSMOKE["800"],       // #282929
-    popover: WOODSMOKE["900"],            // #181a1b
-    popoverForeground: WOODSMOKE["50"],   // #fafbfc
+    background: WOODSMOKE["950"],         // #0a0a0a
+    foreground: TEXT_DARK_MAIN,           // #f5f5f5
+    card: WOODSMOKE["900"],               // #161616
+    cardElevated: WOODSMOKE["800"],       // #1f1f1f
+    popover: WOODSMOKE["900"],            // #161616
+    popoverForeground: TEXT_DARK_MAIN,    // #f5f5f5
     primary: ACCENT.DEFAULT,              // #34D399
-    primaryForeground: WOODSMOKE["950"],  // #0e0f10 (9.98:1 on #34D399)
+    primaryForeground: WOODSMOKE["950"],  // #0a0a0a (10.27:1 on #34D399)
     primaryHover: ACCENT.hover,
-    secondary: WOODSMOKE["800"],          // #282929
-    secondaryForeground: WOODSMOKE["50"],
-    accent: WOODSMOKE["800"],             // #282929
-    accentForeground: WOODSMOKE["50"],
-    muted: WOODSMOKE["800"],              // #282929
-    mutedForeground: WOODSMOKE["400"],    // #a3a5a8 (7.77:1 on #0e0f10, 7.07:1 on #181a1b)
-    border: WOODSMOKE["700"],             // #404245
-    input: FIELD_BORDER.dark,             // #686b70 (3.59:1 on #0e0f10, 3.26:1 on #181a1b)
+    secondary: WOODSMOKE["800"],          // #1f1f1f
+    secondaryForeground: TEXT_DARK_MAIN,
+    accent: WOODSMOKE["800"],             // #1f1f1f
+    accentForeground: TEXT_DARK_MAIN,
+    muted: WOODSMOKE["800"],              // #1f1f1f
+    mutedForeground: WOODSMOKE["400"],    // #a3a3a3 (7.18:1 on #161616, 8.02:1 on #0a0a0a)
+    border: WOODSMOKE["700"],             // #262626
+    input: FIELD_BORDER.dark,             // #686b70
     ring: ACCENT.DEFAULT,                 // #34D399
     destructive: WOODSMOKE["300"],        // Neutral high-contrast stop (no red/amber)
     destructiveForeground: WOODSMOKE["950"],
@@ -145,12 +148,12 @@ export const SEMANTIC_HEX = {
     warning: WOODSMOKE["400"],            // Neutral stop
     warningForeground: WOODSMOKE["950"],
     accentFill: ACCENT.DEFAULT,           // #34D399
-    accentInk: ACCENT.DEFAULT,            // #34D399 (9.98:1 on #0e0f10, 9.08:1 on #181a1b)
-    sidebarBackground: WOODSMOKE["950"],
+    accentInk: ACCENT.DEFAULT,            // #34D399
+    sidebarBackground: SURFACE_DARK_NAV,  // #121212
     sidebarForeground: WOODSMOKE["200"],
-    sidebarAccent: WOODSMOKE["900"],
-    sidebarAccentForeground: WOODSMOKE["50"],
-    sidebarBorder: WOODSMOKE["800"],
+    sidebarAccent: WOODSMOKE["800"],
+    sidebarAccentForeground: TEXT_DARK_MAIN,
+    sidebarBorder: WOODSMOKE["700"],      // #262626
   },
   light: {
     background: WOODSMOKE["50"],          // #fafbfc

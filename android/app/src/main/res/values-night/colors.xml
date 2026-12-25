@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Woodsmoke dark surfaces (#0e0f10 / #181a1b) + Neon Emerald (#34D399) -->
-    <color name="widget_surface">#0E0F10</color>
-    <color name="widget_surface_stroke">#404245</color>
-    <color name="widget_inner_card">#181A1B</color>
-    <color name="widget_inner_stroke">#404245</color>
-    <color name="widget_text_primary">#FAFAFA</color>
-    <color name="widget_text_secondary">#A3A5A8</color>
+    <!-- Flat solid dark surfaces (#0a0a0a / #161616) + #34D399 accent -->
+    <color name="widget_surface">#0A0A0A</color>
+    <color name="widget_surface_stroke">#262626</color>
+    <color name="widget_inner_card">#161616</color>
+    <color name="widget_inner_stroke">#262626</color>
+    <color name="widget_text_primary">#F5F5F5</color>
+    <color name="widget_text_secondary">#A3A3A3</color>
     <color name="widget_emerald">#34D399</color>
     <color name="widget_emerald_soft">#2034D399</color>
-    <color name="widget_amber">#A3A5A8</color>
-    <color name="widget_amber_soft">#20A3A5A8</color>
-    <color name="widget_divider">#404245</color>
+    <color name="widget_amber">#A3A3A3</color>
+    <color name="widget_amber_soft">#20A3A3A3</color>
+    <color name="widget_divider">#262626</color>
 </resources>
