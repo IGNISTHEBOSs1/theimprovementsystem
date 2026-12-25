@@ -178,6 +178,7 @@ interface SwipeToCompleteProps {
   stepNumber?: number;
   totalSteps?: number;
   accentHandle?: boolean;
+  flatTrack?: boolean;
   className?: string;
 }
 
@@ -188,6 +189,7 @@ export function SwipeToComplete({
   stepNumber,
   totalSteps = 90,
   accentHandle = false,
+  flatTrack = false,
   className,
 }: SwipeToCompleteProps) {
   const shouldReduceMotion = useReducedMotion();
@@ -487,8 +489,16 @@ export function SwipeToComplete({
       onPointerCancel={handlePointerCancel}
       onLostPointerCapture={handlePointerCancel}
       className={cn(
-        "relative isolate flex h-12 w-full sm:w-64 sm:shrink-0 items-center overflow-hidden rounded-full px-1 text-left touch-none select-none border glass-slider-track focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring whitespace-nowrap",
-        thresholdMet && !isDone && "glass-slider-track-ready",
+        "relative isolate flex h-12 w-full sm:w-64 sm:shrink-0 items-center overflow-hidden rounded-full px-1 text-left touch-none select-none border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring whitespace-nowrap transition-colors duration-150",
+        flatTrack
+          ? cn(
+              "bg-muted dark:bg-background/75 border-transparent",
+              thresholdMet && !isDone && "border-primary/60",
+            )
+          : cn(
+              "glass-slider-track",
+              thresholdMet && !isDone && "glass-slider-track-ready",
+            ),
         isDone && "border-primary/60 bg-primary/15",
         className,
       )}
@@ -548,7 +558,7 @@ export function SwipeToComplete({
         <span className="truncate">{confirmationMessage}</span>
       </div>
 
-      {/* Tactile Handle Puck */}
+        {/* Tactile Handle Puck */}
       <span
         ref={handleRef}
         className={cn(
