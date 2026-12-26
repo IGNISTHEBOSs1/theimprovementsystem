@@ -19,19 +19,17 @@ export function DailyClosureCard({
       className="rounded-[20px] milled-slab p-5 sm:p-7 border border-primary/25 bg-primary/[0.03]"
       aria-labelledby="closure-heading"
     >
-      <div className="flex items-center gap-2">
-        <span className="flex size-7 items-center justify-center rounded-[12px] bg-primary/10 text-kinetic-ink border border-primary/20">
+      <div className="flex items-center gap-2.5">
+        <span className="flex size-7 items-center justify-center rounded-[12px] bg-primary/10 text-kinetic-ink border border-primary/20 shrink-0">
           <CheckCircle2 className="size-4" aria-hidden="true" />
         </span>
-        <p className="text-[12px] font-mono font-medium text-kinetic-ink">Session complete</p>
+        <h2
+          id="closure-heading"
+          className="text-[20px] font-semibold tracking-tight text-foreground"
+        >
+          You&apos;re done for today.
+        </h2>
       </div>
-
-      <h2
-        id="closure-heading"
-        className="mt-3 text-[20px] font-semibold tracking-tight text-foreground"
-      >
-        You&apos;re done for today.
-      </h2>
 
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <span className="inline-flex items-center gap-1.5 rounded-[12px] bg-muted border border-border px-3 py-1 text-[12px] font-mono text-foreground font-medium">

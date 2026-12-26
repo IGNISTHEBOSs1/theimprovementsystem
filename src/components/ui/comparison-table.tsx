@@ -62,12 +62,6 @@ export default function ComparisonTable({ onSelectPlan }: ComparisonTableProps) 
     <section id="comparison-section" className="flex w-full justify-center bg-transparent px-3.5 sm:px-6 md:px-8 py-12 sm:py-20 text-foreground relative z-10">
       <div className="mx-auto w-full max-w-5xl">
         <div className="mb-6 sm:mb-8 max-w-2xl text-left">
-          <AtmosphericLift yOffset={14}>
-            <p className="text-xs font-mono font-semibold text-muted-foreground tracking-widest uppercase mb-2">
-              Comparison
-            </p>
-          </AtmosphericLift>
-
           <MysteriousClipReveal direction="horizontal" duration={0.8} showLaserGlint={true}>
             <h2 className="text-2xl sm:text-4xl font-display font-bold tracking-tight text-foreground">
               A different way to stay consistent

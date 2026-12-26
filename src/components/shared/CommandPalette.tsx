@@ -79,7 +79,7 @@ export function CommandPalette({ open: controlledOpen, onOpenChange: controlledO
         <CommandGroup heading="Navigation">
           <CommandItem onSelect={() => runCommand(() => navigate("/"))}>
             <LayoutDashboard className="mr-2 size-4 text-muted-foreground" />
-            <span>Dashboard</span>
+            <span>Home</span>
             <CommandShortcut>G D</CommandShortcut>
           </CommandItem>
           <CommandItem onSelect={() => runCommand(() => navigate("/quests"))}>
@@ -89,12 +89,12 @@ export function CommandPalette({ open: controlledOpen, onOpenChange: controlledO
           </CommandItem>
           <CommandItem onSelect={() => runCommand(() => navigate("/journey"))}>
             <Compass className="mr-2 size-4 text-muted-foreground" />
-            <span>Journey & Trajectory</span>
+            <span>Pace</span>
             <CommandShortcut>G J</CommandShortcut>
           </CommandItem>
           <CommandItem onSelect={() => runCommand(() => navigate("/mentor"))}>
             <MessageSquare className="mr-2 size-4 text-muted-foreground" />
-            <span>The Mentor</span>
+            <span>Guide</span>
             <CommandShortcut>G M</CommandShortcut>
           </CommandItem>
           <CommandItem onSelect={() => runCommand(() => navigate("/profile"))}>

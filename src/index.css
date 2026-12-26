@@ -36,7 +36,7 @@
     --glass-border: 210 4% 90%;
 
     /* ── Layer 4: Neon Emerald Accent + Woodsmoke Neutrals ── */
-    --destructive: 216 4% 26%;
+    --destructive: 0 74% 42%;
     --destructive-foreground: 210 25% 98%;
     --success: 163 94% 24%;
     --success-foreground: 210 25% 98%;
@@ -66,8 +66,8 @@
     --radius-chip: 0.75rem;
 
     --spacing-page: 1.25rem;
-    --spacing-card: 1rem;
-    --spacing-section: 1.5rem;
+    --spacing-card: 1.5rem;
+    --spacing-section: 2rem;
     --transition-fast: 150ms cubic-bezier(0.16, 1, 0.3, 1);
     --transition-base: 150ms cubic-bezier(0.16, 1, 0.3, 1);
     --transition-slow: 150ms cubic-bezier(0.16, 1, 0.3, 1);
@@ -134,7 +134,7 @@
     --glass: 0 0% 9%;
     --glass-border: 0 0% 15%;
 
-    --destructive: 210 2% 84%;
+    --destructive: 0 91% 71%;
     --destructive-foreground: 0 0% 4%;
     --success: 158 64% 52%;
     --success-foreground: 0 0% 4%;
@@ -366,12 +366,12 @@
   }
 
   .glass-dock {
-    background: hsl(var(--sidebar-background));
-    border-top: 1px solid hsl(var(--border));
+    background: hsl(var(--card));
+    border: 1px solid hsl(var(--border));
   }
   .dark .glass-dock {
-    background: hsl(var(--sidebar-background));
-    border-top: 1px solid hsl(var(--border));
+    background: hsl(var(--card));
+    border: 1px solid hsl(var(--border));
   }
 
   .glass-rail {
@@ -391,7 +391,7 @@
   .dark .glass-hero {
     background: hsl(var(--card));
     border: 1px solid hsl(var(--border));
-    box-shadow: 0 4px 16px hsl(var(--background) / 0.45);
+    box-shadow: none;
   }
 
   .glass-control {
@@ -429,7 +429,7 @@
     position: absolute;
     inset: 0;
     pointer-events: none;
-    border-radius: 12px;
+    border-radius: 9999px;
     background: hsl(var(--primary) / 0.16);
     will-change: transform, opacity;
   }

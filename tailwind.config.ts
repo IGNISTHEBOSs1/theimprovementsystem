@@ -112,7 +112,9 @@ export default {
         },
       },
       spacing: {
-        "4.5": "1.125rem",
+        page: "var(--spacing-page)",
+        card: "var(--spacing-card)",
+        section: "var(--spacing-section)",
       },
       borderRadius: {
         control: "12px",

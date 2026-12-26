@@ -4,7 +4,6 @@ import { ArrowLeft, Check, X, Search, Target } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { PageHeader } from "@/components/dashboard/PageHeader";
 import { useDashboardDataContext } from "@/providers/DashboardDataProvider";
 import { cn } from "@/lib/utils";
 import { type Quest, getQuestRole } from "@/types/quest";
@@ -88,7 +87,7 @@ function HistoryItem({ quest }: { quest: Quest }) {
               : "bg-muted text-muted-foreground border-border"
           )}
         >
-          {isCompleted ? "Completed" : "Unlogged"}
+          {isCompleted ? "Done" : "Missed"}
         </span>
       </div>
     </li>
@@ -133,30 +132,31 @@ export default function QuestHistory() {
   }, [resolved, activeTab, search]);
 
   return (
-    <div className="w-full px-5 sm:px-6 lg:px-8 pt-2 pb-2 sm:py-6">
-      <PageHeader
-        eyebrow="Personal Record"
-        title="Task history"
-        description="Chronological record of completed primary focus tasks, routines, and goal progress."
-      >
-        <Button variant="outline" size="sm" asChild className="shrink-0 gap-1.5 rounded-xl border-border/80 text-[13px] font-semibold">
-          <Link to="/profile">
-            <ArrowLeft className="size-3.5" aria-hidden="true" />
-            <span>Back to profile</span>
-          </Link>
-        </Button>
-      </PageHeader>
+    <div className="max-w-[1120px] mx-auto w-full px-5 sm:px-6 lg:px-8 pt-4 pb-8 sm:py-8">
+      <header className="flex items-center gap-2">
+        <Link
+          to="/profile"
+          aria-label="Back to Profile"
+          title="Back to Profile"
+          className="min-h-[44px] min-w-[44px] -ml-2 inline-flex items-center justify-center rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition-colors active:scale-[0.98] shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <ArrowLeft className="size-5" aria-hidden="true" />
+        </Link>
+        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-[1.15] tabular-nums">
+          {!loading && !error && completedCount > 0 ? `${completedCount} completed` : "History"}
+        </h1>
+      </header>
 
       <div className="mt-8">
         {loading ? (
-          <div className="space-y-3" aria-label="Loading task history">
-            <div className="h-16 animate-pulse rounded-2xl bg-muted" />
-            <div className="h-16 animate-pulse rounded-2xl bg-muted" />
-            <div className="h-16 animate-pulse rounded-2xl bg-muted" />
+          <div className="space-y-4" aria-label="Loading task history">
+            <div className="h-16 animate-pulse rounded-[20px] bg-muted" />
+            <div className="h-16 animate-pulse rounded-[20px] bg-muted" />
+            <div className="h-16 animate-pulse rounded-[20px] bg-muted" />
           </div>
         ) : error ? (
           <section
-            className="rounded-2xl border border-border bg-card p-7"
+            className="rounded-[20px] border border-border bg-card p-6"
             aria-label="Task history unavailable"
           >
             <p className="text-[13px] font-semibold text-muted-foreground">Your history</p>
@@ -171,7 +171,7 @@ export default function QuestHistory() {
             </Button>
           </section>
         ) : resolved.length === 0 ? (
-          <section className="rounded-2xl border border-border bg-card p-7 text-center" aria-label="No task history yet">
+          <section className="rounded-[20px] border border-border bg-card p-6 text-center" aria-label="No task history yet">
             <p className="text-body-md text-muted-foreground">
               Nothing here yet. Completed and unlogged tasks will appear here as you resolve them.
             </p>
@@ -187,10 +187,7 @@ export default function QuestHistory() {
                     <span className="text-[12px] font-mono text-muted-foreground font-medium mt-0.5">Rate</span>
                   </div>
                   <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <p className="text-xs font-mono font-medium text-muted-foreground">Historical Telemetry</p>
-                    </div>
-                    <h3 className="text-base sm:text-lg font-semibold tracking-tight text-foreground mt-0.5 tabular-nums">
+                    <h3 className="text-base sm:text-lg font-semibold tracking-tight text-foreground tabular-nums">
                       {completionRate}% All-Time Follow-Through Rate
                     </h3>
                     <p className="text-xs text-muted-foreground mt-0.5 font-mono tabular-nums">

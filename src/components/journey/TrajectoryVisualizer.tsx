@@ -1,49 +1,46 @@
 import { useId, useRef, useState, useCallback, useMemo } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { Info, CheckCircle2, AlertTriangle, Compass, ArrowLeft } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { Info, AlertTriangle, HelpCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
-  DialogHeader,
   DialogTitle,
-  DialogDescription,
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
-import { TIS_SPRINGS, TIS_EASINGS } from "@/lib/motion-tokens";
+import { TIS_EASINGS } from "@/lib/motion-tokens";
 import { triggerHaptic } from "@/lib/haptics";
 import { resolveTouchDragAxis, type TouchAxisLock } from "@/lib/gestures";
 import { useSvgFontUnits } from "@/hooks/useSvgFontUnits";
-import { deriveTrajectoryMilestoneDays, type TrajectoryPoint, type PaceStatus } from "@/lib/trajectory";
+import { type TrajectoryPoint, type PaceStatus } from "@/lib/trajectory";
 
 interface TrajectoryVisualizerProps {
   completedQuests: number;
-  targetQuests?: number; // default 90 target anchors
-  elapsedDays?: number; // 1 to 90
+  targetQuests?: number;
+  elapsedDays?: number;
   daysRemaining?: number;
   isHorizonExpired?: boolean;
   actualPoints?: TrajectoryPoint[];
-  bufferDaysRemaining?: number; // out of 9 flex days
+  bufferDaysRemaining?: number;
   paceRatio?: number;
   isOnTrack: boolean;
   paceStatus?: PaceStatus;
   usingBuffer?: boolean;
   goalLabel?: string;
   className?: string;
-  // Total days in cycle (defaults to 90 + horizonExtensionDays)
   cycleTotalDays?: number;
   horizonExtensionDays?: number;
   isEarlyArrival?: boolean;
 }
 
-const WIDTH = 760;
-const HEIGHT = 320;
+interface Point {
+  x: number;
+  y: number;
+}
 
-/**
- * Maps an actual TrajectoryPoint to its day index within the cycle (1..safeElapsed)
- * using its recorded timestamp relative to the current evaluation moment.
- */
+const WIDTH = 680;
+const HEIGHT = 264;
+
 function getPointDay(
   pt: TrajectoryPoint,
   index: number,
@@ -61,28 +58,48 @@ function getPointDay(
   return Math.min(safeElapsed, Math.max(1, ((index + 1) / total) * safeElapsed));
 }
 
+/**
+ * Generates a smooth, non-overshooting cubic Bezier path through sorted points
+ * so daily progress reads softly instead of sharp jagged polyline corners.
+ */
+function buildSmoothPath(points: Point[]): string {
+  if (points.length === 0) return "";
+  if (points.length === 1) return `M ${points[0].x.toFixed(1)} ${points[0].y.toFixed(1)}`;
+  if (points.length === 2) {
+    const [a, b] = points;
+    const cx = (a.x + b.x) / 2;
+    return `M ${a.x.toFixed(1)} ${a.y.toFixed(1)} C ${cx.toFixed(1)} ${a.y.toFixed(1)}, ${cx.toFixed(1)} ${b.y.toFixed(1)}, ${b.x.toFixed(1)} ${b.y.toFixed(1)}`;
+  }
+
+  let d = `M ${points[0].x.toFixed(1)} ${points[0].y.toFixed(1)}`;
+  for (let i = 0; i < points.length - 1; i++) {
+    const p0 = points[Math.max(0, i - 1)];
+    const p1 = points[i];
+    const p2 = points[i + 1];
+    const p3 = points[Math.min(points.length - 1, i + 2)];
+
+    const tension = 0.18;
+    const cp1x = p1.x + (p2.x - p0.x) * tension;
+    const cp1y = Math.min(Math.max(p1.y + (p2.y - p0.y) * tension, Math.min(p1.y, p2.y)), Math.max(p1.y, p2.y));
+    const cp2x = p2.x - (p3.x - p1.x) * tension;
+    const cp2y = Math.min(Math.max(p2.y - (p3.y - p1.y) * tension, Math.min(p1.y, p2.y)), Math.max(p1.y, p2.y));
+
+    d += ` C ${cp1x.toFixed(1)} ${cp1y.toFixed(1)}, ${cp2x.toFixed(1)} ${cp2y.toFixed(1)}, ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
+  }
+  return d;
+}
+
 export function TrajectoryVisualizer({
   completedQuests,
   targetQuests = 90,
   elapsedDays = 1,
-  daysRemaining = 89,
-  isHorizonExpired = false,
   actualPoints = [],
-  bufferDaysRemaining = 9,
   paceRatio = 1.0,
-  isOnTrack,
   paceStatus,
-  usingBuffer = false,
-  goalLabel,
   className,
   cycleTotalDays = 90,
-  horizonExtensionDays = 0,
-  isEarlyArrival = false,
 }: TrajectoryVisualizerProps) {
-  const gradientId = useId();
-  const coneGradId = useId();
-  const glowFilterId = useId();
-  const trailGradId = useId();
+  const areaGradId = useId();
   const shouldReduceMotion = useReducedMotion();
   const svgRef = useRef<SVGSVGElement | null>(null);
   const fontUnits = useSvgFontUnits(svgRef, WIDTH, HEIGHT);
@@ -94,78 +111,74 @@ export function TrajectoryVisualizer({
 
   const nowMs = useMemo(() => Date.now(), []);
 
-  // Coordinate geometry
-  const xOrigin = 48;
-  const xGoal = 688;
+  // Generous rounded padding so line caps & dots breathe cleanly
+  const xOrigin = 44;
+  const xGoal = 652;
   const spanX = xGoal - xOrigin;
 
-  const yOrigin = 250; // 0 anchors baseline
-  // Fix 4a: yGoal derived from targetAnchors — not hardcoded to 82.
-  // If targetQuests ever changes, the target line moves correctly.
-  const yMin = 40;
-  const targetAnchors = Math.max(1, targetQuests || 90);
-  const yGoal = yMin + (yOrigin - yMin) * 0.20; // 82px — computed
+  const yOrigin = 224;
+  const yGoal = 38;
   const spanY = yOrigin - yGoal;
 
-  const safeElapsed = Math.max(1, Math.min(cycleTotalDays, elapsedDays));
+  const targetTotal = Math.max(1, targetQuests || 90);
+  const totalDays = Math.max(1, cycleTotalDays || 90);
+  const safeElapsed = Math.max(1, Math.min(totalDays, elapsedDays));
   const safeCompleted = Math.max(0, completedQuests);
 
-  const xCurrent = xOrigin + (spanX * safeElapsed) / cycleTotalDays;
-  const yCurrent = Math.max(yMin, yOrigin - (spanY * Math.min(targetAnchors, safeCompleted)) / targetAnchors);
+  const xCurrent = xOrigin + (spanX * safeElapsed) / totalDays;
+  const yCurrent = Math.max(yGoal - 10, yOrigin - (spanY * Math.min(targetTotal, safeCompleted)) / targetTotal);
 
-  // Fix 4b: ±10% buffer corridor bounds derived from yGoal, not hardcoded.
-  const yGoalCeiling = Math.max(yMin, yGoal - spanY * 0.10);
-  const yGoalFloor   = Math.min(yOrigin - 8, yGoal + spanY * 0.10);
-
-  // Prevent vertical 90-degree cliff if near horizon without meeting target quota
-  const isNearHorizonWithoutTarget = xCurrent >= xGoal - 12 && safeCompleted < targetAnchors;
-
-  // Pace baseline status: fewer than 3 days of data is establishing
   const isEstablishing = (paceStatus ?? (safeElapsed < 3 ? "establishing" : "nominal")) === "establishing";
+  const isNearHorizonWithoutTarget = xCurrent >= xGoal - 10 && safeCompleted < targetTotal;
 
-  // Honest projected forecast vector based on current velocity (when not establishing)
+  // Soft target finish zone (±10% around the finish count)
+  const zoneHeight = spanY * 0.10;
+  const zoneTop = Math.max(16, yGoal - zoneHeight * 0.4);
+  const zoneBottom = yGoal + zoneHeight;
+
   const effectiveDailyPace = typeof paceRatio === "number" && !isNaN(paceRatio) && paceRatio >= 0 ? paceRatio : 1.0;
-  const remainingDaysInCycle = Math.max(0, cycleTotalDays - safeElapsed);
-  const projectedAnchors = Math.min(targetAnchors, Math.max(0, safeCompleted + effectiveDailyPace * remainingDaysInCycle));
-  const yForecast = Math.max(yMin, yOrigin - (spanY * Math.min(targetAnchors, projectedAnchors)) / targetAnchors);
+  const remainingDays = Math.max(0, totalDays - safeElapsed);
+  const projectedTotal = Math.min(targetTotal, Math.max(0, safeCompleted + effectiveDailyPace * remainingDays));
+  const yForecast = Math.max(yGoal, yOrigin - (spanY * Math.min(targetTotal, projectedTotal)) / targetTotal);
 
-  // Fix 4c: Cone now fans FORWARD from today's position (xCurrent, yCurrent),
-  // not from the chart origin (xOrigin, yOrigin).
-  const conePath = `
-    M ${xCurrent.toFixed(1)} ${yCurrent.toFixed(1)}
-    L ${xGoal} ${yGoalCeiling.toFixed(1)}
-    L ${xGoal} ${yGoalFloor.toFixed(1)}
-    Z
-  `;
-
-  // Real Historical Trail using actual timestamps
   const sortedPoints = useMemo(() => {
     return [...actualPoints].sort((a, b) =>
       (a.timestamp || "").localeCompare(b.timestamp || "")
     );
   }, [actualPoints]);
 
-  const { historicTrailPath, trailDots } = useMemo(() => {
-    const dots: Array<{ x: number; y: number; outcome: "completed" | "failed" }> = [];
-    let path = "";
+  const { smoothLinePath, areaFillPath } = useMemo(() => {
+    const pts: Point[] = [{ x: xOrigin, y: yOrigin }];
 
     if (sortedPoints.length > 0) {
-      path = `M ${xOrigin} ${yOrigin}`;
-      sortedPoints.forEach((pt, i) => {
+      // Collapse duplicate x-buckets slightly so curves stay calm and monotonic
+      const stride = Math.max(1, Math.floor(sortedPoints.length / 18));
+      for (let i = 0; i < sortedPoints.length; i += stride) {
+        const pt = sortedPoints[i];
         const ptDay = getPointDay(pt, i, sortedPoints.length, safeElapsed, nowMs);
-        const px = xOrigin + (spanX * ptDay) / cycleTotalDays;
-        const py = Math.max(yMin, yOrigin - (spanY * Math.min(targetAnchors, pt.position)) / targetAnchors);
-        path += ` L ${px.toFixed(1)} ${py.toFixed(1)}`;
-        dots.push({ x: px, y: py, outcome: pt.outcome });
-      });
-      path += ` L ${xCurrent.toFixed(1)} ${yCurrent.toFixed(1)}`;
-    } else {
-      path = `M ${xOrigin} ${yOrigin} L ${xCurrent.toFixed(1)} ${yCurrent.toFixed(1)}`;
+        const px = xOrigin + (spanX * ptDay) / totalDays;
+        const py = Math.max(yGoal - 10, yOrigin - (spanY * Math.min(targetTotal, pt.position)) / targetTotal);
+        if (px > pts[pts.length - 1].x + 2) {
+          pts.push({ x: px, y: py });
+        }
+      }
     }
-    return { historicTrailPath: path, trailDots: dots };
-  }, [sortedPoints, safeElapsed, xOrigin, yOrigin, spanX, spanY, cycleTotalDays, targetAnchors, xCurrent, yCurrent, yMin, nowMs]);
 
-  // Scrubbing coordinate computation
+    if (xCurrent > pts[pts.length - 1].x + 1) {
+      pts.push({ x: xCurrent, y: yCurrent });
+    } else if (pts.length > 1) {
+      pts[pts.length - 1] = { x: xCurrent, y: yCurrent };
+    } else {
+      pts.push({ x: xCurrent, y: yCurrent });
+    }
+
+    const line = buildSmoothPath(pts);
+    const last = pts[pts.length - 1];
+    const area = `${line} L ${last.x.toFixed(1)} ${yOrigin} L ${xOrigin} ${yOrigin} Z`;
+    return { smoothLinePath: line, areaFillPath: area };
+  }, [sortedPoints, safeElapsed, totalDays, targetTotal, xOrigin, yOrigin, yGoal, spanX, spanY, xCurrent, yCurrent, nowMs]);
+
+  // Scrubbing handlers
   const updateScrubFromClientX = useCallback(
     (clientX: number, targetWidth: number, targetLeft: number) => {
       const scale = WIDTH / targetWidth;
@@ -173,13 +186,13 @@ export function TrajectoryVisualizer({
       const clampedX = Math.max(xOrigin, Math.min(xGoal, relX));
       setScrubX(clampedX);
 
-      const scrubDay = Math.round(((clampedX - xOrigin) / spanX) * cycleTotalDays);
+      const scrubDay = Math.round(((clampedX - xOrigin) / spanX) * totalDays);
       if (scrubDay % 15 === 0 && scrubDay !== lastMilestoneRef.current && scrubDay > 0) {
         triggerHaptic("light");
         lastMilestoneRef.current = scrubDay;
       }
     },
-    [xOrigin, xGoal, spanX, cycleTotalDays],
+    [xOrigin, xGoal, spanX, totalDays],
   );
 
   const handleSvgScrub = useCallback(
@@ -193,149 +206,72 @@ export function TrajectoryVisualizer({
   );
 
   const activeScrubDay =
-    scrubX !== null ? Math.round(((scrubX - xOrigin) / spanX) * cycleTotalDays) : null;
-  const isPastOrToday = activeScrubDay !== null && activeScrubDay <= safeElapsed;
+    scrubX !== null ? Math.round(((scrubX - xOrigin) / spanX) * totalDays) : null;
 
-  const scrubAnchors = useMemo(() => {
+  const scrubValue = useMemo(() => {
     if (activeScrubDay === null) return null;
-    if (activeScrubDay === safeElapsed) {
-      return safeCompleted;
-    }
+    if (activeScrubDay === safeElapsed) return safeCompleted;
     if (activeScrubDay < safeElapsed) {
-      if (sortedPoints.length === 0) return 0;
+      if (sortedPoints.length === 0) return Math.round((activeScrubDay / safeElapsed) * safeCompleted);
       let recorded = 0;
       for (let i = 0; i < sortedPoints.length; i++) {
         const pt = sortedPoints[i];
         const day = Math.floor(getPointDay(pt, i, sortedPoints.length, safeElapsed, nowMs));
-        if (day <= activeScrubDay) {
-          recorded = pt.position;
-        }
+        if (day <= activeScrubDay) recorded = pt.position;
       }
       return recorded;
     }
-    // Future day (activeScrubDay > safeElapsed): Planned target anchors
-    return Math.min(
-      targetAnchors,
-      Math.round((activeScrubDay / cycleTotalDays) * targetAnchors)
-    );
-  }, [activeScrubDay, safeElapsed, safeCompleted, sortedPoints, targetAnchors, cycleTotalDays, nowMs]);
+    return Math.min(targetTotal, Math.round((activeScrubDay / totalDays) * targetTotal));
+  }, [activeScrubDay, safeElapsed, safeCompleted, sortedPoints, targetTotal, totalDays, nowMs]);
 
-  // Dynamic milestones scaled to cycle duration
-  const milestoneDays = useMemo(
-    () => deriveTrajectoryMilestoneDays(cycleTotalDays),
-    [cycleTotalDays],
-  );
-
-  const badgeConfig = useMemo(() => {
-    if (safeCompleted >= targetAnchors) {
-      return {
-        label: "Goal Completed",
-        variant: "success" as const,
-        dotClass: "bg-primary",
-      };
-    }
-    const status = paceStatus ?? (isOnTrack ? "nominal" : "critical");
-    switch (status) {
-      case "establishing":
-        return {
-          label: "Establishing",
-          variant: "neutral" as const,
-          dotClass: "bg-muted-foreground",
-        };
-      case "complete":
-      case "ahead":
-        return {
-          label: "Ahead of Target",
-          variant: "success" as const,
-          dotClass: "bg-primary",
-        };
-      case "behind":
-        return {
-          label: horizonExtensionDays > 0 ? `Moved +${horizonExtensionDays}d` : usingBuffer ? "Buffer Active" : "Pace Extended",
-          variant: "warning" as const,
-          dotClass: "bg-muted-foreground",
-        };
-      case "critical":
-        return {
-          label: "Needs Adjustment",
-          variant: "destructive" as const,
-          dotClass: "bg-muted-foreground",
-        };
-      case "nominal":
-      default:
-        return usingBuffer
-          ? {
-              label: "Using Buffer",
-              variant: "warning" as const,
-              dotClass: "bg-muted-foreground",
-            }
-          : {
-              label: "On Track",
-              variant: "success" as const,
-              dotClass: "bg-primary",
-            };
-    }
-  }, [paceStatus, isOnTrack, safeCompleted, targetAnchors, horizonExtensionDays, usingBuffer]);
+  const displayedCount = activeScrubDay !== null && scrubValue !== null ? scrubValue : safeCompleted;
+  const displayedPct = Math.round((displayedCount / targetTotal) * 100);
+  const xAxisLabels = useMemo(() => {
+    if (totalDays <= 10) return [1, totalDays];
+    const t1 = Math.max(2, Math.round(totalDays / 3));
+    const t2 = Math.max(t1 + 1, Math.round((totalDays * 2) / 3));
+    return [1, t1, t2, totalDays];
+  }, [totalDays]);
 
   return (
     <div
       className={cn(
-        "relative overflow-hidden rounded-xl p-5 sm:p-7 milled-slab transition-colors duration-300",
+        "rounded-[20px] border border-border bg-card p-5 sm:p-6 transition-colors duration-200",
         className,
       )}
     >
-      {/* Specular highlight rim */}
-      <div
-        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-foreground/20 to-transparent"
-        aria-hidden="true"
-      />
-
-      {/* ── Precision Flight KPI Header (Inside the Slab) ── */}
-      <div className="relative z-10 flex items-start justify-between gap-4 pb-1">
-        <div className="min-w-0">
-          {/* Eyebrow: Clearly distinguish recorded history from planned target */}
-          <span className="text-xs font-mono font-medium text-muted-foreground block truncate">
+      {/* Clean top bar: plain label + live scrub readout */}
+      <div className="flex items-baseline justify-between gap-3">
+        <div>
+          <h2 className="text-[16px] font-semibold tracking-tight text-foreground">
             {activeScrubDay !== null
               ? activeScrubDay === safeElapsed
-                ? `Today / Day ${safeElapsed}`
+                ? `Today (Day ${safeElapsed})`
                 : activeScrubDay < safeElapsed
-                ? `Day ${activeScrubDay} / Recorded Velocity`
-                : `Day ${activeScrubDay} / Target Vector`
-              : "Goal Trajectory"}
-          </span>
-          <div className="mt-0.5 flex items-baseline gap-2">
-            <span className="text-3xl sm:text-4xl font-mono font-semibold tracking-tight text-foreground tabular-nums">
-              {activeScrubDay !== null ? scrubAnchors : completedQuests}
-            </span>
-            <span className="text-sm font-sans text-muted-foreground">
-              / {targetAnchors} completed (
-              {Math.round(
-                ((activeScrubDay !== null ? scrubAnchors : completedQuests) /
-                  Math.max(1, targetAnchors)) *
-                  100,
-              )}
-              %)
-            </span>
-          </div>
+                  ? `Day ${activeScrubDay}`
+                  : `Day ${activeScrubDay} plan`
+              : "Your progress"}
+          </h2>
+          <p className="mt-0.5 text-[13px] text-muted-foreground font-mono tabular-nums">
+            {displayedCount} of {targetTotal} done
+          </p>
         </div>
 
-        {/* Meaningful Progress Metric Badge */}
-        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-border/70 bg-muted/40 text-xs font-mono text-muted-foreground shrink-0">
-          <span className="size-1.5 rounded-full bg-kinetic" aria-hidden="true" />
-          <span className="tabular-nums">{Math.round(((activeScrubDay !== null ? scrubAnchors : completedQuests) / Math.max(1, targetAnchors)) * 100)}% to target</span>
-        </div>
+        <span className="text-[14px] font-mono font-semibold text-foreground tabular-nums shrink-0">
+          {displayedPct}%
+        </span>
       </div>
 
-      {/* ── SVG Flight Canvas ── */}
-      <div className="relative mt-2 w-full touch-pan-y">
+      {/* Smooth interactive progress chart */}
+      <div className="relative mt-4 w-full touch-pan-y">
         <svg
           ref={svgRef}
           width={WIDTH}
           height={HEIGHT}
           viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-          className="w-full h-auto aspect-[760/320] overflow-visible select-none cursor-crosshair"
+          className="w-full h-auto aspect-[680/264] overflow-visible select-none cursor-crosshair"
           role="img"
-          aria-label={`Interactive ${cycleTotalDays}-Day Trajectory Plotter`}
+          aria-label={`Progress chart: ${safeCompleted} of ${targetTotal} completed across ${totalDays} days`}
           onMouseMove={(e) => handleSvgScrub(e.clientX)}
           onMouseLeave={() => {
             setScrubX(null);
@@ -382,397 +318,228 @@ export function TrajectoryVisualizer({
           }}
         >
           <defs>
-            {/* ±10% Buffer Corridor Gradient */}
-            <linearGradient id={coneGradId} x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="hsl(var(--kinetic-emerald))" stopOpacity={0.18} />
-              <stop offset="60%" stopColor="hsl(var(--kinetic-emerald))" stopOpacity={0.08} />
-              <stop offset="100%" stopColor="hsl(var(--kinetic-emerald))" stopOpacity={0.02} />
+            <linearGradient id={areaGradId} x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stopColor="hsl(var(--primary))" stopOpacity={0.22} />
+              <stop offset="100%" stopColor="hsl(var(--primary))" stopOpacity={0.01} />
             </linearGradient>
-
-            {/* Predictive Vector Path Gradient */}
-            <linearGradient id={gradientId} x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="hsl(var(--kinetic-emerald-ink))" stopOpacity={0.8} />
-              <stop offset="60%" stopColor="hsl(var(--kinetic-emerald-ink))" stopOpacity={1} />
-              <stop offset="100%" stopColor="hsl(var(--foreground))" stopOpacity={1} />
-            </linearGradient>
-
-            {/* Historical Trail Gradient */}
-            <linearGradient id={trailGradId} x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="hsl(var(--foreground))" stopOpacity={0.35} />
-              <stop offset="100%" stopColor="hsl(var(--foreground))" stopOpacity={0.95} />
-            </linearGradient>
-
-            {/* Subtle glow filter */}
-            <filter id={glowFilterId} x="-20%" y="-20%" width="140%" height="140%">
-              <feDropShadow
-                dx="0"
-                dy="0"
-                stdDeviation="3"
-                floodColor="hsl(var(--kinetic-emerald))"
-                floodOpacity={0.25}
-              />
-            </filter>
           </defs>
 
-          {/* Quiet altitude baselines & Y-axis labels */}
+          {/* Soft horizontal guide lines + clean Y-axis numbers */}
           {[
-            { y: yGoal, label: String(targetAnchors) },
-            { y: (yOrigin + yGoal) / 2, label: String(Math.round(targetAnchors / 2)) },
+            { y: yGoal, label: String(targetTotal) },
+            { y: (yOrigin + yGoal) / 2, label: String(Math.round(targetTotal / 2)) },
             { y: yOrigin, label: "0" },
-          ].map((item, idx) => (
-            <g key={idx}>
+          ].map((tick) => (
+            <g key={tick.label}>
               <line
-                x1={42}
-                y1={item.y}
-                x2={WIDTH - 24}
-                y2={item.y}
-                stroke="hsl(var(--foreground))"
-                strokeOpacity={0.04}
-                strokeDasharray="4 8"
+                x1={xOrigin}
+                y1={tick.y}
+                x2={xGoal}
+                y2={tick.y}
+                stroke="hsl(var(--border))"
                 strokeWidth={1}
+                strokeDasharray={tick.y === yOrigin ? undefined : "4 6"}
+                strokeLinecap="round"
               />
               <text
-                x={36}
-                y={item.y + 4}
+                x={xOrigin - 10}
+                y={tick.y + 4}
                 textAnchor="end"
                 fontSize={fontUnits(12)}
                 fontFamily="monospace"
-                fontWeight="600"
                 fill="hsl(var(--muted-foreground))"
               >
-                {item.label}
+                {tick.label}
               </text>
             </g>
           ))}
-          <line
-            x1={42}
-            y1={yGoalCeiling}
-            x2={WIDTH - 24}
-            y2={yGoalCeiling}
-            stroke="hsl(var(--foreground))"
-            strokeOpacity={0.03}
-            strokeDasharray="4 8"
-            strokeWidth={1}
+
+          {/* Gentle rounded Goal Zone band near the top target */}
+          <rect
+            x={xOrigin}
+            y={zoneTop}
+            width={spanX}
+            height={Math.max(12, zoneBottom - zoneTop)}
+            rx={10}
+            fill="hsl(var(--primary))"
+            fillOpacity={0.07}
           />
 
-          {/* Milestone day vertical markers (de-duplicated, scale on timeline rail below) */}
-          {milestoneDays.map((d) => {
-            const mx = xOrigin + (spanX * d) / cycleTotalDays;
-            const isPast = d <= safeElapsed;
-            return (
-              <line
-                key={d}
-                x1={mx}
-                y1={42}
-                x2={mx}
-                y2={yOrigin + 6}
-                stroke="hsl(var(--foreground))"
-                strokeOpacity={isPast ? 0.08 : 0.03}
-                strokeDasharray="2 4"
-                strokeWidth={1}
-              />
-            );
-          })}
-
-          {/* 1. Shaded ±10% Buffer Cone & Target Vector from Origin to Horizon */}
-          <motion.path
-            d={conePath}
-            fill={`url(#${coneGradId})`}
-            initial={shouldReduceMotion ? false : { opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.6, ease: TIS_EASINGS.subtleEntrance }}
-          />
-          <line
-            x1={xOrigin}
-            y1={yOrigin}
-            x2={xGoal}
-            y2={yGoalCeiling}
-            stroke="hsl(var(--kinetic-emerald-ink) / 0.35)"
-            strokeWidth={1.25}
-            strokeDasharray="4 5"
-          />
-          <line
-            x1={xOrigin}
-            y1={yOrigin}
-            x2={xGoal}
-            y2={yGoalFloor}
-            stroke="hsl(var(--kinetic-emerald-ink) / 0.35)"
-            strokeWidth={1.25}
-            strokeDasharray="4 5"
-          />
-
-          {/* Solid Nominal Target Vector (1.0/day baseline) */}
+          {/* Soft dashed Target Pace reference line */}
           <line
             x1={xOrigin}
             y1={yOrigin}
             x2={xGoal}
             y2={yGoal}
-            stroke="hsl(var(--kinetic-emerald-ink) / 0.55)"
-            strokeWidth={1.5}
+            stroke="hsl(var(--muted-foreground))"
+            strokeOpacity={0.45}
+            strokeWidth={1.75}
+            strokeDasharray="6 6"
             strokeLinecap="round"
           />
 
-          {/* Buffer Bracket at Goal */}
-          <line
-            x1={xGoal}
-            y1={yGoalCeiling}
-            x2={xGoal}
-            y2={yGoalFloor}
-            stroke="hsl(var(--primary) / 0.6)"
-            strokeWidth={2}
-            strokeLinecap="round"
-          />
-          <text
-            x={xGoal - 8}
-            y={(yGoalCeiling + yGoalFloor) / 2 + 4}
-            textAnchor="end"
-            fill="hsl(var(--foreground))"
-            fontSize={Math.min(fontUnits(12), 18)}
-            fontWeight="600"
-            fontFamily="sans-serif"
-            opacity={0.8}
-            className="hidden sm:inline"
-          >
-            ±10% Buffer Zone
-          </text>
-
-          {/* 2. Historical Evidence Trail */}
+          {/* Soft gradient area under actual progress curve */}
           <motion.path
-            d={historicTrailPath}
-            fill="none"
-            stroke={`url(#${trailGradId})`}
-            strokeWidth={2.5}
-            strokeLinecap="round"
-            initial={shouldReduceMotion ? false : { pathLength: 0, opacity: 0 }}
-            animate={{ pathLength: 1, opacity: 1 }}
-            transition={{ duration: 0.8, ease: TIS_EASINGS.subtleEntrance }}
+            d={areaFillPath}
+            fill={`url(#${areaGradId})`}
+            initial={shouldReduceMotion ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.45, ease: TIS_EASINGS.exitDecel }}
           />
 
-          {/* Historical Evidence Points */}
-          {trailDots.map((dot, i) => (
-            <motion.circle
-              key={i}
-              cx={dot.x}
-              cy={dot.y}
-              r={3}
-              fill={dot.outcome === "completed" ? "hsl(var(--foreground))" : "none"}
-              stroke={dot.outcome === "completed" ? "hsl(var(--background))" : "hsl(var(--muted-foreground))"}
-              strokeWidth={1.5}
-              initial={shouldReduceMotion ? false : { scale: 0, opacity: 0 }}
-              animate={{ scale: 1, opacity: dot.outcome === "completed" ? 0.9 : 0.5 }}
-              transition={{ delay: 0.4 + i * 0.02, ...TIS_SPRINGS.snap }}
-            />
-          ))}
+          {/* Smooth emerald progress line (rounded caps & joins) */}
+          <motion.path
+            d={smoothLinePath}
+            fill="none"
+            stroke="hsl(var(--primary))"
+            strokeWidth={3.25}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            initial={shouldReduceMotion ? false : { pathLength: 0 }}
+            animate={{ pathLength: 1 }}
+            transition={{ duration: 0.65, ease: TIS_EASINGS.exitDecel }}
+          />
 
-          {/* 3. Predictive Forecast Vector or Horizon Extension Indicator */}
-          {isNearHorizonWithoutTarget ? (
-            <g>
-              <line
-                x1={xCurrent}
-                y1={yCurrent}
-                x2={Math.min(WIDTH - 20, xCurrent + 40)}
-                y2={yCurrent}
-                stroke="hsl(var(--warning))"
-                strokeWidth={2.5}
-                strokeDasharray="4 4"
-                strokeLinecap="round"
-              />
-              <polygon
-                points={`${Math.min(WIDTH - 20, xCurrent + 40)},${yCurrent} ${Math.min(WIDTH - 20, xCurrent + 40) - 7},${yCurrent - 4} ${Math.min(WIDTH - 20, xCurrent + 40) - 7},${yCurrent + 4}`}
-                fill="hsl(var(--warning))"
-              />
-            </g>
-          ) : !isEstablishing ? (
-            <motion.line
+          {/* Gentle projected path from today to goal */}
+          {!isEstablishing && !isNearHorizonWithoutTarget && remainingDays > 0 && (
+            <line
               x1={xCurrent}
               y1={yCurrent}
               x2={xGoal}
               y2={yForecast}
               stroke="hsl(var(--primary))"
-              strokeWidth={1.5}
-              strokeDasharray="4 4"
-              strokeOpacity={0.65}
-              strokeLinecap="round"
-              initial={shouldReduceMotion ? false : { opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 0.65, ease: TIS_EASINGS.precisionInOut }}
-            />
-          ) : null}
-
-          {/* Origin Marker (minimal dot without crushed labels) */}
-          <circle cx={xOrigin} cy={yOrigin} r={3.5} fill="hsl(var(--muted-foreground))" opacity={0.6} />
-
-          {/* Current In-Flight Position Node */}
-          <motion.g
-            transform={`translate(${xCurrent}, ${yCurrent})`}
-            initial={shouldReduceMotion ? false : { scale: 0.85, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={TIS_SPRINGS.settle}
-          >
-            <circle
-              r={7}
-              fill="hsl(var(--primary) / 0.25)"
-              className={shouldReduceMotion ? undefined : "animate-kinetic-beacon"}
-            />
-            <circle
-              r={6}
-              fill="hsl(var(--foreground))"
-              stroke="hsl(var(--background))"
+              strokeOpacity={0.45}
               strokeWidth={2}
+              strokeDasharray="5 6"
+              strokeLinecap="round"
             />
-            <circle r={2.5} fill="hsl(var(--background))" />
-          </motion.g>
+          )}
 
-          {/* Destination Target Node (minimal crisp target pin) */}
-          <g transform={`translate(${xGoal}, ${yGoal})`}>
-            <circle r={7} fill="hsl(var(--primary) / 0.18)" stroke="hsl(var(--primary))" strokeWidth={1.5} />
-            <circle r={3} fill="hsl(var(--primary))" />
+          {/* Soft today marker */}
+          <g transform={`translate(${xCurrent}, ${yCurrent})`}>
+            <circle r={9} fill="hsl(var(--primary))" fillOpacity={0.18} />
+            <circle
+              r={5.5}
+              fill="hsl(var(--primary))"
+              stroke="hsl(var(--card))"
+              strokeWidth={2.5}
+            />
           </g>
 
-          {/* Active Scrub Hairline Cursor */}
+          {/* Soft goal end marker */}
+          <circle
+            cx={xGoal}
+            cy={yGoal}
+            r={5}
+            fill="hsl(var(--card))"
+            stroke="hsl(var(--muted-foreground))"
+            strokeOpacity={0.7}
+            strokeWidth={2}
+          />
+
+          {/* Interactive drag cursor */}
           {scrubX !== null && (
             <g pointerEvents="none">
               <line
                 x1={scrubX}
-                y1={32}
+                y1={zoneTop}
                 x2={scrubX}
-                y2={yOrigin + 6}
-                stroke="hsl(var(--primary))"
+                y2={yOrigin}
+                stroke="hsl(var(--foreground))"
+                strokeOpacity={0.35}
                 strokeWidth={1.5}
-                strokeDasharray="3 3"
+                strokeDasharray="3 4"
+                strokeLinecap="round"
               />
               <circle
                 cx={scrubX}
                 cy={Math.max(
-                  yMin,
-                  yOrigin -
-                    (spanY * Math.min(targetAnchors, scrubAnchors ?? 0)) /
-                      targetAnchors,
+                  yGoal - 10,
+                  yOrigin - (spanY * Math.min(targetTotal, scrubValue ?? 0)) / targetTotal,
                 )}
-                r={4}
-                fill="hsl(var(--primary))"
+                r={5.5}
+                fill="hsl(var(--foreground))"
+                stroke="hsl(var(--card))"
+                strokeWidth={2}
               />
             </g>
           )}
         </svg>
       </div>
 
-      {/* Fix 7: Slider removed. Scrubbing is now handled entirely by
-          onMouseMove / onTouchMove on the SVG — single coordinate system,
-          no dual-mapping jump on narrow screens. Milestone labels remain
-          as a static strip to preserve visual context. */}
-      {/* Milestone day markers rail */}
-      <div className="mt-1 flex justify-between text-xs font-mono text-muted-foreground px-0.5 tabular-nums">
-        <span>D1</span>
-        {milestoneDays.map((d) => (
-          <span key={d}>D{d}</span>
+      {/* Simple bottom day labels (evenly spaced) */}
+      <div className="mt-2 flex justify-between text-[12px] font-mono text-muted-foreground pl-9 pr-2 tabular-nums">
+        {xAxisLabels.map((d) => (
+          <span key={d}>Day {d}</span>
         ))}
-        <span>D{cycleTotalDays}</span>
       </div>
 
-      {/* Advisory Callout outside SVG for mobile legibility (P2-4) */}
       {isNearHorizonWithoutTarget && (
-        <div className="mt-3 flex items-center gap-2 rounded-[12px] border border-border bg-muted px-3.5 py-2.5 text-[13px] text-foreground font-medium">
+        <div className="mt-4 flex items-center gap-2 rounded-[12px] bg-muted px-3.5 py-2.5 text-[13px] text-foreground">
           <AlertTriangle className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-          <span>Horizon reached with steps remaining. Milestone date adjustment recommended in Profile.</span>
+          <span>Target date reached with days left. Update your goal date in Profile.</span>
         </div>
       )}
 
-      {/* ── Visual Status Legend & Trajectory Key (Items actually used in graph) ── */}
-      <div className="mt-4 pt-3.5 border-t border-border/60 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-[13px] font-sans text-muted-foreground">
-        <div className="flex items-center gap-x-4 gap-y-1.5 flex-wrap">
-          <span className="inline-flex items-center gap-1.5 shrink-0">
-            <span className="w-3.5 h-0.5 bg-foreground rounded-full" aria-hidden="true" />
-            <span>History</span>
+      {/* Simple plain-English legend + gentle help link */}
+      <div className="mt-4 pt-4 border-t border-border flex flex-wrap items-center justify-between gap-3 text-[13px] text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <span className="inline-flex items-center gap-2">
+            <span className="w-4 h-1 rounded-full bg-primary" aria-hidden="true" />
+            <span>Your progress</span>
           </span>
-          <span className="inline-flex items-center gap-1.5 shrink-0">
-            <span className="w-3.5 h-0.5 border-t-2 border-dashed border-primary" aria-hidden="true" />
-            <span>Target Vector</span>
+          <span className="inline-flex items-center gap-2">
+            <span className="w-4 border-t-2 border-dashed border-muted-foreground/60" aria-hidden="true" />
+            <span>Target pace</span>
           </span>
-          <span className="inline-flex items-center gap-1.5 shrink-0">
-            <span className="w-2.5 h-2 rounded-xs border border-primary/50 bg-primary/10 inline-block" aria-hidden="true" />
-            <span>±10% Buffer Zone</span>
+          <span className="inline-flex items-center gap-2">
+            <span className="size-3 rounded-[3px] bg-primary/15" aria-hidden="true" />
+            <span>Goal zone</span>
           </span>
         </div>
 
         <button
           type="button"
           onClick={() => setGuideOpen(true)}
-          className="inline-flex items-center gap-1.5 whitespace-nowrap text-[13px] font-semibold text-primary hover:underline cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm shrink-0"
+          className="inline-flex items-center gap-1.5 min-h-[44px] px-2 -my-2 -mr-2 rounded-full text-[13px] font-medium text-muted-foreground hover:text-foreground transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <Info className="size-3.5" aria-hidden="true" />
-          <span>Status Guide</span>
+          <Info className="size-4" aria-hidden="true" />
+          <span>How to read</span>
         </button>
       </div>
 
-      {/* Status Guide Dialog (Concise, compact micro-guide with Back button) */}
       <Dialog open={guideOpen} onOpenChange={setGuideOpen}>
-        <DialogContent className="max-w-sm sm:max-w-md p-5 space-y-4 rounded-[20px] border border-border bg-card milled-slab">
-          <div className="flex items-center justify-between gap-3 border-b border-border pb-3">
-            <DialogTitle className="text-[15px] font-semibold text-foreground flex items-center gap-2">
-              <Compass className="size-4.5 text-kinetic-ink" />
-              <span>Status & Trajectory Guide</span>
+        <DialogContent className="max-w-sm p-5 space-y-4 rounded-[20px] border border-border bg-card">
+          <div className="flex items-center gap-2">
+            <HelpCircle className="size-4 text-kinetic-ink" aria-hidden="true" />
+            <DialogTitle className="text-[16px] font-semibold text-foreground">
+              How to read this chart
             </DialogTitle>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setGuideOpen(false)}
-              className="min-h-[44px] gap-1 px-2.5 text-[13px] text-muted-foreground hover:text-foreground shrink-0 rounded-[12px] active:scale-[0.98]"
-            >
-              <ArrowLeft className="size-3.5" />
-              <span>Back</span>
-            </Button>
           </div>
 
-          <div className="space-y-3 text-[13px] leading-relaxed">
-            {/* Trajectory Corridor */}
-            <div className="p-3 rounded-[12px] border border-border bg-muted/40 space-y-1">
-              <span className="font-semibold text-foreground flex items-center gap-1.5">
-                <span className="w-2.5 h-2 rounded-[4px] border border-primary/50 bg-primary/20 inline-block" />
-                ±10% Buffer Corridor
-              </span>
-              <p className="text-muted-foreground">
-                Absorbs life variance without pushing your milestone deadline. Missing a day utilizes a flex day rather than breaking momentum.
-              </p>
-            </div>
-
-            {/* Core Pace States */}
-            <div className="p-3 rounded-[12px] border border-border bg-muted/40 space-y-1.5">
-              <span className="font-semibold text-foreground block">Trajectory States</span>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5 text-[13px]">
-                <div className="flex items-center gap-1 text-kinetic-ink font-medium">
-                  <span className="size-1.5 rounded-full bg-primary" />
-                  <span>On Track</span>
-                </div>
-                <div className="flex items-center gap-1 text-muted-foreground font-medium">
-                  <span className="size-1.5 rounded-full bg-muted-foreground" />
-                  <span>Buffer Active</span>
-                </div>
-                <div className="flex items-center gap-1 text-foreground font-medium">
-                  <span className="size-1.5 rounded-full bg-foreground" />
-                  <span>Adjust Needed</span>
-                </div>
-              </div>
-            </div>
-
-            {/* System Constraints */}
-            <div className="p-3 rounded-lg border border-border/80 bg-muted/20 text-muted-foreground space-y-1">
-              <span className="font-semibold text-foreground block">Daily System Structure</span>
-              <p><span className="text-primary font-mono mr-1">/</span><strong>1 Primary Focus:</strong> Non-negotiable daily progress step.</p>
-              <p><span className="text-primary font-mono mr-1">/</span><strong>Supporting Routines:</strong> Cadence practices protecting consistency.</p>
-            </div>
+          <div className="space-y-3 text-[14px] leading-relaxed text-muted-foreground">
+            <p>
+              <strong className="text-foreground">Green line:</strong> Total days you&apos;ve completed toward your goal so far.
+            </p>
+            <p>
+              <strong className="text-foreground">Dashed line:</strong> Where you&apos;d be if you completed 1 step every day.
+            </p>
+            <p>
+              <strong className="text-foreground">Shaded goal zone:</strong> A little wiggle room at the top so missing a day or two doesn&apos;t throw off your whole plan.
+            </p>
+            <p>
+              Drag your finger across the chart to check past days or see your upcoming pace.
+            </p>
           </div>
 
-          <div className="pt-1 flex justify-end">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setGuideOpen(false)}
-              className="rounded-lg px-4 text-[13px] font-semibold active:scale-[0.98]"
-            >
-              Done
-            </Button>
-          </div>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => setGuideOpen(false)}
+            className="w-full min-h-[44px] rounded-full text-[14px] font-medium"
+          >
+            Got it
+          </Button>
         </DialogContent>
       </Dialog>
     </div>

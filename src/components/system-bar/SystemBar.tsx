@@ -19,12 +19,12 @@ import { Kbd } from "@/components/ui/kbd";
 const NAV_ITEMS = [
   {
     to: "/",
-    label: "Dashboard",
+    label: "Home",
     icon: LayoutDashboard,
   },
   {
     to: "/journey",
-    label: "Journey",
+    label: "Pace",
     icon: Compass,
   },
   {
@@ -34,7 +34,7 @@ const NAV_ITEMS = [
   },
   {
     to: "/mentor",
-    label: "Mentor",
+    label: "Guide",
     icon: MessageSquare,
   },
   {
@@ -52,12 +52,14 @@ const INDICATOR_TRANSITION = {
 interface SystemBarProps {
   username: string;
   activeQuestCount?: number;
+  hasTasksAction?: boolean;
   hasMentorInsight?: boolean;
 }
 
 export default function SystemBar({
   username,
   activeQuestCount = 0,
+  hasTasksAction = false,
   hasMentorInsight = false,
 }: SystemBarProps) {
   const location = useLocation();
@@ -159,13 +161,22 @@ export default function SystemBar({
                   {label}
                 </span>
 
-                {to === "/quests" && activeQuestCount > 0 && (
-                  <span className="relative ml-auto px-1.5 py-0.5 text-[12px] font-mono font-medium rounded-md bg-muted text-muted-foreground">
+                {to === "/quests" && hasTasksAction && (
+                  <span
+                    className="relative ml-auto size-2 rounded-full bg-primary shrink-0"
+                    aria-label="Action needed"
+                  />
+                )}
+                {to === "/quests" && !hasTasksAction && activeQuestCount > 0 && (
+                  <span className="relative ml-auto px-1.5 py-0.5 text-[12px] font-mono font-medium text-muted-foreground tabular-nums">
                     {activeQuestCount}
                   </span>
                 )}
                 {to === "/mentor" && hasMentorInsight && (
-                  <span className="relative ml-auto size-2 rounded-full bg-primary" />
+                  <span
+                    className="relative ml-auto size-2 rounded-full bg-primary shrink-0"
+                    aria-label="New note"
+                  />
                 )}
               </NavLink>
             );
@@ -216,25 +227,35 @@ export default function SystemBar({
       </aside>
 
       {/* ─────────────────────────────────────────────────────────
-          Mobile bottom navigation (solid nav surface, 1px top line)
+          Mobile floating capsule dock (Direction A)
       ───────────────────────────────────────────────────────── */}
+      <div
+        aria-hidden="true"
+        className="md:hidden fixed inset-x-0 bottom-0 z-30 pointer-events-none bg-gradient-to-t from-background via-background/75 to-transparent"
+        style={{
+          height: "calc(84px + env(safe-area-inset-bottom, 0px))",
+        }}
+      />
+
       <nav
         className="
           glass-dock
           md:hidden
           fixed
-          inset-x-0
-          bottom-0
+          inset-x-3
+          max-w-md
+          mx-auto
           z-40
-          h-[64px]
-          px-2
+          h-[62px]
+          p-1.5
           flex
           items-stretch
+          rounded-full
+          isolate
           select-none
         "
         style={{
-          paddingBottom: "env(safe-area-inset-bottom, 0px)",
-          height: "calc(64px + env(safe-area-inset-bottom, 0px))",
+          bottom: "calc(10px + env(safe-area-inset-bottom, 0px))",
         }}
         aria-label="Primary navigation, mobile"
       >
@@ -260,33 +281,62 @@ export default function SystemBar({
                   justify-center
                   min-w-[44px]
                   h-full
+                  rounded-full
                   touch-manipulation
                   focus-visible:outline-none
                   focus-visible:ring-2
                   focus-visible:ring-ring
-                  active:scale-[0.98]
+                  active:scale-[0.95]
                   transition-transform
                   duration-150
                   group
                 "
               >
-                <div className="relative z-10 flex flex-col items-center justify-center gap-1 pointer-events-none">
+                {/* 1. Concentric sliding active pill indicator matching capsule curvature */}
+                {active && (
+                  <motion.div
+                    layoutId="system-bar-active-indicator-mobile"
+                    className="
+                      absolute
+                      inset-0
+                      rounded-full
+                      glass-nav-pill
+                      pointer-events-none
+                      z-0
+                    "
+                    transition={indicatorTransition}
+                  />
+                )}
+
+                {/* 2. Uniform stroke icon with duotone active wash + balanced typography */}
+                <div
+                  className="relative z-10 flex flex-col items-center justify-center gap-1 max-w-full px-1 pointer-events-none"
+                >
                   <div className="relative flex items-center justify-center">
                     <Icon
                       size={20}
                       strokeWidth={active ? 2.1 : 1.65}
+                      fill={active ? "currentColor" : "none"}
+                      fillOpacity={active ? 0.14 : 0}
                       className={cn(
-                        "size-5 transition-colors duration-150",
+                        "size-5 transition-[transform,color] duration-150",
                         active
-                          ? "text-primary"
-                          : "text-muted-foreground group-hover:text-foreground",
+                          ? "text-kinetic-ink -translate-y-[0.5px]"
+                          : "text-muted-foreground/85 group-hover:text-foreground",
                       )}
                     />
 
-                    {/* Single indicator dot only when Mentor has something actionable */}
+                    {/* Subtle dot shown ONLY for unseen action/note signals */}
+                    {to === "/quests" && hasTasksAction && (
+                      <span
+                        className="absolute -top-0.5 -right-1.5 size-1.5 rounded-full bg-kinetic ring-1 ring-card pointer-events-none"
+                        aria-hidden="true"
+                      />
+                    )}
+
                     {to === "/mentor" && hasMentorInsight && (
                       <span
-                        className="absolute -top-0.5 -right-1.5 size-1.5 rounded-full bg-primary pointer-events-none"
+                        className="absolute -top-0.5 -right-1.5 size-1.5 rounded-full bg-kinetic ring-1 ring-card pointer-events-none"
                         aria-hidden="true"
                       />
                     )}
@@ -294,7 +344,7 @@ export default function SystemBar({
 
                   <span
                     className={cn(
-                      "text-[11px] leading-none whitespace-nowrap transition-colors duration-150",
+                      "text-[11px] leading-none whitespace-nowrap max-w-full truncate transition-colors duration-150",
                       active
                         ? "text-foreground font-semibold"
                         : "text-muted-foreground font-medium group-hover:text-foreground",

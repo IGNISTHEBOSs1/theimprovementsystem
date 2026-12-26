@@ -104,7 +104,7 @@ export function TodaysCommitment({
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={TIS_SPRINGS.settle}
-      className="milled-slab rounded-2xl p-5 sm:p-6 shadow-[var(--shadow-card)] space-y-5"
+      className="rounded-[20px] border border-border bg-card p-6 space-y-6"
       aria-labelledby="todays-commitment-heading"
       onKeyDown={(e) => {
         if (e.key === "Escape" && onCancel && !committing) {

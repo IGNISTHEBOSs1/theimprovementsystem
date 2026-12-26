@@ -41,6 +41,13 @@ export const ACCENT = {
   surfaceWhite: "#ffffff",
 } as const;
 
+export const DANGER = {
+  /** Accessible crimson danger indicator for dark surfaces (7.16:1 on #0a0a0a, 6.54:1 on #161616). */
+  dark: "#F87171",
+  /** Accessible crimson danger indicator for light surfaces (6.24:1 on #fafbfc, 6.47:1 on #ffffff). */
+  light: "#B91C1C",
+} as const;
+
 /** Form-field border stops meeting WCAG 1.4.11 (>= 3:1): light 3.44:1 on #fafbfc, 3.56:1 on #fff; dark 3.59:1 on #0e0f10, 3.26:1 on #181a1b. */
 export const FIELD_BORDER = { light: "#85888c", dark: "#686b70" } as const;
 
@@ -141,7 +148,7 @@ export const SEMANTIC_HEX = {
     border: WOODSMOKE["700"],             // #262626
     input: FIELD_BORDER.dark,             // #686b70
     ring: ACCENT.DEFAULT,                 // #34D399
-    destructive: WOODSMOKE["300"],        // Neutral high-contrast stop (no red/amber)
+    destructive: DANGER.dark,             // #F87171 (7.16:1 on #0a0a0a, 6.54:1 on #161616)
     destructiveForeground: WOODSMOKE["950"],
     success: ACCENT.DEFAULT,              // #34D399
     successForeground: WOODSMOKE["950"],
@@ -174,7 +181,7 @@ export const SEMANTIC_HEX = {
     border: WOODSMOKE["200"],             // #e5e6e7
     input: FIELD_BORDER.light,            // #85888c (3.44:1 on #fafbfc, 3.56:1 on #ffffff)
     ring: ACCENT.inkLight,
-    destructive: WOODSMOKE["700"],
+    destructive: DANGER.light,            // #B91C1C (6.24:1 on #fafbfc, 6.47:1 on #ffffff)
     destructiveForeground: WOODSMOKE["50"],
     success: ACCENT.inkLight,
     successForeground: WOODSMOKE["50"],

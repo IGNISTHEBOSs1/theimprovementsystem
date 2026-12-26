@@ -93,11 +93,11 @@ export function UpdateManagerCard() {
   };
 
   return (
-    <div>
-      <h2 className="apple-section-header">
-        System & Application Updates
+    <section className="space-y-3" aria-labelledby="updates-heading">
+      <h2 id="updates-heading" className="text-[16px] font-semibold tracking-tight text-foreground px-1">
+        Updates
       </h2>
-      <div className="apple-grouped-card divide-y divide-border/40">
+      <div className="apple-grouped-card divide-y divide-border">
         <div className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <div className="apple-icon-badge bg-primary/15 border border-primary/30 text-kinetic-ink">
@@ -201,9 +201,6 @@ export function UpdateManagerCard() {
           </div>
         </div>
       </div>
-      <p className="apple-section-footer">
-        App updates preserve Hybrid Storage preferences and cloud-synced data across installations.
-      </p>
-    </div>
+    </section>
   );
 }

@@ -1,31 +1,92 @@
-// src/pages/Subscription.tsx
-import React from "react";
+import { useState } from "react";
 import { useNavigate, useSearchParams, Link } from "react-router-dom";
 import {
-  CheckCircle2,
-  ArrowRight,
   ArrowLeft,
-  Sparkles,
   Check,
-  ShieldCheck,
+  Download,
   Infinity as InfinityIcon,
+  ShieldCheck,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { triggerHaptic } from "@/lib/haptics";
 import {
   BILLING_LIVE,
+  cancelSubscription,
+  exportTrajectoryTelemetryJSON,
   FREE_FLEX_DAYS,
   FREE_HORIZON_DAYS,
-  getEffectiveEntitlements,
   getPricingByCountry,
   getSubscriptionState,
   PRO_FLEX_DAYS,
   PRO_HORIZON_DAYS,
-  PricingTierData,
+  type PricingTierData,
   REVERSE_TRIAL_DAYS,
+  type SubscriptionState,
 } from "@/services/monetizationService";
 import { useAuth } from "@/hooks/useAuth";
+import { loadSystemPreferences } from "@/lib/onboardingPreferences";
+
+const CANCEL_REASONS = [
+  "Too expensive right now",
+  "Taking a break",
+  "Missing a feature I need",
+  "Just testing",
+] as const;
+
+function getPlanLabel(subState: SubscriptionState, pricing: PricingTierData): {
+  name: string;
+  price: string;
+  cadence: string;
+} {
+  switch (subState.tier) {
+    case "annual_covenant":
+      return {
+        name: pricing.annual.name,
+        price: pricing.annual.displayPrice,
+        cadence: "per year",
+      };
+    case "monthly_operator":
+      return {
+        name: pricing.monthly.name,
+        price: pricing.monthly.displayPrice,
+        cadence: "per month",
+      };
+    case "lifetime_sovereign":
+      return {
+        name: pricing.lifetime.name,
+        price: pricing.lifetime.displayPrice,
+        cadence: "one-time",
+      };
+    default:
+      return {
+        name: "Kinetic Free",
+        price: "$0",
+        cadence: "",
+      };
+  }
+}
+
+function formatDate(iso: string | null): string {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return "—";
+  return d.toLocaleDateString(undefined, {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+}
 
 export default function Subscription() {
   const navigate = useNavigate();
@@ -39,359 +100,474 @@ export default function Subscription() {
         ? undefined
         : "US";
   const pricingData: PricingTierData = getPricingByCountry(pricingCountry);
-  const subState = getSubscriptionState();
-  const entitlements = getEffectiveEntitlements(subState);
-  const reverseTrial = entitlements.reverseTrial;
+
+  const [subState, setSubState] = useState<SubscriptionState>(() => getSubscriptionState());
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const [cancelReason, setCancelReason] = useState<string>(CANCEL_REASONS[0]);
+  const [showOtherPlans, setShowOtherPlans] = useState(false);
+
+  const hasActivePlan =
+    subState.tier !== "unmonitored_free" &&
+    (subState.status === "active" ||
+      subState.status === "trialing" ||
+      subState.status === "in_grace_period" ||
+      subState.status === "paused_cryo");
+
+  const activePlan = getPlanLabel(subState, pricingData);
+  const isLifetime = subState.tier === "lifetime_sovereign";
+
+  const handleConfirmCancel = () => {
+    triggerHaptic("warning");
+    const next = cancelSubscription(cancelReason);
+    setSubState(next);
+    setCancelOpen(false);
+  };
+
+  const handleExport = () => {
+    const prefs = loadSystemPreferences();
+    const json = exportTrajectoryTelemetryJSON(
+      {
+        primaryGoal: profile?.primary_goal ?? undefined,
+        timezone: profile?.timezone ?? undefined,
+        horizonDays: prefs?.horizonDays,
+        bufferDays: prefs?.bufferDays,
+      },
+      subState,
+    );
+    const blob = new Blob([json], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `kinetic-plan-export-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
+  const statusBadgeText =
+    subState.status === "trialing"
+      ? "Free trial"
+      : subState.status === "paused_cryo"
+        ? "Paused"
+        : subState.status === "in_grace_period"
+          ? "Payment issue"
+          : "Active";
 
   return (
     <div className="w-full min-h-screen overflow-x-clip bg-background text-foreground pb-24 md:pb-16">
-      {/* Top Navigation Bar */}
-      <div className="sticky top-0 z-30 border-b border-border/80 bg-background/80 backdrop-blur-xl">
-        <div className="max-w-5xl mx-auto px-5 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      {/* Clean Top Bar */}
+      <div className="sticky top-0 z-30 border-b border-border bg-background">
+        <div className="max-w-3xl mx-auto px-5 sm:px-6 lg:px-8 h-16 flex items-center gap-2">
           <button
             type="button"
             onClick={() => {
-              triggerHaptic.light();
+              triggerHaptic("light");
               if (fromOnboarding) {
                 navigate("/", { replace: true });
               } else {
                 navigate(-1);
               }
             }}
-            className="inline-flex items-center gap-1.5 -ml-2 min-h-[44px] px-2 text-muted-foreground hover:text-foreground active:scale-[0.97] transition-[transform,color] duration-150 cursor-pointer rounded-xl whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            aria-label={fromOnboarding ? "Continue to Dashboard" : "Back"}
+            className="min-h-[44px] min-w-[44px] -ml-2 inline-flex items-center justify-center rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition-colors active:scale-[0.98] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            aria-label={fromOnboarding ? "Continue to Home" : "Back"}
           >
-            <ArrowLeft className="h-5 w-5 stroke-[2]" />
-            <span className="text-xs font-mono font-medium">{fromOnboarding ? "Dashboard" : "Back"}</span>
+            <ArrowLeft className="size-5" aria-hidden="true" />
           </button>
-
-          <span className="text-[12px] font-mono font-medium text-kinetic-ink bg-primary/10 border border-primary/25 px-2.5 py-1 rounded-[12px] whitespace-nowrap">
-            {BILLING_LIVE ? "Pro & Free Plans" : "Early Access · Billing Offline"}
-          </span>
+          <h1 className="text-[20px] font-bold tracking-tight text-foreground">
+            {hasActivePlan ? "Your plan" : "Plans"}
+          </h1>
         </div>
       </div>
 
-      <main className="max-w-5xl mx-auto px-5 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-10 sm:space-y-12">
-        {/* 1. Headline & Honest Disclosure */}
-        <header className="space-y-3 text-center max-w-2xl mx-auto">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-muted border border-border text-[13px] font-semibold text-foreground whitespace-nowrap">
-            <Sparkles className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-            <span>
-              {BILLING_LIVE
-                ? `${REVERSE_TRIAL_DAYS}-Day Zero-Card Pro Preview`
-                : "Early Access — Paid Billing Not Active Yet"}
-            </span>
-          </div>
-          <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight text-foreground leading-[1.15]">
-            Plans &amp; Membership
-          </h1>
-          <p className="text-sm sm:text-base text-muted-foreground leading-relaxed text-pretty">
-            Kinetic&apos;s core system—<strong>1 Focus, all 5 Routines, and the live ±10% buffer cone</strong>—works free on a {FREE_HORIZON_DAYS}-day cycle ({FREE_FLEX_DAYS} flex days). Pro adds {PRO_HORIZON_DAYS}-day horizons, Mentor auto-rebalance, forecast scrubbing, and Pause Mode.
-          </p>
-        </header>
-
-        {/* 2. Active Status Banner (Factual, Non-Lockout) */}
-        <div className="rounded-[20px] border border-primary/35 bg-card p-5 sm:p-6 milled-slab">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="space-y-1.5">
-              <div className="flex items-center gap-2.5 flex-wrap">
-                <span className="text-[12px] font-semibold uppercase tracking-wider text-muted-foreground">
-                  Current Status
-                </span>
-                <Badge
-                  variant="outline"
-                  className="border-primary/40 text-kinetic-ink bg-primary/10 text-[12px] font-mono font-semibold"
-                >
-                  {reverseTrial.isReverseTrial && !reverseTrial.isExpired
-                    ? `${REVERSE_TRIAL_DAYS}-Day Pro Preview · ${reverseTrial.daysRemaining}d left`
-                    : "Early Access (Unblocked)"}
-                </Badge>
-              </div>
-              <p className="text-[15px] font-medium text-foreground">
-                {reverseTrial.isReverseTrial && !reverseTrial.isExpired
-                  ? `You have ${reverseTrial.daysRemaining} ${reverseTrial.daysRemaining === 1 ? "day" : "days"} left in your zero-card ${REVERSE_TRIAL_DAYS}-day Pro preview. No card is stored or billed.`
-                  : "Live store checkout is inactive during Early Access, so your 90-day trajectory and Pro tools stay unblocked at $0."}
-              </p>
-            </div>
-
-            <Button
-              type="button"
-              onClick={() => {
-                triggerHaptic.light();
-                navigate("/", { replace: true });
-              }}
-              className="min-h-[44px] px-5 py-2.5 text-[13px] font-medium tracking-tight rounded-[12px] bg-primary hover:bg-primary-hover text-primary-foreground shrink-0 cursor-pointer transition-colors duration-150 active:scale-[0.98]"
-            >
-              <span>Return to Dashboard</span>
-              <ArrowRight className="h-4 w-4 ml-1" aria-hidden="true" />
-            </Button>
-          </div>
-        </div>
-
-        {/* 3. Pro Lineup: 2 Primary Subscription Cards (Annual + Monthly) + Lifetime Below */}
-        <section className="space-y-6" aria-labelledby="pro-plans-heading">
-          <div className="text-center space-y-1.5">
-            <h2 id="pro-plans-heading" className="text-2xl font-bold tracking-tight text-foreground">
-              Kinetic Pro Options {!BILLING_LIVE && "(Launch Pricing Preview)"}
-            </h2>
-            <p className="text-[13px] sm:text-sm text-muted-foreground max-w-xl mx-auto">
-              Two straightforward Pro subscriptions—plus an optional one-time Lifetime unlock below for users who prefer no recurring payments.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8 items-stretch">
-            {/* Pro Annual Card */}
-            <div className="relative rounded-[20px] border border-primary/50 bg-card p-6 sm:p-8 flex flex-col justify-between milled-slab">
-              <div className="absolute -top-3.5 left-8 px-3 py-1 rounded-[12px] bg-primary text-primary-foreground text-[12px] font-semibold tracking-wide uppercase font-mono">
-                Save {pricingData.annualSavingsPercent}% · Best Value
-              </div>
-
-              <div className="space-y-5">
-                <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <h3 className="text-[20px] font-bold text-foreground">
-                      {pricingData.annual.name}
-                    </h3>
-                    <span className="text-[12px] font-mono font-semibold text-kinetic-ink bg-primary/10 border border-primary/25 px-2.5 py-1 rounded-[12px]">
-                      {pricingData.annual.savingsBadge}
-                    </span>
-                  </div>
-                  <p className="text-[13px] sm:text-[15px] text-muted-foreground mt-1">
-                    Built for four full 90-day goal cycles with unlimited Pause Mode freeze protection.
+      <main className="max-w-3xl mx-auto px-5 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-8">
+        {/* ── ACTIVE PLAN VIEW (details, renewal/trial dates, export, cancel) ── */}
+        {hasActivePlan && (
+          <section className="space-y-6" aria-label="Active plan details">
+            <div className="rounded-[20px] border border-border bg-card p-5 sm:p-6 space-y-5">
+              <div className="flex items-start justify-between gap-3">
+                <div className="space-y-1">
+                  <h2 className="text-2xl font-bold tracking-tight text-foreground">
+                    {activePlan.name}
+                  </h2>
+                  <p className="text-[14px] font-mono text-muted-foreground tabular-nums">
+                    {activePlan.price} {activePlan.cadence}
                   </p>
                 </div>
+                <Badge
+                  variant={subState.status === "in_grace_period" ? "destructive" : "success"}
+                  className="rounded-full text-[12px] font-medium px-3 py-1 shrink-0"
+                >
+                  {statusBadgeText}
+                </Badge>
+              </div>
 
-                <div className="flex items-baseline gap-2 pt-2 border-t border-border">
-                  <span className="text-[40px] font-semibold font-mono text-foreground tabular-nums">
+              <div className="divide-y divide-border border-y border-border text-[14px]">
+                {subState.status === "trialing" && (
+                  <div className="py-3.5 flex items-center justify-between gap-4">
+                    <span className="text-muted-foreground">Trial ends</span>
+                    <span className="font-mono text-foreground tabular-nums">
+                      {formatDate(subState.trialEndDate)}
+                    </span>
+                  </div>
+                )}
+
+                {subState.status === "paused_cryo" && subState.cryoResumeDate && (
+                  <div className="py-3.5 flex items-center justify-between gap-4">
+                    <span className="text-muted-foreground">Resumes on</span>
+                    <span className="font-mono text-foreground tabular-nums">
+                      {formatDate(subState.cryoResumeDate)}
+                    </span>
+                  </div>
+                )}
+
+                {!isLifetime && subState.nextBillingDate && (
+                  <div className="py-3.5 flex items-center justify-between gap-4">
+                    <span className="text-muted-foreground">
+                      {subState.status === "trialing" ? "First bill" : "Next bill"}
+                    </span>
+                    <span className="font-mono text-foreground tabular-nums">
+                      {formatDate(subState.nextBillingDate)}
+                    </span>
+                  </div>
+                )}
+
+                {subState.paymentMethodSummary && (
+                  <div className="py-3.5 flex items-center justify-between gap-4">
+                    <span className="text-muted-foreground">Payment</span>
+                    <span className="text-foreground">{subState.paymentMethodSummary}</span>
+                  </div>
+                )}
+
+                <div className="py-3.5 flex items-center justify-between gap-4">
+                  <span className="text-muted-foreground">Goal length</span>
+                  <span className="font-mono text-foreground tabular-nums">
+                    Up to {PRO_HORIZON_DAYS} days ({PRO_FLEX_DAYS} extra days)
+                  </span>
+                </div>
+              </div>
+
+              {subState.status === "in_grace_period" && subState.lastPaymentError && (
+                <p className="text-[13px] text-destructive" role="alert">
+                  {subState.lastPaymentError}. Update your payment method before{" "}
+                  {formatDate(subState.gracePeriodEndDate)} to keep Pro active.
+                </p>
+              )}
+
+              <div className="space-y-2.5 text-[14px] text-muted-foreground">
+                <p className="flex items-center gap-2.5 text-foreground">
+                  <Check className="size-4 text-kinetic-ink shrink-0" aria-hidden="true" />
+                  <span>1 focus + up to 5 daily routines</span>
+                </p>
+                <p className="flex items-center gap-2.5 text-foreground">
+                  <Check className="size-4 text-kinetic-ink shrink-0" aria-hidden="true" />
+                  <span>{PRO_HORIZON_DAYS}-day goals with {PRO_FLEX_DAYS} extra days</span>
+                </p>
+                <p className="flex items-center gap-2.5 text-foreground">
+                  <Check className="size-4 text-kinetic-ink shrink-0" aria-hidden="true" />
+                  <span>Full Guide insights &amp; one-tap schedule shifts</span>
+                </p>
+              </div>
+
+              <div className="flex flex-col sm:flex-row gap-3 pt-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={handleExport}
+                  className="min-h-[48px] rounded-full px-5 text-[14px] font-medium gap-2"
+                >
+                  <Download className="size-4" aria-hidden="true" />
+                  <span>Export data</span>
+                </Button>
+
+                {!isLifetime && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setCancelOpen(true)}
+                    className="min-h-[48px] rounded-full px-5 text-[14px] font-medium text-destructive border-destructive/40 hover:bg-destructive/10 sm:ml-auto"
+                  >
+                    Cancel plan
+                  </Button>
+                )}
+              </div>
+            </div>
+
+            <div className="flex justify-center">
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => setShowOtherPlans((v) => !v)}
+                className="min-h-[44px] rounded-full px-5 text-[14px] text-muted-foreground hover:text-foreground"
+              >
+                {showOtherPlans ? "Hide other plans" : "Compare other plans"}
+              </Button>
+            </div>
+          </section>
+        )}
+
+        {/* ── AVAILABLE PLANS & OFFERS (shown by default when no active plan) ── */}
+        {(!hasActivePlan || showOtherPlans) && (
+          <>
+            {!hasActivePlan && (
+              <header className="space-y-2">
+                <p className="text-[15px] text-muted-foreground leading-relaxed">
+                  {BILLING_LIVE
+                    ? `Try Pro free for ${REVERSE_TRIAL_DAYS} days with no card required, or stay on Free (${FREE_HORIZON_DAYS}-day goals).`
+                    : "Paid checkout is offline during early access. Everything below is free to use for now."}
+                </p>
+                {subState.status === "cancelled" && (
+                  <p className="text-[13px] font-medium text-foreground">
+                    Your previous plan was cancelled. You can restart anytime once billing is live.
+                  </p>
+                )}
+              </header>
+            )}
+
+            <section className="space-y-5" aria-label="Available plans and offers">
+              {/* Pro Annual (Best Value Offer) */}
+              <div className="rounded-[20px] border border-primary/50 bg-card p-5 sm:p-6 space-y-5">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <h2 className="text-[20px] font-bold text-foreground">
+                      {pricingData.annual.name}
+                    </h2>
+                    <p className="text-[13px] text-muted-foreground mt-0.5">
+                      Best value for a full year of goals
+                    </p>
+                  </div>
+                  <Badge variant="success" className="rounded-full text-[12px] font-mono font-semibold px-3 py-1 shrink-0">
+                    Save {pricingData.annualSavingsPercent}%
+                  </Badge>
+                </div>
+
+                <div className="flex items-baseline gap-2 pt-3 border-t border-border">
+                  <span className="text-3xl sm:text-4xl font-semibold font-mono text-foreground tabular-nums">
                     {pricingData.annual.displayPrice}
                   </span>
-                  <span className="text-[15px] font-mono text-muted-foreground">/ year</span>
+                  <span className="text-[14px] font-mono text-muted-foreground">/ year</span>
                   {pricingData.annual.perMonthEquivalent && (
-                    <span className="ml-auto text-[12px] font-mono font-semibold text-kinetic-ink tabular-nums">
-                      ({pricingData.annual.perMonthEquivalent})
+                    <span className="ml-auto text-[13px] font-mono font-medium text-kinetic-ink tabular-nums">
+                      {pricingData.annual.perMonthEquivalent}
                     </span>
                   )}
                 </div>
 
-                <ul className="space-y-3 text-[13px] sm:text-[15px] text-muted-foreground">
+                <ul className="space-y-2.5 text-[14px] text-foreground">
                   <li className="flex items-start gap-2.5">
-                    <CheckCircle2 className="h-4.5 w-4.5 text-kinetic-ink shrink-0 mt-0.5" aria-hidden="true" />
-                    <span className="text-foreground">
-                      <strong>Full {PRO_HORIZON_DAYS}-Day Horizon:</strong> Expand beyond {FREE_HORIZON_DAYS} days with {PRO_FLEX_DAYS} flex buffer days.
-                    </span>
+                    <Check className="size-4 text-kinetic-ink shrink-0 mt-0.5" aria-hidden="true" />
+                    <span>{PRO_HORIZON_DAYS}-day goals with {PRO_FLEX_DAYS} extra days</span>
                   </li>
                   <li className="flex items-start gap-2.5">
-                    <CheckCircle2 className="h-4.5 w-4.5 text-kinetic-ink shrink-0 mt-0.5" aria-hidden="true" />
-                    <span className="text-foreground">
-                      <strong>Mentor Diagnostics &amp; Auto-Rebalance:</strong> Spot weak weekdays and adjust in 1 tap.
-                    </span>
+                    <Check className="size-4 text-kinetic-ink shrink-0 mt-0.5" aria-hidden="true" />
+                    <span>Smart Guide suggestions &amp; one-tap schedule shifts</span>
                   </li>
                   <li className="flex items-start gap-2.5">
-                    <CheckCircle2 className="h-4.5 w-4.5 text-kinetic-ink shrink-0 mt-0.5" aria-hidden="true" />
-                    <span className="text-foreground">
-                      <strong>Unlimited Pause Mode (up to 90d/yr):</strong> Pause travel/illness without burning buffer days.
-                    </span>
+                    <Check className="size-4 text-kinetic-ink shrink-0 mt-0.5" aria-hidden="true" />
+                    <span>Pause mode for travel or sick days (up to 90 days/yr)</span>
                   </li>
                   <li className="flex items-start gap-2.5">
-                    <CheckCircle2 className="h-4.5 w-4.5 text-kinetic-ink shrink-0 mt-0.5" aria-hidden="true" />
-                    <span className="text-foreground">
-                      <strong>Forecast Scrubbing &amp; Multi-Cycle Archives:</strong> Keep every completed 90-day run.
-                    </span>
+                    <Check className="size-4 text-kinetic-ink shrink-0 mt-0.5" aria-hidden="true" />
+                    <span>Past goal history &amp; interactive progress chart</span>
                   </li>
                 </ul>
+
+                <div className="space-y-2">
+                  <Button
+                    type="button"
+                    disabled={!BILLING_LIVE}
+                    className="w-full min-h-[48px] rounded-full text-[14px] font-semibold"
+                  >
+                    {BILLING_LIVE
+                      ? `Start ${pricingData.annual.name} (${pricingData.annual.displayPrice}/yr)`
+                      : "Free during early access"}
+                  </Button>
+                  <p className="text-[12px] text-center text-muted-foreground">
+                    {pricingData.annual.billedNote}
+                  </p>
+                </div>
               </div>
 
-              <div className="pt-6 space-y-2">
-                <Button
-                  type="button"
-                  disabled={!BILLING_LIVE}
-                  className="w-full min-h-[44px] rounded-[12px] text-[13px] sm:text-[15px] font-medium"
-                >
-                  {BILLING_LIVE ? `Subscribe Annually (${pricingData.annual.displayPrice}/yr)` : "Free During Early Access (Billing Soon)"}
-                </Button>
-                <p className="text-[12px] text-center text-muted-foreground font-mono">
-                  {BILLING_LIVE ? pricingData.annual.billedNote : `Planned rate: ${pricingData.annual.displayPrice}/yr after ${REVERSE_TRIAL_DAYS}-day preview.`}
-                </p>
-              </div>
-            </div>
-
-            {/* Pro Monthly Card */}
-            <div className="rounded-[20px] border border-border bg-card p-6 sm:p-8 flex flex-col justify-between milled-slab">
-              <div className="space-y-5">
+              {/* Pro Monthly */}
+              <div className="rounded-[20px] border border-border bg-card p-5 sm:p-6 space-y-5">
                 <div>
-                  <h3 className="text-[20px] font-bold text-foreground">
+                  <h2 className="text-[20px] font-bold text-foreground">
                     {pricingData.monthly.name}
-                  </h3>
-                  <p className="text-[13px] sm:text-[15px] text-muted-foreground mt-1">
-                    Flexible month-to-month Pro access. Cancel or switch anytime in 2 taps.
+                  </h2>
+                  <p className="text-[13px] text-muted-foreground mt-0.5">
+                    Flexible month-to-month access. Cancel anytime.
                   </p>
                 </div>
 
-                <div className="flex items-baseline gap-2 pt-2 border-t border-border">
-                  <span className="text-[40px] font-semibold font-mono text-foreground tabular-nums">
+                <div className="flex items-baseline gap-2 pt-3 border-t border-border">
+                  <span className="text-3xl sm:text-4xl font-semibold font-mono text-foreground tabular-nums">
                     {pricingData.monthly.displayPrice}
                   </span>
-                  <span className="text-sm font-mono text-muted-foreground">/ month</span>
-                  <span className="ml-auto text-xs font-mono text-muted-foreground tabular-nums">
-                    ({pricingData.monthly.perDayPrice}/day)
+                  <span className="text-[14px] font-mono text-muted-foreground">/ month</span>
+                  <span className="ml-auto text-[13px] font-mono text-muted-foreground tabular-nums">
+                    {pricingData.monthly.perDayPrice}/day
                   </span>
                 </div>
 
-                <ul className="space-y-3 text-[13px] sm:text-[15px] text-muted-foreground">
+                <ul className="space-y-2.5 text-[14px] text-foreground">
                   <li className="flex items-start gap-2.5">
-                    <CheckCircle2 className="h-4.5 w-4.5 text-kinetic-ink shrink-0 mt-0.5" aria-hidden="true" />
-                    <span className="text-foreground">
-                      <strong>Full 60-Day &amp; 90-Day Horizons:</strong> {PRO_FLEX_DAYS} flex buffer days.
-                    </span>
+                    <Check className="size-4 text-kinetic-ink shrink-0 mt-0.5" aria-hidden="true" />
+                    <span>60- and {PRO_HORIZON_DAYS}-day goals ({PRO_FLEX_DAYS} extra days)</span>
                   </li>
                   <li className="flex items-start gap-2.5">
-                    <CheckCircle2 className="h-4.5 w-4.5 text-kinetic-ink shrink-0 mt-0.5" aria-hidden="true" />
-                    <span className="text-foreground">
-                      <strong>Mentor Auto-Rebalance &amp; Priority Analytics:</strong> Full insight suite.
-                    </span>
+                    <Check className="size-4 text-kinetic-ink shrink-0 mt-0.5" aria-hidden="true" />
+                    <span>Full Guide suggestions &amp; cloud sync</span>
                   </li>
                   <li className="flex items-start gap-2.5">
-                    <CheckCircle2 className="h-4.5 w-4.5 text-kinetic-ink shrink-0 mt-0.5" aria-hidden="true" />
-                    <span className="text-foreground">
-                      <strong>Cloud Sync &amp; Interactive Forecast Scrubbing:</strong> Model pacing live.
-                    </span>
-                  </li>
-                  <li className="flex items-start gap-2.5">
-                    <CheckCircle2 className="h-4.5 w-4.5 text-kinetic-ink shrink-0 mt-0.5" aria-hidden="true" />
-                    <span className="text-foreground">
-                      <strong>1 Pause Window / Year (up to 14 days):</strong> Step away without losing history.
-                    </span>
+                    <Check className="size-4 text-kinetic-ink shrink-0 mt-0.5" aria-hidden="true" />
+                    <span>1 pause window per year (up to 14 days)</span>
                   </li>
                 </ul>
+
+                <div className="space-y-2">
+                  <Button
+                    type="button"
+                    disabled={!BILLING_LIVE}
+                    variant="outline"
+                    className="w-full min-h-[48px] rounded-full text-[14px] font-semibold"
+                  >
+                    {BILLING_LIVE
+                      ? `Start ${pricingData.monthly.name} (${pricingData.monthly.displayPrice}/mo)`
+                      : "Free during early access"}
+                  </Button>
+                  <p className="text-[12px] text-center text-muted-foreground">
+                    {pricingData.monthly.billedNote}
+                  </p>
+                </div>
               </div>
 
-              <div className="pt-6 space-y-2">
+              {/* One-Time Lifetime Offer */}
+              <div className="rounded-[20px] border border-border bg-card p-5 sm:p-6 space-y-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-2.5">
+                    <InfinityIcon className="size-5 text-kinetic-ink shrink-0" aria-hidden="true" />
+                    <div>
+                      <h2 className="text-[18px] font-bold text-foreground">
+                        {pricingData.lifetime.name}
+                      </h2>
+                      <p className="text-[12px] text-muted-foreground">
+                        One-time payment, no renewals
+                      </p>
+                    </div>
+                  </div>
+                  <span className="text-2xl font-semibold font-mono text-foreground tabular-nums shrink-0">
+                    {pricingData.lifetime.displayPrice}
+                  </span>
+                </div>
+
+                <p className="text-[13px] text-muted-foreground leading-relaxed">
+                  Unlocks every Pro feature with one payment for the supported life of Kinetic.{" "}
+                  <Link to="/terms" className="underline hover:text-foreground">
+                    Terms
+                  </Link>
+                </p>
+
                 <Button
                   type="button"
                   disabled={!BILLING_LIVE}
                   variant="outline"
-                  className="w-full min-h-[44px] rounded-[12px] text-[13px] sm:text-[15px] font-medium"
+                  className="w-full min-h-[48px] rounded-full text-[14px] font-medium"
                 >
-                  {BILLING_LIVE ? `Subscribe Monthly (${pricingData.monthly.displayPrice}/mo)` : "Free During Early Access (Billing Soon)"}
+                  {BILLING_LIVE
+                    ? `Buy Lifetime (${pricingData.lifetime.displayPrice})`
+                    : "Available at launch"}
                 </Button>
-                <p className="text-[12px] text-center text-muted-foreground font-mono">
-                  {BILLING_LIVE ? pricingData.monthly.billedNote : `Planned rate: ${pricingData.monthly.displayPrice}/mo. Cancel anytime.`}
-                </p>
               </div>
-            </div>
-          </div>
+            </section>
 
-          {/* Dedicated One-Time Lifetime Card (Positioned right below Monthly + Annual, slightly secondary emphasis) */}
-          <div className="rounded-[20px] border border-border bg-card p-6 sm:p-7 flex flex-col md:flex-row md:items-center justify-between gap-6 milled-slab">
-            <div className="space-y-2 max-w-2xl">
-              <div className="flex items-center gap-2.5 flex-wrap">
-                <span className="flex h-8 w-8 items-center justify-center rounded-[12px] bg-primary/10 border border-primary/25 text-kinetic-ink">
-                  <InfinityIcon className="h-4 w-4" aria-hidden="true" />
-                </span>
-                <h3 className="text-[20px] font-bold text-foreground">
-                  {pricingData.lifetime.name}
-                </h3>
-                <span className="text-[12px] font-mono font-semibold text-foreground bg-muted px-2.5 py-0.5 rounded-[12px] border border-border">
-                  One-Time Purchase · Separate From Subscriptions
-                </span>
+            {/* Simple Free vs Pro overview */}
+            <section className="space-y-3" aria-label="Free vs Pro">
+              <h2 className="text-[16px] font-semibold text-foreground px-1">
+                Free vs. Pro
+              </h2>
+              <div className="rounded-[20px] border border-border bg-card divide-y divide-border text-[14px]">
+                <div className="px-5 py-3.5 flex items-center justify-between gap-4">
+                  <span className="text-foreground">1 focus + 5 routines</span>
+                  <span className="text-muted-foreground font-mono text-[12px]">Free &amp; Pro</span>
+                </div>
+                <div className="px-5 py-3.5 flex items-center justify-between gap-4">
+                  <span className="text-foreground">Goal length</span>
+                  <span className="text-muted-foreground font-mono text-[12px]">
+                    {FREE_HORIZON_DAYS}d / {PRO_HORIZON_DAYS}d
+                  </span>
+                </div>
+                <div className="px-5 py-3.5 flex items-center justify-between gap-4">
+                  <span className="text-foreground">Extra days built in</span>
+                  <span className="text-muted-foreground font-mono text-[12px]">
+                    {FREE_FLEX_DAYS}d / {PRO_FLEX_DAYS}d
+                  </span>
+                </div>
+                <div className="px-5 py-3.5 flex items-center justify-between gap-4">
+                  <span className="text-foreground">JSON data export</span>
+                  <span className="text-muted-foreground font-mono text-[12px]">Free &amp; Pro</span>
+                </div>
+                <div className="px-5 py-3.5 flex items-center justify-between gap-4">
+                  <span className="text-foreground">Pause mode &amp; Guide shifts</span>
+                  <span className="text-kinetic-ink font-mono text-[12px] font-semibold">Pro</span>
+                </div>
               </div>
-              <p className="text-[13px] sm:text-[15px] text-muted-foreground leading-relaxed">
-                Unlock every Pro capability with a single payment—no monthly or annual renewals. Covers ongoing Pro access for the supported operational lifetime of Kinetic (see{" "}
-                <Link to="/terms" className="underline hover:text-foreground">Terms Section 5</Link> for Lifetime scope).
-              </p>
-            </div>
+            </section>
 
-            <div className="flex flex-col sm:flex-row md:flex-col items-start sm:items-center md:items-end gap-3 shrink-0">
-              <div className="md:text-right">
-                <span className="text-[40px] font-semibold font-mono text-foreground tabular-nums block">
-                  {pricingData.lifetime.displayPrice}
-                </span>
-                <span className="text-[12px] font-mono text-muted-foreground">
-                  {pricingData.lifetime.billedNote}
-                </span>
-              </div>
-              <Button
-                type="button"
-                disabled={!BILLING_LIVE}
-                variant="outline"
-                className="min-h-[44px] px-5 rounded-[12px] text-[13px] font-medium"
-              >
-                {BILLING_LIVE ? `Buy Lifetime (${pricingData.lifetime.displayPrice})` : "Available at Launch"}
-              </Button>
-            </div>
-          </div>
-        </section>
-
-        {/* 4. Honest Free vs. Pro Comparison Matrix */}
-        <section className="space-y-4" aria-labelledby="compare-heading">
-          <div className="text-center space-y-1">
-            <h2 id="compare-heading" className="text-[20px] font-bold tracking-tight text-foreground">
-              Kinetic Free vs. Kinetic Pro
-            </h2>
-            <p className="text-[13px] sm:text-[15px] text-muted-foreground">
-              Clear upfront limits—without chopping your routines or hiding your progress curve.
+            <p className="flex items-start gap-2.5 text-[12px] text-muted-foreground leading-relaxed px-1">
+              <ShieldCheck className="size-4 text-kinetic-ink shrink-0 mt-0.5" aria-hidden="true" />
+              <span>
+                No card is collected while billing is offline. See{" "}
+                <Link to="/terms" className="underline hover:text-foreground">Terms</Link>,{" "}
+                <Link to="/privacy" className="underline hover:text-foreground">Privacy</Link>, and{" "}
+                <Link to="/refund-policy" className="underline hover:text-foreground">Refund Policy</Link>.
+              </span>
             </p>
-          </div>
-
-          <div className="rounded-[20px] border border-border bg-card overflow-hidden milled-slab">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-[13px] sm:text-[15px]">
-                <thead>
-                  <tr className="border-b border-border bg-muted/50">
-                    <th className="py-4 px-5 font-semibold text-foreground">Capability</th>
-                    <th className="py-4 px-5 font-semibold text-muted-foreground">Kinetic Free ($0)</th>
-                    <th className="py-4 px-5 font-semibold text-kinetic-ink">Kinetic Pro</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border/60">
-                  <tr>
-                    <td className="py-3.5 px-5 font-medium text-foreground">1 Focus + Up to 5 Routines</td>
-                    <td className="py-3.5 px-5 text-foreground font-semibold">Included (Full 1+5)</td>
-                    <td className="py-3.5 px-5 text-foreground font-semibold">Included (Full 1+5)</td>
-                  </tr>
-                  <tr>
-                    <td className="py-3.5 px-5 font-medium text-foreground">Live ±10% Buffer Cone</td>
-                    <td className="py-3.5 px-5 text-foreground">Unblurred ({FREE_HORIZON_DAYS}-day cycle · {FREE_FLEX_DAYS} flex days)</td>
-                    <td className="py-3.5 px-5 font-semibold text-kinetic-ink">Full 60 &amp; {PRO_HORIZON_DAYS}-Day Horizons ({PRO_FLEX_DAYS} flex days)</td>
-                  </tr>
-                  <tr>
-                    <td className="py-3.5 px-5 font-medium text-foreground">Data Portability &amp; Sync</td>
-                    <td className="py-3.5 px-5 text-muted-foreground">Hybrid Storage + full JSON export</td>
-                    <td className="py-3.5 px-5 text-foreground font-semibold">Cloud sync + multi-cycle archives</td>
-                  </tr>
-                  <tr>
-                    <td className="py-3.5 px-5 font-medium text-foreground">Mentor Insights &amp; 1-Tap Rebalance</td>
-                    <td className="py-3.5 px-5 text-muted-foreground">Basic weekly completion summary</td>
-                    <td className="py-3.5 px-5 font-semibold text-kinetic-ink flex items-center gap-1.5">
-                      <Check className="h-4 w-4" aria-hidden="true" />
-                      <span>All 6 Insights, 7 Guidance Rules &amp; Rebalance</span>
-                    </td>
-                  </tr>
-                  <tr>
-                    <td className="py-3.5 px-5 font-medium text-foreground">Forecast Scrubbing &amp; Pause Mode</td>
-                    <td className="py-3.5 px-5 text-muted-foreground">Not included</td>
-                    <td className="py-3.5 px-5 font-semibold text-foreground">Included (Annual: Unlimited up to 90d/yr)</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </section>
-
-        {/* 5. Billing, Renewal & Policy Disclosures */}
-        <div className="rounded-[20px] border border-border bg-card p-6 flex items-start gap-3 milled-slab">
-          <ShieldCheck className="h-5 w-5 text-kinetic-ink shrink-0 mt-0.5" aria-hidden="true" />
-          <div className="space-y-1 text-[13px] sm:text-sm text-muted-foreground leading-relaxed">
-            <p className="font-semibold text-foreground">Transparent Disclosures &amp; Server-Verified Receipts</p>
-            <p>
-              No card is asked during Early Access or the zero-card {REVERSE_TRIAL_DAYS}-day Pro preview. When store billing goes live, subscriptions display exact renewal pricing and cancel instructions upfront, and paid plans restore server-side from verified store receipts—never browser-only flags. See{" "}
-              <Link to="/terms" className="underline hover:text-foreground">Terms</Link>,{" "}
-              <Link to="/privacy" className="underline hover:text-foreground">Privacy</Link>, and{" "}
-              <Link to="/refund-policy" className="underline hover:text-foreground">Refund Policy</Link>.
-            </p>
-          </div>
-        </div>
+          </>
+        )}
       </main>
+
+      {/* Cancel Confirmation Dialog */}
+      <AlertDialog open={cancelOpen} onOpenChange={setCancelOpen}>
+        <AlertDialogContent className="max-w-sm rounded-[20px] border border-border bg-card p-5 space-y-4">
+          <AlertDialogHeader className="text-left space-y-1.5">
+            <AlertDialogTitle className="text-[18px] font-semibold text-foreground">
+              Cancel your plan?
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-[13px] text-muted-foreground leading-relaxed">
+              Your tasks and history stay saved. You&apos;ll move back to Kinetic Free ({FREE_HORIZON_DAYS}-day goals).
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+
+          <div className="space-y-2">
+            {CANCEL_REASONS.map((reason) => (
+              <button
+                key={reason}
+                type="button"
+                onClick={() => setCancelReason(reason)}
+                className={`w-full min-h-[44px] px-4 rounded-[12px] text-left text-[13px] border transition-colors cursor-pointer ${
+                  cancelReason === reason
+                    ? "border-primary bg-primary/10 text-foreground font-medium"
+                    : "border-border bg-background text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {reason}
+              </button>
+            ))}
+          </div>
+
+          <AlertDialogFooter className="flex-row gap-2 sm:justify-end">
+            <AlertDialogCancel className="flex-1 min-h-[44px] rounded-full m-0">
+              Keep plan
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleConfirmCancel}
+              className="flex-1 min-h-[44px] rounded-full bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Confirm cancel
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

@@ -29,7 +29,7 @@ export default function TermsAndConditions() {
         <h2 className="text-base font-semibold text-foreground">3. Your Content &amp; Intellectual Property</h2>
         <ul className="list-disc pl-5 space-y-1.5 text-muted-foreground">
           <li>
-            <strong className="text-foreground">Your Content:</strong> You retain full ownership of the goals, task titles, routines, and notes you enter into Kinetic. You grant us a limited license solely to store, process, and display that content back to you.
+            <strong className="text-foreground">Your Content:</strong> You retain full ownership of the goals, task titles, routines, and notes you enter into Kinetic. You grant us a limited license solely to store, process, and display that content back to you. Any optional profile photo you select is stored as a local copy strictly on your device (never uploaded to our servers); you are responsible for ensuring you have the right to use any image you pick.
           </li>
           <li>
             <strong className="text-foreground">Kinetic Software &amp; Brand:</strong> Except for open-source components licensed under MIT, ISC, MPL-2.0, and SIL OFL 1.1, all Kinetic interface designs, source code, and trademarks belong to the operator.

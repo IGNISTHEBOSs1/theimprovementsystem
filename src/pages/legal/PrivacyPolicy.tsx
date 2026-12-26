@@ -45,6 +45,9 @@ export default function PrivacyPolicy() {
             <strong className="text-foreground">On Your Device (Unencrypted Standard Web Storage):</strong> Interface preferences, pre-signup onboarding drafts, theme mode, and audio settings are cached in standard browser/WebView <code>localStorage</code> and <code>sessionStorage</code>. They are <strong>not encrypted</strong> at the application layer—treat physical device security accordingly.
           </li>
           <li>
+            <strong className="text-foreground">On-Device Profile Photo Copy (IndexedDB):</strong> If you pick a profile photo, Kinetic saves a cropped, independent copy inside your device&apos;s private app storage (<code>kinetic_local_media</code>). It is <strong>never uploaded</strong> to Kinetic servers, stays intact even if you delete the original from your gallery, and is removed when you delete the photo in Profile, clear app data, uninstall the app, or delete your account.
+          </li>
+          <li>
             <strong className="text-foreground">Remote Cloud Database (Supabase, Seoul <code>ap-northeast-2</code>):</strong> Your synced account profile and task history are transmitted over HTTPS/TLS and stored in Supabase infrastructure hosted in the <code>ap-northeast-2</code> (Seoul) region with Row-Level Security (RLS) limiting reads/writes to your own authenticated User ID.
           </li>
         </ul>

@@ -32,6 +32,9 @@ export default function CookiePolicy() {
           <li>
             Theme, tour, sound, preload recovery, and legacy keys (<code>kinetic-theme</code>, <code>kinetic-mode</code>, <code>kinetic-tour-seen</code>, <code>system-sound-enabled</code>, <code>tis_*</code>, <code>pomodoro-state</code>): Strictly local UI state. Typography assets are self-hosted locally with zero external font network requests.
           </li>
+          <li>
+            <code>kinetic_local_media</code> (IndexedDB): Optional private on-device copy of your cropped profile photo. Stored strictly on this device, never uploaded to Kinetic servers, and unaffected if the original file is removed from your gallery.
+          </li>
         </ul>
       </section>
 

@@ -1,27 +1,23 @@
 import { ReactNode } from "react";
 
 interface PageHeaderProps {
-  eyebrow?: string;
   title: string;
-  description: string;
+  description?: string;
   children?: ReactNode;
 }
 
-export function PageHeader({ eyebrow, title, description, children }: PageHeaderProps) {
+export function PageHeader({ title, description, children }: PageHeaderProps) {
   return (
-    <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between mb-6">
+    <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-8">
       <div className="max-w-2xl min-w-0 flex-1">
-        {eyebrow && (
-          <p className="text-[13px] font-semibold text-primary mb-1 tracking-normal">
-            {eyebrow}
-          </p>
-        )}
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
+        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-[1.15]">
           {title}
         </h1>
-        <p className="text-sm text-muted-foreground mt-1 leading-relaxed">
-          {description}
-        </p>
+        {description && (
+          <p className="text-[15px] text-muted-foreground mt-2 leading-[1.45]">
+            {description}
+          </p>
+        )}
       </div>
       {children && <div className="shrink-0">{children}</div>}
     </header>

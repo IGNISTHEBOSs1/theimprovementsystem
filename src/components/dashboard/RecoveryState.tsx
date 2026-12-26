@@ -35,8 +35,7 @@ export function RecoveryState({ onChooseQuest, lastMissedQuest, onRecommit }: Re
       className="isolate rounded-[20px] border border-border/80 bg-card p-5 sm:p-6 milled-slab"
       aria-labelledby="recovery-heading"
     >
-      <p className="text-xs font-mono font-medium text-muted-foreground">Recovery</p>
-      <h2 id="recovery-heading" className="mt-2 text-lg font-bold text-foreground">You can begin again from here.</h2>
+      <h2 id="recovery-heading" className="text-lg font-bold text-foreground">You can begin again from here.</h2>
       {lastMissedQuest ? (
         <p className="mt-1 max-w-2xl text-[13px] sm:text-sm leading-relaxed text-muted-foreground hanging-quote">
           &ldquo;{lastMissedQuest.title}&rdquo; was unresolved. There is no streak penalty — try it again now, or anchor today with a new focus.

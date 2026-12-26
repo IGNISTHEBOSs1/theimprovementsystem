@@ -8,25 +8,22 @@ interface DashboardActivityCardProps {
 const WEEKDAY_HEADERS = ["M", "T", "W", "T", "F", "S", "S"] as const;
 
 /**
- * Open 28-day activity grid sitting directly on the page (no extra card box).
+ * 28-day matrix of closely arranged soft-cornered squares.
+ * Partial days use a lighter emerald tint (no inner dot or border),
+ * and today is marked with a crisp short bottom bar inside the square.
  */
 export function DashboardActivityCard({ cells }: DashboardActivityCardProps) {
   return (
-    <section aria-label="Last 28 days" className="px-1 pt-2 min-w-0">
-      <div className="flex items-baseline justify-between gap-2">
-        <h2 className="text-[16px] font-semibold tracking-tight text-foreground">
-          28 days
-        </h2>
-        <span className="font-mono text-[12px] text-muted-foreground">
-          Last 4 weeks
-        </span>
-      </div>
+    <section aria-label="Last 28 days" className="min-w-0">
+      <h2 className="text-[18px] font-semibold tracking-tight text-foreground leading-tight">
+        28 days
+      </h2>
 
-      <div className="mt-3.5 grid grid-cols-7 gap-2">
+      <div className="mt-4 grid grid-cols-7 gap-1.5">
         {WEEKDAY_HEADERS.map((label, idx) => (
           <span
             key={idx}
-            className="text-[11px] font-mono font-medium text-muted-foreground text-center leading-none pb-0.5"
+            className="text-[11px] font-mono font-medium text-muted-foreground text-center leading-none pb-1"
             aria-hidden="true"
           >
             {label}
@@ -46,34 +43,31 @@ export function DashboardActivityCard({ cells }: DashboardActivityCardProps) {
             <span
               key={cell.dateStr}
               title={cell.label}
-              aria-label={cell.label}
+              aria-label={cell.isToday ? `${cell.label} (Today)` : cell.label}
               className={cn(
-                "w-full aspect-square rounded-[8px] transition-colors duration-150",
-                level === "future" &&
-                  "border border-dashed border-muted-foreground/30 bg-transparent",
-                level === "none" && "bg-muted/80",
-                level === "low" && "bg-foreground/30",
+                "relative aspect-square w-full rounded-[8px] transition-colors duration-150",
+                level === "future" && "border border-dashed border-muted-foreground/25 bg-transparent",
+                level === "none" && "bg-muted/85",
+                level === "low" && "bg-primary/35",
                 level === "high" && "bg-primary",
                 cell.isToday &&
-                  "ring-[1.5px] ring-foreground ring-offset-2 ring-offset-background",
+                  "after:content-[''] after:absolute after:bottom-1.5 after:left-1/2 after:-translate-x-1/2 after:w-3.5 after:h-[2.5px] after:rounded-full",
+                cell.isToday &&
+                  (level === "high" ? "after:bg-primary-foreground" : "after:bg-foreground"),
               )}
             />
           );
         })}
       </div>
 
-      <div className="mt-3.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12px] text-muted-foreground">
-        <span className="inline-flex items-center gap-1.5">
-          <span className="size-2.5 rounded-[3px] bg-muted/80" aria-hidden="true" />
+      <div className="mt-4 flex items-center gap-x-5 text-[12px] text-muted-foreground">
+        <span className="inline-flex items-center gap-2">
+          <span className="size-3 rounded-[3px] bg-muted/85" aria-hidden="true" />
           <span>None</span>
         </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span className="size-2.5 rounded-[3px] bg-foreground/30" aria-hidden="true" />
-          <span>1 routine</span>
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span className="size-2.5 rounded-[3px] bg-primary" aria-hidden="true" />
-          <span>Focus done, or 2+ routines</span>
+        <span className="inline-flex items-center gap-2">
+          <span className="size-3 rounded-[3px] bg-primary" aria-hidden="true" />
+          <span>Done</span>
         </span>
       </div>
     </section>

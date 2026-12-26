@@ -334,21 +334,34 @@ export default function Quests() {
     return true;
   };
 
+  const completedTodayCount = state.quests.filter(
+    (q) =>
+      q.completed &&
+      todayStr &&
+      q.resolvedAt &&
+      toLocalDateKey(q.resolvedAt, tz) === todayStr,
+  ).length;
+  const tasksHeading =
+    loading || error
+      ? "Tasks"
+      : activeQuests.length > 0
+        ? `${activeQuests.length} left today`
+        : completedFocusToday || completedTodayCount > 0
+          ? "All clear today"
+          : "Nothing set yet";
+
   return (
-    <div className="w-full px-5 sm:px-6 lg:px-8 pt-2 pb-2 sm:py-6">
-      <PageHeader
-        title="Tasks & Routines"
-        description="One primary focus and up to five supporting routines to maintain mathematical momentum."
-      />
+    <div className="max-w-[1120px] mx-auto w-full px-5 sm:px-6 lg:px-8 pt-4 pb-8 sm:py-8">
+      <PageHeader title={tasksHeading} />
 
       <div className="mt-6 space-y-6">
         {loading ? (
-          <div className="space-y-3" aria-label="Loading tasks">
-            <div className="h-24 animate-pulse rounded-2xl bg-muted" />
-            <div className="h-24 animate-pulse rounded-2xl bg-muted" />
+          <div className="space-y-4" aria-label="Loading tasks">
+            <div className="h-24 animate-pulse rounded-[20px] bg-muted" />
+            <div className="h-24 animate-pulse rounded-[20px] bg-muted" />
           </div>
         ) : error ? (
-          <section className="rounded-2xl border border-border bg-card p-7" aria-label="Tasks unavailable">
+          <section className="rounded-[20px] border border-border bg-card p-6" aria-label="Tasks unavailable">
             <p className="text-label text-muted-foreground">Your tasks</p>
             <h2 className="mt-2 text-lg font-semibold text-foreground">We couldn’t load your tasks.</h2>
             <p className="mt-2 text-body-md text-muted-foreground">This is usually temporary. You can try again now.</p>
@@ -413,7 +426,7 @@ export default function Quests() {
                         </h2>
                       </div>
                       <span className="text-[13px] font-sans font-medium text-muted-foreground">
-                        {focusQuest ? "Committed" : "Completed"}
+                        {focusQuest ? "Active" : "Done"}
                       </span>
                     </div>
 
@@ -437,10 +450,7 @@ export default function Quests() {
                             <CheckSquare className="size-4" aria-hidden="true" />
                           </div>
                           <div className="min-w-0 text-left">
-                            <span className="text-[12px] font-mono font-medium text-kinetic-ink block">
-                              Primary Focus Completed
-                            </span>
-                            <p className="text-[15px] font-semibold text-foreground mt-0.5 truncate">
+                            <p className="text-[15px] font-semibold text-foreground truncate">
                               {completedFocusToday.title}
                             </p>
                             <p className="text-[13px] text-muted-foreground mt-0.5">
@@ -466,7 +476,7 @@ export default function Quests() {
                       </h2>
                     </div>
                     <span className="text-xs font-mono font-medium text-muted-foreground">
-                      {routineQuests.length} of {MAX_ROUTINE_SLOTS} committed
+                      {routineQuests.length} of {MAX_ROUTINE_SLOTS} active
                     </span>
                   </div>
 
@@ -493,7 +503,7 @@ export default function Quests() {
 
                   {/* Open Routine Slot Dashed Row if < MAX_ROUTINE_SLOTS routines */}
                   {routineQuests.length < MAX_ROUTINE_SLOTS && (
-                    <div className="rounded-2xl border border-dashed border-border/65 px-4 py-3 flex items-center justify-between gap-3">
+                    <div className="rounded-[20px] border border-dashed border-border px-4 py-3 flex items-center justify-between gap-4">
                       <div className="flex items-center gap-3 min-w-0 flex-1">
                         <div className="size-7 rounded-full border border-border/70 bg-muted/30 text-muted-foreground flex items-center justify-center shrink-0">
                           <Plus className="size-3.5" aria-hidden="true" />

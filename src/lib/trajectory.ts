@@ -369,9 +369,9 @@ export function deriveJourneyPaceDetails(pace: GoalPaceResult | null): JourneyPa
   if (!pace || pace.paceStatus === "establishing") {
     return {
       status: "establishing",
-      label: "Establishing Baseline",
-      badgeLabel: "Establishing",
-      explanation: "Day 1 is active. One missed day will not change your plan.",
+      label: "Just started",
+      badgeLabel: "Just started",
+      explanation: "Day 1 is underway. Missing one day won't hurt your plan.",
       badgeVariant: "neutral",
     };
   }
@@ -379,9 +379,9 @@ export function deriveJourneyPaceDetails(pace: GoalPaceResult | null): JourneyPa
   if (pace.paceStatus === "complete" || pace.remainingGoalQuests === 0) {
     return {
       status: "ahead",
-      label: "Goal Achieved",
-      badgeLabel: "Goal Completed",
-      explanation: `You finished all ${pace.targetCycleQuests} goal units. Well done.`,
+      label: "Goal done",
+      badgeLabel: "Goal done",
+      explanation: `You finished all ${pace.targetCycleQuests} days. Nice work.`,
       badgeVariant: "success",
     };
   }
@@ -389,13 +389,13 @@ export function deriveJourneyPaceDetails(pace: GoalPaceResult | null): JourneyPa
   if (pace.paceStatus === "critical" || pace.isHorizonExpired || pace.daysRemaining <= 0) {
     const criticalExplanation =
       pace.bufferDaysRemaining > 0
-        ? "Target date has arrived with steps remaining. Adjust your target date in Profile to continue forward."
-        : `Target date has arrived and your ${pace.bufferDaysTotal}-day buffer is used up. Adjust your target date in Profile to continue.`;
+        ? "Your target date is here with days left to finish. Pick a new date in Profile to keep going."
+        : "Your target date has passed. Pick a new date in Profile to keep going.";
 
     return {
       status: "critical",
-      label: "Needs Adjustment",
-      badgeLabel: "Needs Adjustment",
+      label: "Date passed",
+      badgeLabel: "Date passed",
       explanation: criticalExplanation,
       badgeVariant: "destructive",
     };
@@ -405,12 +405,12 @@ export function deriveJourneyPaceDetails(pace: GoalPaceResult | null): JourneyPa
     const daysMoved = pace.horizonExtensionDays;
     return {
       status: "behind",
-      label: "Buffer Active",
-      badgeLabel: "Buffer Active",
+      label: daysMoved > 0 ? `${daysMoved}d behind` : "Behind pace",
+      badgeLabel: daysMoved > 0 ? `${daysMoved}d behind` : "Behind pace",
       explanation:
         daysMoved > 0
-          ? `Your finish moved +${daysMoved} ${daysMoved === 1 ? "day" : "days"}. Complete extra goal units on active days to catch back up.`
-          : "Your safety buffer is absorbing missed days. Complete a goal task today to hold your date.",
+          ? `Your finish moved ${daysMoved} ${daysMoved === 1 ? "day" : "days"} later. Complete a task today to catch up.`
+          : "You're slightly behind your planned pace. One task today keeps your date.",
       badgeVariant: "warning",
     };
   }
@@ -418,20 +418,20 @@ export function deriveJourneyPaceDetails(pace: GoalPaceResult | null): JourneyPa
   if (pace.paceStatus === "ahead") {
     return {
       status: "ahead",
-      label: "Ahead of Pace",
-      badgeLabel: "Ahead of Target",
-      explanation: "You are ahead of schedule. Keep your steady daily rhythm.",
+      label: "Ahead",
+      badgeLabel: "Ahead",
+      explanation: "You're ahead of your goal plan. Keep it steady.",
       badgeVariant: "success",
     };
   }
 
   return {
     status: "nominal",
-    label: "On Track",
-    badgeLabel: "On Track",
+    label: "On pace",
+    badgeLabel: "On pace",
     explanation: pace.usingBuffer
-      ? `${pace.bufferDaysRemaining} of ${pace.bufferDaysTotal} flex days left. Completing today's task holds your date.`
-      : "Your buffer is intact: one missed day will not change your plan.",
+      ? `${pace.bufferDaysRemaining} of ${pace.bufferDaysTotal} extra days left. One task today keeps your date.`
+      : "Right on schedule. Keep going one day at a time.",
     badgeVariant: "success",
   };
 }

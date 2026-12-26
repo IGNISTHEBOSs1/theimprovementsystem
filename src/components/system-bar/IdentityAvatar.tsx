@@ -51,7 +51,7 @@ export function IdentityAvatar({ username, avatarUrl, className, active }: Ident
         className,
       )}
     >
-      {avatarUrl && <AvatarImage src={avatarUrl} alt="" />}
+      {avatarUrl && <AvatarImage src={avatarUrl} alt="" className="object-cover" />}
       <AvatarFallback
         className={cn(
           "text-[13px] font-medium transition-colors",

@@ -20,7 +20,7 @@ const buttonVariants = cva(
         glass:
           "bg-card border border-border text-foreground hover:bg-muted",
         destructive:
-          "bg-card border border-border text-foreground hover:bg-muted",
+          "bg-destructive/10 border border-destructive/40 text-destructive hover:bg-destructive hover:text-destructive-foreground",
         outline:
           "border border-border bg-card text-foreground hover:bg-muted hover:border-foreground/30",
         secondary:
@@ -31,7 +31,7 @@ const buttonVariants = cva(
       size: {
         default: "min-h-[44px] px-5 py-2.5 rounded-[12px] text-[15px] font-medium tracking-tight",
         pill: "min-h-[44px] px-5 py-2.5 rounded-[12px] text-[15px] font-medium tracking-tight",
-        sm: "min-h-[44px] px-3.5 py-2 rounded-[12px] text-[13px] font-medium tracking-tight",
+        sm: "min-h-[44px] px-4 py-2 rounded-[12px] text-[13px] font-medium tracking-tight",
         lg: "min-h-[44px] px-6 py-3 rounded-[12px] text-[15px] font-medium tracking-tight",
         icon: "min-h-[44px] min-w-[44px] h-11 w-11 rounded-[12px] p-0",
         "icon-pill": "min-h-[44px] min-w-[44px] h-11 w-11 rounded-[12px] p-0",

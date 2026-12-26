@@ -30,7 +30,7 @@ const GUIDANCE_CATEGORY_LABELS: Record<string, string> = {
   "reentry-cadence": "Back on Track",
   "focus-routine-gap": "Focus vs. Routines",
   "routine-load-balance": "Routine Load",
-  "buffer-margin": "Safety Margin",
+  "buffer-margin": "Extra Days",
   "peak-execution-day": "Best Day",
   "repeated-commitment": "Repeating Task",
   "weekday-miss-pattern": "Day Pattern",
@@ -104,7 +104,7 @@ export default function Mentor() {
 
   if (loading) {
     return (
-      <div className="w-full max-w-full min-w-0 px-5 sm:px-6 lg:px-8 pt-2 pb-6 sm:py-6 space-y-4">
+      <div className="max-w-[1120px] mx-auto w-full min-w-0 px-5 sm:px-6 lg:px-8 pt-4 pb-8 sm:py-8 space-y-6">
         <div className="h-20 animate-pulse rounded-[20px] bg-muted" aria-label="Loading your mentor" />
         <div className="h-44 animate-pulse rounded-[20px] bg-muted" />
       </div>
@@ -113,7 +113,7 @@ export default function Mentor() {
 
   if (error) {
     return (
-      <div className="w-full max-w-full min-w-0 px-5 sm:px-6 lg:px-8 pt-2 pb-6 sm:py-6">
+      <div className="max-w-[1120px] mx-auto w-full min-w-0 px-5 sm:px-6 lg:px-8 pt-4 pb-8 sm:py-8">
         <section className="milled-slab rounded-[20px] border border-border bg-card p-6" aria-label="Mentor unavailable">
           <p className="text-[13px] font-medium text-muted-foreground">Mentor</p>
           <h2 className="mt-2 text-lg font-semibold text-foreground">We couldn&apos;t load your history.</h2>
@@ -197,7 +197,7 @@ export default function Mentor() {
       case "routine-load-balance":
         return { actionLabel: "Manage Routines", actionDestination: "/quests", accent: "neutral" };
       case "buffer-margin":
-        return { actionLabel: "View Journey", actionDestination: "/journey", accent: "emerald" };
+        return { actionLabel: "View Pace", actionDestination: "/journey", accent: "emerald" };
       case "peak-execution-day":
         return { actionLabel: "Adjust Schedule", actionDestination: "/quests", accent: "emerald" };
       case "repeated-commitment":
@@ -225,7 +225,7 @@ export default function Mentor() {
       case "recovery-after-miss":
         return { actionLabel: "Commit to Focus", actionDestination: "/quests", accent: "neutral" };
       case "trajectory-position":
-        return { actionLabel: "View Journey", actionDestination: "/journey", accent: "neutral" };
+        return { actionLabel: "View Pace", actionDestination: "/journey", accent: "neutral" };
       case "priority-completion-pattern":
       default:
         return { actionLabel: "Open Tasks", actionDestination: "/quests", accent: "neutral" };
@@ -258,14 +258,14 @@ export default function Mentor() {
         return { actionLabel: "Open Primary Focus", actionDestination: "/quests", accent: "neutral" };
       case "cadence-stability":
         return {
-          actionLabel: "View Journey",
+          actionLabel: "View Pace",
           actionDestination: "/journey",
           accent: "emerald",
           badgeText: i.ratio ? `${Math.round((i.ratio.value / i.ratio.total) * 100)}% steady` : undefined,
         };
       case "momentum":
         return {
-          actionLabel: "View Trajectory",
+          actionLabel: "View Pace",
           actionDestination: "/journey",
           accent: i.comparison && i.comparison.delta >= 0 ? "emerald" : "neutral",
           badgeText: i.comparison
@@ -350,7 +350,7 @@ export default function Mentor() {
 
   if (!heroItem && secondaryItems.length === 0) {
     return (
-      <div className="w-full max-w-full min-w-0 px-5 sm:px-6 lg:px-8 pt-2 pb-6 sm:py-6">
+      <div className="max-w-[1120px] mx-auto w-full min-w-0 px-5 sm:px-6 lg:px-8 pt-4 pb-8 sm:py-8">
         <PlaceholderExperience
           icon={MessageSquare}
           title="No clear pattern yet"
@@ -405,17 +405,28 @@ export default function Mentor() {
     ? secondaryItems
     : secondaryItems.slice(0, 2);
 
+  const guideFirstName = profile?.username?.trim().split(/\s+/)[0] || "";
+  const guideHeading =
+    pace?.paceStatus === "complete"
+      ? "Goal complete"
+      : recurring && rebalanceProposal
+        ? `Watch ${rebalanceProposal.fromDayLabel}s`
+        : pace && pace.horizonExtensionDays > 0
+          ? `${pace.horizonExtensionDays}d behind target`
+          : momentum?.comparison && momentum.comparison.delta > 0.05
+            ? "Picking up pace"
+            : guideFirstName
+              ? `Your week, ${guideFirstName}`
+              : "Your week";
+
   return (
     <motion.div
       variants={shouldReduceMotion ? undefined : containerVariants}
       initial={shouldReduceMotion ? false : "hidden"}
       animate="visible"
-      className="w-full max-w-full min-w-0 overflow-x-clip isolate px-5 sm:px-6 lg:px-8 pt-2 pb-8 sm:py-6 space-y-5"
+      className="max-w-[1120px] mx-auto w-full min-w-0 overflow-x-clip isolate px-5 sm:px-6 lg:px-8 pt-4 pb-8 sm:py-8 space-y-8"
     >
-      <PageHeader
-        title="Mentor"
-        description="Simple signals from your recent habits and what to do next."
-      />
+      <PageHeader title={guideHeading} />
 
       {/* ── 1. GLANCEABLE TELEMETRY STRIP (UNBOXED HAIRLINE TRIO) ── */}
       <motion.div
@@ -438,25 +449,25 @@ export default function Mentor() {
 
         <div className="px-3 sm:px-5 min-w-0">
           <span className="text-[13px] font-medium text-muted-foreground block leading-tight">
-            Flex Days
+            Extra days
           </span>
           <span className="text-lg sm:text-2xl font-semibold font-mono tabular-nums text-kinetic-ink mt-1 block">
             {pace ? `${pace.bufferDaysRemaining} of ${pace.bufferDaysTotal}` : `${bufferTotalFallback} of ${bufferTotalFallback}`}
           </span>
           <span className="text-[13px] text-muted-foreground mt-0.5 block leading-tight truncate">
-            ±10% margin
+            wiggle room
           </span>
         </div>
 
         <div className="pl-3 sm:pl-5 min-w-0">
           <span className="text-[13px] font-medium text-muted-foreground block leading-tight">
-            Goal Pace
+            Goal pace
           </span>
           <span className="text-lg sm:text-2xl font-semibold font-mono tabular-nums text-foreground mt-1 block">
             {pace ? `${Math.round(pace.paceRatio * 100)}%` : "Active"}
           </span>
           <span className="text-[13px] text-muted-foreground mt-0.5 block leading-tight truncate">
-            {pace ? (pace.paceRatio >= 0.9 ? "On track" : "In buffer") : `${activeHorizonDays}-day goal`}
+            {pace ? (pace.paceRatio >= 0.9 ? "On pace" : "Behind") : `${activeHorizonDays}-day goal`}
           </span>
         </div>
       </motion.div>
@@ -466,7 +477,7 @@ export default function Mentor() {
         <motion.section
           variants={shouldReduceMotion ? undefined : itemVariants}
           aria-labelledby="primary-insight-heading"
-          className="isolate milled-slab rounded-[20px] border border-border/85 bg-card p-5 sm:p-6 shadow-card space-y-4 min-w-0 overflow-hidden"
+          className="isolate rounded-[20px] border border-border bg-card p-6 space-y-4 min-w-0 overflow-hidden"
         >
           <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
             <span

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { AlertCircle, History, Settings, X } from "lucide-react";
-import { motion, useReducedMotion } from "framer-motion";
+import { AlertCircle, ChevronRight, History, MessageSquare, X } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { FirstLaunchState } from "@/components/dashboard/FirstLaunchState";
@@ -35,6 +35,8 @@ import {
   verifyIsNewAccount,
 } from "@/lib/onboardingPreferences";
 import { soundEngine } from "@/hooks/useSoundEffects";
+import { triggerHaptic } from "@/lib/haptics";
+import { TIS_EASINGS, TIS_SPRINGS } from "@/lib/motion-tokens";
 import { type Quest, getQuestRole } from "@/types/quest";
 import {
   BILLING_LIVE,
@@ -43,6 +45,30 @@ import {
   getSubscriptionState,
   startReverseTrial,
 } from "@/services/monetizationService";
+
+function getDaysBetweenDateKeys(olderKey: string, newerKey: string): number {
+  const a = Date.parse(`${olderKey}T12:00:00Z`);
+  const b = Date.parse(`${newerKey}T12:00:00Z`);
+  if (Number.isNaN(a) || Number.isNaN(b)) return 0;
+  return Math.round((b - a) / 86_400_000);
+}
+
+function getLocalHourMinute(nowMs: number, timezone: string): { hour: number; minute: number } {
+  try {
+    const parts = new Intl.DateTimeFormat("en-US", {
+      timeZone: timezone,
+      hour12: false,
+      hour: "2-digit",
+      minute: "2-digit",
+    }).formatToParts(new Date(nowMs));
+    const rawHour = Number(parts.find((p) => p.type === "hour")?.value ?? 12);
+    const minute = Number(parts.find((p) => p.type === "minute")?.value ?? 0);
+    return { hour: rawHour === 24 ? 0 : rawHour, minute };
+  } catch {
+    const d = new Date(nowMs);
+    return { hour: d.getHours(), minute: d.getMinutes() };
+  }
+}
 
 export default function Dashboard() {
   const navigate = useNavigate();
@@ -69,6 +95,15 @@ export default function Dashboard() {
   const name = profile?.username || "there";
   const [completeErrorId, setCompleteErrorId] = useState<string | null>(null);
   const [editingQuest, setEditingQuest] = useState<Quest | null>(null);
+  const [panelTab, setPanelTab] = useState<"routines" | "record">("routines");
+  const [tabDirection, setTabDirection] = useState<1 | -1>(1);
+  const switchPanelTab = (next: "routines" | "record") => {
+    if (next === panelTab) return;
+    setTabDirection(next === "record" ? 1 : -1);
+    setPanelTab(next);
+    soundEngine.playToggle();
+    triggerHaptic("selection");
+  };
   const [subState, setSubState] = useState(() => {
     const existing = getSubscriptionState();
     return existing.status === "none" ? startReverseTrial() : existing;
@@ -80,7 +115,7 @@ export default function Dashboard() {
   const showTrialBanner =
     reverseTrial.isReverseTrial &&
     !reverseTrial.isDismissed &&
-    (reverseTrial.inReminderWindow || reverseTrial.isExpired || reverseTrial.daysRemaining > 0);
+    (reverseTrial.inReminderWindow || reverseTrial.isExpired);
 
   useEffect(() => {
     if (!profile || loading) return;
@@ -157,30 +192,30 @@ export default function Dashboard() {
 
   if (profileLoading) {
     return (
-      <div className="max-w-[1160px] mx-auto w-full px-5 sm:px-6 lg:px-8 pt-3 pb-6 sm:py-7">
+      <div className="max-w-[1120px] mx-auto w-full px-5 sm:px-6 lg:px-8 pt-4 pb-8 sm:py-8">
         <div className="h-4 w-28 animate-pulse rounded bg-muted" />
         <div className="mt-2 h-8 w-24 animate-pulse rounded bg-muted" />
-        <div className="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8">
+        <div className="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-8">
           <div className="lg:col-span-7">
-            <div className="rounded-[20px] bg-card p-5 sm:p-7 space-y-6">
+            <div className="rounded-[20px] bg-card p-6 sm:p-8 space-y-6">
               <div className="flex items-center justify-between">
                 <div className="h-3.5 w-28 animate-pulse rounded bg-muted" />
                 <div className="h-4 w-20 animate-pulse rounded bg-muted" />
               </div>
               <div className="mx-auto w-56 h-36 animate-pulse rounded-t-full bg-muted/50" />
-              <div className="space-y-3">
+              <div className="space-y-4">
                 <div className="h-6 w-3/4 mx-auto animate-pulse rounded bg-muted" />
                 <div className="h-12 w-full animate-pulse rounded-full bg-muted" />
               </div>
-              <div className="pt-4 border-t border-border/60 space-y-3">
+              <div className="pt-6 border-t border-border space-y-4">
                 <div className="h-4 w-48 animate-pulse rounded bg-muted/60" />
                 <div className="h-5 w-full animate-pulse rounded-[4px] bg-muted/50" />
               </div>
             </div>
           </div>
-          <div className="lg:col-span-5 space-y-6">
-            <div className="h-[220px] animate-pulse rounded bg-muted/50" />
-            <div className="h-[180px] animate-pulse rounded bg-muted/50" />
+          <div className="lg:col-span-5 space-y-8">
+            <div className="h-[220px] animate-pulse rounded-[20px] bg-muted/50" />
+            <div className="h-[180px] animate-pulse rounded-[20px] bg-muted/50" />
           </div>
         </div>
       </div>
@@ -189,9 +224,9 @@ export default function Dashboard() {
 
   if (profileError || !profile) {
     return (
-      <div className="max-w-[1160px] mx-auto w-full px-5 sm:px-6 lg:px-8 pt-3 pb-6 sm:py-7">
+      <div className="max-w-[1120px] mx-auto w-full px-5 sm:px-6 lg:px-8 pt-4 pb-8 sm:py-8">
         <section
-          className="rounded-[20px] bg-card p-6 sm:p-7"
+          className="rounded-[20px] bg-card p-6 sm:p-8"
           aria-label="Profile unavailable"
         >
           <h2 className="text-[20px] font-semibold tracking-tight text-foreground">
@@ -202,7 +237,7 @@ export default function Dashboard() {
           </p>
           <Button
             size="lg"
-            className="mt-5 rounded-[12px] min-h-[44px] px-5 font-medium bg-primary hover:bg-primary-hover text-primary-foreground active:scale-[0.98]"
+            className="mt-6 rounded-[12px] min-h-[44px] px-6 font-medium bg-primary hover:bg-primary-hover text-primary-foreground active:scale-[0.98]"
             onClick={() => user && void fetchProfile(user.id)}
           >
             Try again
@@ -218,9 +253,9 @@ export default function Dashboard() {
 
   if (error) {
     return (
-      <div className="max-w-[1160px] mx-auto w-full px-5 sm:px-6 lg:px-8 pt-3 pb-6 sm:py-7">
+      <div className="max-w-[1120px] mx-auto w-full px-5 sm:px-6 lg:px-8 pt-4 pb-8 sm:py-8">
         <section
-          className="rounded-[20px] bg-card p-6 sm:p-7"
+          className="rounded-[20px] bg-card p-6 sm:p-8"
           aria-label="Progress unavailable"
         >
           <h2 className="text-[20px] font-semibold tracking-tight text-foreground">
@@ -231,7 +266,7 @@ export default function Dashboard() {
           </p>
           <Button
             size="lg"
-            className="mt-5 rounded-[12px] min-h-[44px] px-5 font-medium bg-primary hover:bg-primary-hover text-primary-foreground active:scale-[0.98]"
+            className="mt-6 rounded-[12px] min-h-[44px] px-6 font-medium bg-primary hover:bg-primary-hover text-primary-foreground active:scale-[0.98]"
             onClick={() => void reload()}
           >
             Try again
@@ -278,12 +313,6 @@ export default function Dashboard() {
     console.warn("deriveInsights error:", e);
   }
 
-  const todayDateFormatted = new Date().toLocaleDateString(undefined, {
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-  });
-
   const completedToday = safeQuests.filter((q) =>
     todayStr ? isQuestResolvedToday(q, todayStr, tz) : q.completed,
   ).length;
@@ -325,14 +354,14 @@ export default function Dashboard() {
   );
   const finishDeltaLabel =
     pace?.paceStatus === "complete"
-      ? "Complete"
+      ? "Goal done"
       : horizonExtensionDays > 0
-        ? `+${horizonExtensionDays}d`
+        ? `${horizonExtensionDays}d behind`
         : pace?.isEarlyArrival
           ? earlyDays > 0
-            ? `${earlyDays}d early`
+            ? `${earlyDays}d ahead`
             : "Ahead"
-          : "On target";
+          : "On pace";
 
   const activeFocus = primaryFocusQuest;
   const activeRoutines = routineQuests;
@@ -350,24 +379,52 @@ export default function Dashboard() {
   const activityMap = buildDailyActivityMap(safeQuests, completions, tz);
   const matrixCells = buildActivityMatrix28(activityMap, effectiveTodayStr);
 
+  // Personalized greeting header (top of scroll, zero accent, zero box)
+  const cleanName = profile?.username?.trim() || "";
+  let lastCompletionKey: string | null = null;
+  for (const [dateKey, entry] of activityMap.entries()) {
+    if (entry.count > 0 && dateKey <= effectiveTodayStr) {
+      if (!lastCompletionKey || dateKey > lastCompletionKey) {
+        lastCompletionKey = dateKey;
+      }
+    }
+  }
+  const daysSinceLastCompletion = lastCompletionKey
+    ? getDaysBetweenDateKeys(lastCompletionKey, effectiveTodayStr)
+    : null;
+  const { hour: localHour, minute: localMinute } = getLocalHourMinute(serverNowMs ?? Date.now(), tz);
+  const isLateNight = localHour > 21 || (localHour === 21 && localMinute >= 30) || localHour < 4;
+
+  const greetingWord = completedFocusToday
+    ? "All set"
+    : daysSinceLastCompletion !== null && daysSinceLastCompletion >= 3
+      ? "Good to see you"
+      : isLateNight
+        ? "Winding down"
+        : localHour < 12
+          ? "Morning"
+          : localHour < 17
+            ? "Afternoon"
+            : "Evening";
+  const showDayBadge = Boolean(primaryGoal && pace && elapsedDays > 0);
+
+  const remainingGoalDays =
+    pace?.daysRemaining !== undefined
+      ? Math.max(0, pace.daysRemaining)
+      : Math.max(0, resolvedHorizonDays - goalStats.completed);
+
   const bufferSentence = pace
     ? pace.paceStatus === "complete"
-      ? "Goal complete."
-      : horizonExtensionDays > 0
-        ? `Moved ${horizonExtensionDays} ${horizonExtensionDays === 1 ? "day" : "days"} later. One task today holds this date.`
-        : bufferDaysRemaining > 0
-          ? `${bufferDaysRemaining} of ${bufferDaysTotal} flex days left. One task today holds this date.`
-          : "No flex days left. One task today holds this date."
+      ? "Goal done. Nice work."
+      : `${goalStats.completed} of ${resolvedHorizonDays} days complete · ${remainingGoalDays} left.`
     : null;
 
   const bufferMentorNote = pace
     ? pace.paceStatus === "complete"
-      ? "Goal complete. Review your record on Journey."
+      ? "Goal done. Check your full progress on Pace."
       : horizonExtensionDays > 0
-        ? "One task today holds your new date."
-        : bufferDaysRemaining > 0
-          ? "One task today keeps your target date."
-          : "No flex days left — act today to hold your date."
+        ? "One task today keeps your finish date steady."
+        : "Keep going — one task today holds your goal date."
     : null;
   const topMentorSignal = bufferMentorNote || guidance[0]?.text || insights[0]?.observation;
 
@@ -377,39 +434,33 @@ export default function Dashboard() {
         initial={shouldReduceMotion ? false : { opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: shouldReduceMotion ? 0 : 0.32, ease: [0.16, 1, 0.3, 1] }}
-        className="max-w-[1120px] mx-auto w-full px-4 sm:px-6 lg:px-8 pt-4 pb-12 sm:py-8"
+        className="max-w-[1120px] mx-auto w-full px-5 sm:px-6 lg:px-8 pt-4 pb-8 sm:py-8"
       >
         <AppTour />
 
-        {/* ── 1. Single Calm Header Row (zero stacked toolbars) ── */}
-        <header className="flex items-center justify-between gap-3">
-          <p className="font-mono text-[12px] text-muted-foreground tabular-nums">
-            {todayDateFormatted}
-          </p>
+        {/* ── Personalized Greeting Header (top of scroll, zero box, zero accent) ── */}
+        <p
+          className="mb-3 flex items-baseline text-[15px] leading-snug text-muted-foreground min-w-0"
+          aria-label="Greeting"
+        >
+          <span className="truncate min-w-0">
+            {greetingWord}
+            {cleanName && (
+              <>
+                , <span className="font-medium text-foreground/85">{cleanName}</span>
+              </>
+            )}
+          </span>
+          {showDayBadge && (
+            <span className="font-mono text-[12px] text-muted-foreground tabular-nums shrink-0 whitespace-nowrap ml-1.5">
+              · Day {elapsedDays}
+            </span>
+          )}
+        </p>
 
-          <div className="flex items-center gap-0.5 shrink-0 -mr-2">
-            <Link
-              to="/profile/history"
-              aria-label="Open task history"
-              title="Task history"
-              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-[12px] text-muted-foreground hover:text-foreground hover:bg-foreground/[0.06] transition-colors active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <History className="size-[18px]" aria-hidden="true" />
-            </Link>
-            <Link
-              to="/profile/settings"
-              aria-label="Open settings"
-              title="Settings"
-              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-[12px] text-muted-foreground hover:text-foreground hover:bg-foreground/[0.06] transition-colors active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <Settings className="size-[18px]" aria-hidden="true" />
-            </Link>
-          </div>
-        </header>
-
-        {/* ── 2. Flat Solid Workspace Grid (8px steps) ── */}
-        <div className="mt-4 lg:mt-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* Left: Single Solid Focus Card (20px radius, zero blur/glow) */}
+        {/* ── Flat Solid Workspace Grid: Hero Focus + Routines / Record ── */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+          {/* Left: Unboxed radial dial + paired focus task action card */}
           <div className="lg:col-span-7 space-y-4 min-w-0">
             {loading ? (
               <div
@@ -428,7 +479,6 @@ export default function Dashboard() {
                   focusState={heroFocusState}
                   completing={saving}
                   onComplete={(id) => void handleComplete(id)}
-                  onEdit={setEditingQuest}
                   onChooseQuest={chooseQuest}
                   onRecommit={handleRecommit}
                   goalLabel={primaryGoal ?? undefined}
@@ -437,6 +487,7 @@ export default function Dashboard() {
                   finishDeltaLabel={finishDeltaLabel}
                   isPositiveDelta={isPositiveDelta}
                   elapsedDays={elapsedDays}
+                  daysRemaining={pace?.daysRemaining}
                   resolvedHorizonDays={resolvedHorizonDays}
                   bufferDaysRemaining={bufferDaysRemaining}
                   bufferDaysTotal={bufferDaysTotal}
@@ -446,7 +497,7 @@ export default function Dashboard() {
                 {completeErrorId && (
                   <div
                     role="alert"
-                    className="rounded-[16px] border border-foreground/[0.10] bg-card/65 backdrop-blur-xl pl-4 pr-2 py-2 flex items-center justify-between gap-3 text-[13px] font-medium text-foreground"
+                    className="rounded-[20px] border border-border bg-card pl-4 pr-2 py-2 flex items-center justify-between gap-4 text-[14px] font-medium text-foreground"
                   >
                     <div className="flex items-center gap-2 min-w-0">
                       <AlertCircle className="size-4 shrink-0" aria-hidden="true" />
@@ -456,7 +507,7 @@ export default function Dashboard() {
                       variant="outline"
                       onClick={() => void handleComplete(completeErrorId)}
                       disabled={saving}
-                      className="min-h-[44px] px-3.5 rounded-[12px] text-[13px] font-medium shrink-0 active:scale-[0.98] whitespace-nowrap"
+                      className="min-h-[44px] px-4 rounded-[12px] text-[13px] font-medium shrink-0 active:scale-[0.98] whitespace-nowrap"
                     >
                       Try again
                     </Button>
@@ -464,91 +515,203 @@ export default function Dashboard() {
                 )}
               </>
             )}
-
-            {/* Quiet Mentor note (no extra card box) */}
-            {topMentorSignal && (
-              <aside
-                aria-label="Mentor note"
-                className="px-1 pt-1 flex items-center justify-between gap-3"
-              >
-                <p className="text-[14px] text-muted-foreground leading-snug line-clamp-2 min-w-0">
-                  {topMentorSignal}
-                </p>
-                <Button
-                  asChild
-                  variant="ghost"
-                  className="min-h-[44px] px-3.5 rounded-[12px] text-[14px] font-medium text-foreground hover:bg-muted shrink-0 active:scale-[0.98] whitespace-nowrap"
-                >
-                  <Link to="/mentor">Open mentor</Link>
-                </Button>
-              </aside>
-            )}
           </div>
 
-          {/* Right: Independent Frosted-Glass Modules */}
-          <div className="lg:col-span-5 space-y-5 min-w-0">
-            <DashboardRoutinesCard
-              activeRoutines={activeRoutines}
-              completedRoutinesToday={completedRoutinesToday}
-              completing={saving}
-              onComplete={(id) => void handleComplete(id)}
-              onEdit={setEditingQuest}
-              onReschedule={(id) => void handleRescheduleRoutine(id)}
-            />
-
-            {showTrialBanner && (
-              <div
-                role="region"
-                aria-label="Early Access Pro preview status"
-                className={cn(
-                  "rounded-[18px] border backdrop-blur-xl pl-4 pr-1 py-1 flex items-center justify-between gap-2 text-[13px]",
-                  reverseTrial.inReminderWindow
-                    ? "border-primary/30 bg-primary/[0.08] text-foreground"
-                    : "border-foreground/[0.08] bg-card/55 text-muted-foreground",
-                )}
-              >
-                <p className="leading-snug min-w-0 py-1.5">
-                  {reverseTrial.isExpired ? (
-                    !BILLING_LIVE ? (
-                      <>
-                        <span className="font-semibold text-foreground">Preview ended.</span>{" "}
-                        Early access stays free.
-                      </>
-                    ) : (
-                      <>
-                        <span className="font-semibold text-foreground">Preview ended.</span>{" "}
-                        Free: 1 focus, 5 routines (30d).
-                      </>
-                    )
-                  ) : (
-                    <span className="font-semibold text-foreground">
-                      {reverseTrial.daysRemaining}d left in preview.
-                    </span>
-                  )}
-                </p>
-                <div className="flex items-center shrink-0">
-                  <Button
-                    asChild
-                    variant="ghost"
-                    className="min-h-[44px] px-3 rounded-[12px] text-[13px] font-medium text-foreground active:scale-[0.98] whitespace-nowrap"
-                  >
-                    <Link to="/subscription">
-                      {reverseTrial.isExpired && BILLING_LIVE ? "Upgrade" : "Plans"}
-                    </Link>
-                  </Button>
+          {/* Right: Separated gliding pill switch Routines | Record */}
+          <div className="lg:col-span-5 pt-6 border-t border-border lg:pt-0 lg:border-t-0 space-y-6 min-w-0">
+            <div
+              role="tablist"
+              aria-label="Dashboard sections"
+              className="relative grid grid-cols-2 rounded-full bg-muted p-1 isolate"
+            >
+              {(["routines", "record"] as const).map((tab) => {
+                const active = panelTab === tab;
+                return (
                   <button
+                    key={tab}
                     type="button"
-                    onClick={() => setSubState(dismissTrialBanner())}
-                    aria-label="Dismiss preview notice"
-                    className="min-h-[44px] min-w-[44px] flex items-center justify-center text-muted-foreground hover:text-foreground rounded-[12px] transition-colors cursor-pointer shrink-0 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => switchPanelTab(tab)}
+                    className={cn(
+                      "relative z-10 min-h-[44px] rounded-full px-4 text-[14px] font-medium transition-colors duration-150 active:scale-[0.98] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                      active
+                        ? "text-foreground font-semibold"
+                        : "text-muted-foreground hover:text-foreground",
+                    )}
                   >
-                    <X className="size-4" aria-hidden="true" />
+                    {active && (
+                      <motion.span
+                        layoutId="dashboard-panel-pill"
+                        aria-hidden="true"
+                        transition={
+                          shouldReduceMotion
+                            ? { duration: 0 }
+                            : TIS_SPRINGS.settle
+                        }
+                        className="absolute inset-0 rounded-full bg-card border border-border -z-10"
+                      />
+                    )}
+                    <span>{tab === "routines" ? "Routines" : "Record"}</span>
                   </button>
-                </div>
-              </div>
-            )}
+                );
+              })}
+            </div>
 
-            <DashboardActivityCard cells={matrixCells} />
+            <div className="overflow-hidden">
+              <AnimatePresence mode="wait" initial={false} custom={tabDirection}>
+                {panelTab === "routines" ? (
+                  <motion.div
+                    key="routines"
+                    role="tabpanel"
+                    aria-label="Routines"
+                    custom={tabDirection}
+                    initial={
+                      shouldReduceMotion
+                        ? { opacity: 0 }
+                        : { opacity: 0, x: tabDirection * 28 }
+                    }
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={
+                      shouldReduceMotion
+                        ? { opacity: 0 }
+                        : { opacity: 0, x: tabDirection * -28 }
+                    }
+                    transition={
+                      shouldReduceMotion
+                        ? { duration: 0 }
+                        : { duration: 0.22, ease: TIS_EASINGS.exitDecel }
+                    }
+                    className="space-y-6"
+                  >
+                    <DashboardRoutinesCard
+                      activeRoutines={activeRoutines}
+                      completedRoutinesToday={completedRoutinesToday}
+                      completing={saving}
+                      onComplete={(id) => void handleComplete(id)}
+                      onEdit={setEditingQuest}
+                      onReschedule={(id) => void handleRescheduleRoutine(id)}
+                    />
+
+                    {showTrialBanner && (
+                      <div
+                        role="region"
+                        aria-label="Early Access Pro preview status"
+                        className={cn(
+                          "rounded-[20px] border pl-4 pr-2 py-2 flex items-center justify-between gap-2 text-[13px]",
+                          reverseTrial.inReminderWindow
+                            ? "border-primary/40 bg-card text-foreground"
+                            : "border-border bg-card text-muted-foreground",
+                        )}
+                      >
+                        <p className="leading-snug min-w-0 py-1.5">
+                          {reverseTrial.isExpired ? (
+                            !BILLING_LIVE ? (
+                              <>
+                                <span className="font-semibold text-foreground">Preview ended.</span>{" "}
+                                Early access stays free.
+                              </>
+                            ) : (
+                              <>
+                                <span className="font-semibold text-foreground">Preview ended.</span>{" "}
+                                Free: 1 focus, 5 routines (30d).
+                              </>
+                            )
+                          ) : (
+                            <span className="font-semibold text-foreground">
+                              {reverseTrial.daysRemaining}d left in preview.
+                            </span>
+                          )}
+                        </p>
+                        <div className="flex items-center shrink-0">
+                          <Button
+                            asChild
+                            variant="ghost"
+                            className="min-h-[44px] px-3 rounded-[12px] text-[13px] font-medium text-foreground active:scale-[0.98] whitespace-nowrap"
+                          >
+                            <Link to="/subscription">
+                              {reverseTrial.isExpired && BILLING_LIVE ? "Upgrade" : "Plans"}
+                            </Link>
+                          </Button>
+                          <button
+                            type="button"
+                            onClick={() => setSubState(dismissTrialBanner())}
+                            aria-label="Dismiss preview notice"
+                            className="min-h-[44px] min-w-[44px] flex items-center justify-center text-muted-foreground hover:text-foreground rounded-[12px] transition-colors cursor-pointer shrink-0 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          >
+                            <X className="size-4" aria-hidden="true" />
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </motion.div>
+                ) : (
+                  <motion.div
+                    key="record"
+                    role="tabpanel"
+                    aria-label="Record"
+                    custom={tabDirection}
+                    initial={
+                      shouldReduceMotion
+                        ? { opacity: 0 }
+                        : { opacity: 0, x: tabDirection * 28 }
+                    }
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={
+                      shouldReduceMotion
+                        ? { opacity: 0 }
+                        : { opacity: 0, x: tabDirection * -28 }
+                    }
+                    transition={
+                      shouldReduceMotion
+                        ? { duration: 0 }
+                        : { duration: 0.22, ease: TIS_EASINGS.exitDecel }
+                    }
+                    className="space-y-6"
+                  >
+                    <DashboardActivityCard cells={matrixCells} />
+
+                    <div className="divide-y divide-border border-t border-border">
+                      <Link
+                        to="/mentor"
+                        className="min-h-[64px] py-3 flex items-center justify-between gap-4 hover:opacity-85 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-[12px]"
+                      >
+                        <div className="flex items-center gap-3.5 min-w-0">
+                          <MessageSquare className="size-5 text-muted-foreground shrink-0" aria-hidden="true" />
+                          <div className="min-w-0">
+                            <p className="text-[15px] font-medium text-foreground leading-snug">
+                              Guide
+                            </p>
+                            <p className="text-[13px] text-muted-foreground truncate mt-0.5">
+                              {topMentorSignal || "Patterns from your recent tasks."}
+                            </p>
+                          </div>
+                        </div>
+                        <ChevronRight className="size-4 text-muted-foreground shrink-0" aria-hidden="true" />
+                      </Link>
+
+                      <Link
+                        to="/profile/history"
+                        className="min-h-[64px] py-3 flex items-center justify-between gap-4 hover:opacity-85 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-[12px]"
+                      >
+                        <div className="flex items-center gap-3.5 min-w-0">
+                          <History className="size-5 text-muted-foreground shrink-0" aria-hidden="true" />
+                          <div className="min-w-0">
+                            <p className="text-[15px] font-medium text-foreground leading-snug">
+                              Task history
+                            </p>
+                            <p className="text-[13px] text-muted-foreground truncate mt-0.5">
+                              Completed focus and routines
+                            </p>
+                          </div>
+                        </div>
+                        <ChevronRight className="size-4 text-muted-foreground shrink-0" aria-hidden="true" />
+                      </Link>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
           </div>
         </div>
 

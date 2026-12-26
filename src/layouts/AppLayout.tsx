@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import SystemBar from "@/components/system-bar/SystemBar";
@@ -8,6 +8,14 @@ import { CommandPalette } from "@/components/shared/CommandPalette";
 import { useDashboardDataContext } from "@/providers/DashboardDataProvider";
 import { deriveGuidance } from "@/lib/guidance";
 import { deriveInsights } from "@/lib/insights";
+import {
+  buildGuideSignalKey,
+  buildTasksSignalKey,
+  isGuideSignalUnseen,
+  isTasksSignalUnseen,
+  markGuideSignalSeen,
+  markTasksSignalSeen,
+} from "@/lib/navSignals";
 import { triggerHaptic } from "@/lib/haptics";
 import { isTouchInEdgeExclusionZone } from "@/lib/gestures";
 import { useGlobalShortcuts } from "@/hooks/useGlobalShortcuts";
@@ -24,12 +32,19 @@ export default function AppLayout({ children }: AppLayoutProps) {
   const { user, profile } = useAuth();
   return (
     <DashboardDataProvider userId={user?.id} timezone={profile?.timezone}>
-      <AppLayoutContent profile={profile}>{children}</AppLayoutContent>
+      <AppLayoutContent userId={user?.id} profile={profile}>{children}</AppLayoutContent>
     </DashboardDataProvider>
   );
 }
 
-function AppLayoutContent({ children, profile }: AppLayoutProps & { profile: ReturnType<typeof useAuth>['profile'] }) {
+function AppLayoutContent({
+  children,
+  userId,
+  profile,
+}: AppLayoutProps & {
+  userId?: string;
+  profile: ReturnType<typeof useAuth>["profile"];
+}) {
   const location = useLocation();
   const navigate = useNavigate();
   useGlobalShortcuts();
@@ -39,11 +54,69 @@ function AppLayoutContent({ children, profile }: AppLayoutProps & { profile: Ret
     void notifyBundleHealthy();
   }, []);
 
-  const { state, activeQuests } = useDashboardDataContext();
-  const guidance = deriveGuidance(state?.quests || [], profile?.timezone || "UTC");
-  const insights = deriveInsights(state?.quests || []);
+  const {
+    state,
+    loading,
+    activeQuests,
+    primaryFocusQuest,
+    completedFocusToday,
+    lastMissedQuest,
+    todayStr,
+  } = useDashboardDataContext();
+  const [seenRevision, setSeenRevision] = useState(0);
+
+  const safeQuests = useMemo(
+    () => (Array.isArray(state?.quests) ? state.quests.filter(Boolean) : []),
+    [state?.quests],
+  );
+  const guideSignalKey = useMemo(() => {
+    if (loading || safeQuests.length === 0) return "";
+    const guidance = deriveGuidance(safeQuests, profile?.timezone || "UTC");
+    const insights = deriveInsights(safeQuests);
+    return buildGuideSignalKey(guidance, insights);
+  }, [loading, safeQuests, profile?.timezone]);
+
+  const tasksSignalKey = useMemo(
+    () =>
+      buildTasksSignalKey({
+        loading,
+        hasFocusToday: Boolean(primaryFocusQuest),
+        completedFocusToday: Boolean(completedFocusToday),
+        hasMissedToRecommit: Boolean(lastMissedQuest),
+        todayStr,
+      }),
+    [loading, primaryFocusQuest, completedFocusToday, lastMissedQuest, todayStr],
+  );
+
+  // Clear indicator dots as soon as the user acknowledges the page.
+  useEffect(() => {
+    if (loading) return;
+    if (location.pathname.startsWith("/mentor") && guideSignalKey) {
+      if (isGuideSignalUnseen(userId, guideSignalKey)) {
+        markGuideSignalSeen(userId, guideSignalKey);
+        setSeenRevision((r) => r + 1);
+      }
+    }
+    if (location.pathname.startsWith("/quests") && tasksSignalKey) {
+      if (isTasksSignalUnseen(userId, tasksSignalKey)) {
+        markTasksSignalSeen(userId, tasksSignalKey);
+        setSeenRevision((r) => r + 1);
+      }
+    }
+  }, [location.pathname, loading, userId, guideSignalKey, tasksSignalKey]);
+
   const activeQuestCount = activeQuests?.length ?? 0;
-  const hasMentorInsight = guidance.length > 0 || insights.length > 0;
+  // Re-evaluate seen state whenever seenRevision bumps.
+  const hasMentorInsight = useMemo(
+    () => isGuideSignalUnseen(userId, guideSignalKey),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [userId, guideSignalKey, seenRevision],
+  );
+  const hasTasksAction = useMemo(
+    () => isTasksSignalUnseen(userId, tasksSignalKey),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [userId, tasksSignalKey, seenRevision],
+  );
   const isOnboarding = Boolean(profile && !profile.has_completed_first_launch);
 
   const touchStartRef = useRef<{ x: number; y: number; time: number; valid: boolean } | null>(null);
@@ -157,6 +230,7 @@ function AppLayoutContent({ children, profile }: AppLayoutProps & { profile: Ret
         <SystemBar
           username={profile?.username ?? "Member"}
           activeQuestCount={activeQuestCount}
+          hasTasksAction={hasTasksAction}
           hasMentorInsight={hasMentorInsight}
         />
       )}
@@ -170,7 +244,7 @@ function AppLayoutContent({ children, profile }: AppLayoutProps & { profile: Ret
         className={
           isOnboarding
             ? "flex-1 min-w-0 h-full overflow-y-auto overflow-x-clip bg-background focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset border-0 shadow-none"
-            : "flex-1 min-w-0 h-full overflow-y-auto overflow-x-clip pt-[env(safe-area-inset-top,0px)] pb-[calc(84px+env(safe-area-inset-bottom,0px))] md:pt-0 md:pb-0 bg-background focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset border-0 shadow-none"
+            : "flex-1 min-w-0 h-full overflow-y-auto overflow-x-clip pt-[env(safe-area-inset-top,0px)] pb-[calc(88px+env(safe-area-inset-bottom,0px))] md:pt-0 md:pb-0 bg-background focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset border-0 shadow-none"
         }
       >
         {children}

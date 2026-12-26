@@ -119,7 +119,7 @@ const VALUE_PILLARS = [
 ] as const;
 
 const INPUT_CLASS =
-  "pl-10 h-12 rounded-2xl border border-input bg-background/90 dark:bg-muted/30 text-sm text-foreground placeholder:text-muted-foreground shadow-2xs transition-[border-color,box-shadow,background-color] focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0";
+  "pl-10 h-12 rounded-[12px] border border-input bg-card text-sm text-foreground placeholder:text-muted-foreground transition-colors focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0";
 
 const Auth = () => {
   const [searchParams] = useSearchParams();
@@ -446,7 +446,7 @@ const Auth = () => {
             <div
               role="group"
               aria-label="Color theme"
-              className="inline-flex items-center gap-0.5 p-1 rounded-2xl bg-card/90 dark:bg-card/85 border border-border backdrop-blur-md shadow-xs ml-auto"
+              className="inline-flex items-center gap-0.5 p-1 rounded-[12px] bg-card border border-border ml-auto"
             >
               {(
                 [

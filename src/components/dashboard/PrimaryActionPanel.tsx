@@ -47,8 +47,7 @@ export function PrimaryActionPanel({
   if (!quest) {
     return (
       <section className="rounded-[20px] border border-dashed border-border p-5 sm:p-7" aria-labelledby="focus-heading">
-        <p className="text-[13px] font-semibold text-kinetic-ink">Today&apos;s focus</p>
-        <h2 id="focus-heading" className="mt-2 text-[20px] font-semibold tracking-tight text-foreground">
+        <h2 id="focus-heading" className="text-[20px] font-semibold tracking-tight text-foreground">
           Begin with one meaningful action.
         </h2>
         <p className="mt-2 max-w-xl text-[15px] text-muted-foreground">
@@ -101,13 +100,9 @@ export function PrimaryActionPanel({
     >
 
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-[13px] font-semibold text-kinetic-ink">
-          <CircleDot className="size-3.5 text-kinetic-ink shrink-0" aria-hidden="true" />
-          <span>Today&apos;s Focus {quest.timeFrame ? `/ ${quest.timeFrame}` : ""}</span>
-          <span className="inline-flex items-center gap-1 text-[12px] font-mono font-medium text-muted-foreground">
-            <Lock className="size-3" aria-hidden="true" />
-            <span>Locked</span>
-          </span>
+        <div className="flex items-center gap-2 text-[12px] font-mono font-medium text-muted-foreground">
+          <Lock className="size-3 shrink-0" aria-hidden="true" />
+          <span>Locked{quest.timeFrame ? ` · ${quest.timeFrame}` : ""}</span>
         </div>
         {onEdit && (
           <button
@@ -179,6 +174,8 @@ interface SwipeToCompleteProps {
   totalSteps?: number;
   accentHandle?: boolean;
   flatTrack?: boolean;
+  large?: boolean;
+  surfaceOnBackground?: boolean;
   className?: string;
 }
 
@@ -190,6 +187,8 @@ export function SwipeToComplete({
   totalSteps = 90,
   accentHandle = false,
   flatTrack = false,
+  large = false,
+  surfaceOnBackground = false,
   className,
 }: SwipeToCompleteProps) {
   const shouldReduceMotion = useReducedMotion();
@@ -211,7 +210,7 @@ export function SwipeToComplete({
   const [thresholdMet, setThresholdMet] = useState(false);
   const [isDone, setIsDone] = useState(false);
 
-  const HANDLE_SIZE = 40;
+  const HANDLE_SIZE = large ? 48 : 40;
   const THRESHOLD = 0.65;
 
   const measureMaxDrag = () => Math.max(0, (trackRef.current?.clientWidth ?? 0) - HANDLE_SIZE - 8);
@@ -489,16 +488,22 @@ export function SwipeToComplete({
       onPointerCancel={handlePointerCancel}
       onLostPointerCapture={handlePointerCancel}
       className={cn(
-        "relative isolate flex h-12 w-full sm:w-64 sm:shrink-0 items-center overflow-hidden rounded-full px-1 text-left touch-none select-none border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring whitespace-nowrap transition-colors duration-150",
-        flatTrack
+        "relative isolate flex w-full sm:w-64 sm:shrink-0 items-center overflow-hidden rounded-full px-1 text-left touch-none select-none border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring whitespace-nowrap transition-colors duration-150",
+        large ? "h-14" : "h-12",
+        surfaceOnBackground
           ? cn(
-              "bg-muted dark:bg-background/75 border-transparent",
-              thresholdMet && !isDone && "border-primary/60",
+              "bg-card border-border hover:border-foreground/30",
+              thresholdMet && !isDone && "border-primary",
             )
-          : cn(
-              "glass-slider-track",
-              thresholdMet && !isDone && "glass-slider-track-ready",
-            ),
+          : flatTrack
+            ? cn(
+                "bg-muted dark:bg-background/75 border-transparent",
+                thresholdMet && !isDone && "border-primary/60",
+              )
+            : cn(
+                "glass-slider-track",
+                thresholdMet && !isDone && "glass-slider-track-ready",
+              ),
         isDone && "border-primary/60 bg-primary/15",
         className,
       )}
@@ -562,7 +567,8 @@ export function SwipeToComplete({
       <span
         ref={handleRef}
         className={cn(
-          "pointer-events-none absolute left-1 top-1/2 isolate flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full",
+          "pointer-events-none absolute left-1 top-1/2 isolate flex -translate-y-1/2 items-center justify-center rounded-full",
+          large ? "h-12 w-12" : "h-10 w-10",
           isDone
             ? "glass-slider-handle-done"
             : accentHandle

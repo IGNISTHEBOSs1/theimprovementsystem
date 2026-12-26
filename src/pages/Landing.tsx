@@ -305,7 +305,6 @@ function TactileThemeToggle() {
 const principles = [
   {
     step: '01',
-    eyebrow: 'DAILY CLARITY',
     title: 'One Focus Each Day',
     what: 'Choose the single highest-impact task before opening anything else.',
     why: 'Completing one decisive task beats checking off twenty trivial errands.',
@@ -314,7 +313,6 @@ const principles = [
   },
   {
     step: '02',
-    eyebrow: 'HABIT STABILITY',
     title: 'Two Supporting Routines',
     what: 'Pair your focus with lightweight daily routines that hold steady on busy days.',
     why: 'Small repeatable habits maintain rhythm without requiring heavy willpower.',
@@ -323,7 +321,6 @@ const principles = [
   },
   {
     step: '03',
-    eyebrow: 'RESILIENT PROGRESS',
     title: 'The ±10% Trajectory Buffer',
     what: 'A built-in safety margin calibrated across your 90-day goal timeline.',
     why: 'Cumulative pace absorbs occasional off-days instead of resetting your work to zero.',
@@ -439,12 +436,6 @@ function PinAndTransformWorkflow() {
     <section ref={sectionRef} id="system-in-practice" className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 md:px-8 py-12 sm:py-20 md:py-24">
       {/* Section Header with Clip Reveal & Atmospheric Lift */}
       <div className="text-left max-w-2xl mb-10 sm:mb-14">
-        <AtmosphericLift yOffset={14}>
-          <p className="text-xs font-mono font-semibold text-muted-foreground tracking-widest uppercase mb-2">
-            How It Works
-          </p>
-        </AtmosphericLift>
-
         <MysteriousClipReveal direction="horizontal" duration={0.8} showLaserGlint={true}>
           <h2 className="font-display font-bold text-2xl sm:text-4xl text-foreground tracking-tight text-left">
             How The System Works In Practice
@@ -1702,12 +1693,6 @@ export default function Landing() {
       {/* -- SECTION: THIS IS FOR YOU IF... -- */}
       <section className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 md:px-8 py-12 sm:py-16">
         <div className="text-left max-w-2xl mb-8 sm:mb-12">
-          <AtmosphericLift yOffset={14}>
-            <p className="text-xs font-mono font-semibold text-muted-foreground tracking-widest uppercase mb-2">
-              WHO THIS IS FOR
-            </p>
-          </AtmosphericLift>
-
           <MysteriousClipReveal direction="horizontal" duration={0.8} showLaserGlint={true}>
             <h2 className="font-display font-bold text-2xl sm:text-4xl text-foreground tracking-tight text-left">
               Built for people who are tired of starting over
@@ -1785,12 +1770,6 @@ export default function Landing() {
       {/* -- SECTION: VISUAL CORE CONCEPT (FRAGILE STREAK VS. PROTECTED TRAJECTORY) -- */}
       <section className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 md:px-8 py-10 sm:py-16">
         <div className="text-left max-w-2xl mb-8 sm:mb-12">
-          <AtmosphericLift yOffset={14}>
-            <p className="text-xs font-mono font-semibold text-muted-foreground tracking-widest uppercase mb-2">
-              THE DIFFERENCE
-            </p>
-          </AtmosphericLift>
-
           <MysteriousClipReveal direction="horizontal" duration={0.8} showLaserGlint={true}>
             <h2 className="font-display font-bold text-2xl sm:text-4xl text-foreground tracking-tight text-left">
               Rigid chains vs. a buffered timeline.
@@ -1880,12 +1859,6 @@ export default function Landing() {
       {/* -- SECTION: THE THREE PILLARS -- */}
       <section id="pillars-section" className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 md:px-8 py-12 sm:py-20 md:py-24">
         <div className="text-left max-w-2xl mb-8 sm:mb-12">
-          <AtmosphericLift yOffset={14}>
-            <p className="text-xs font-mono font-semibold text-muted-foreground tracking-widest uppercase mb-2">
-              THE THREE PILLARS
-            </p>
-          </AtmosphericLift>
-
           <MysteriousClipReveal direction="horizontal" duration={0.8} showLaserGlint={true}>
             <h2 className="font-display font-bold text-2xl sm:text-4xl text-foreground tracking-tight text-left">
               Three rules that keep it sustainable
@@ -1942,9 +1915,6 @@ export default function Landing() {
                     </span>
                   </div>
 
-                  <div className="text-[12px] font-mono text-muted-foreground uppercase tracking-wider mb-1 transition-colors duration-200">
-                    {p.eyebrow}
-                  </div>
                   <h3
                     className={cn(
                       "font-display font-bold text-base sm:text-lg text-foreground mb-3 leading-snug transition-transform duration-300 ease-out origin-left",
@@ -1975,10 +1945,7 @@ export default function Landing() {
       <section className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 md:px-8 py-12 sm:py-16 text-left">
         <AtmosphericLift yOffset={24} duration={0.7}>
           <div className="p-6 sm:p-10 rounded-[20px] border border-foreground/15 dark:border-foreground/10 bg-card/75 backdrop-blur-xl shadow-elevated isolate kinetic-specular-box">
-            <span className="text-xs font-mono font-semibold text-muted-foreground tracking-widest uppercase">
-              THE CORE QUESTION
-            </span>
-            <MysteriousClipReveal direction="horizontal" duration={0.8} showLaserGlint={true} className="my-2 -mx-4 px-4">
+            <MysteriousClipReveal direction="horizontal" duration={0.8} showLaserGlint={true} className="mb-2 -mx-4 px-4">
               <h2 className="font-display font-bold text-2xl sm:text-3xl text-foreground hanging-quote text-left">
                 &ldquo;Why not just use a normal habit tracker?&rdquo;
               </h2>

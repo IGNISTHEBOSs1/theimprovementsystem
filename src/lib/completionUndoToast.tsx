@@ -47,6 +47,7 @@ function defaultShowUndoToast(
     {
       duration: descriptor.duration,
       position: "bottom-center",
+      unstyled: true,
     },
   );
 }
