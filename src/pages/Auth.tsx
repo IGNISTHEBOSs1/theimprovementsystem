@@ -397,9 +397,7 @@ const Auth = () => {
             )}
 
             <div className="flex items-center gap-3.5">
-              <div className="p-2.5 rounded-2xl bg-card border border-border/80 shadow-xs">
-                <SystemLogo size={32} />
-              </div>
+              <SystemLogo size={32} />
               <div>
                 <span className="font-semibold text-xl text-foreground block leading-tight">
                   Kinetic
@@ -421,13 +419,11 @@ const Auth = () => {
 
           <TrajectoryPreview />
 
-          <div className="flex flex-wrap gap-2">
-            {VALUE_PILLARS.map((item) => (
-              <span
-                key={item.title}
-                className="px-3.5 py-1.5 rounded-full border border-border bg-card text-[13px] text-muted-foreground shadow-2xs font-medium"
-              >
-                {item.title}
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-muted-foreground font-medium">
+            {VALUE_PILLARS.map((item, idx) => (
+              <span key={item.title} className="inline-flex items-center gap-2">
+                {idx > 0 && <span aria-hidden="true">·</span>}
+                <span>{item.title}</span>
               </span>
             ))}
           </div>
@@ -510,9 +506,7 @@ const Auth = () => {
               <div className="p-6 sm:p-8 space-y-6">
                 <div className="flex flex-col items-center text-center space-y-2.5">
                   <div className="lg:hidden flex flex-col items-center space-y-1.5">
-                    <div className="p-2.5 rounded-[12px] bg-muted border border-border">
-                      <SystemLogo size={38} />
-                    </div>
+                    <SystemLogo size={38} />
                     <span className="font-semibold text-[15px] text-foreground block">Kinetic</span>
                   </div>
 
@@ -530,9 +524,7 @@ const Auth = () => {
                 <div className="divide-y divide-border/50 border-y border-border/50">
                   {VALUE_PILLARS.map(({ icon: Icon, title, detail }) => (
                     <div key={title} className="flex items-center gap-3.5 py-3">
-                      <div className="size-9 rounded-[12px] bg-primary/10 flex items-center justify-center shrink-0">
-                        <Icon className="size-4 text-kinetic-ink" aria-hidden="true" />
-                      </div>
+                      <Icon className="size-4 text-kinetic-ink shrink-0" aria-hidden="true" />
                       <div className="min-w-0">
                         <h3 className="font-semibold text-[13px] sm:text-sm text-foreground leading-tight">
                           {title}
@@ -578,10 +570,8 @@ const Auth = () => {
               /* ── 2. CREDENTIAL AUTHENTICATION TERMINAL ── */
               <>
                 <div className="px-6 py-5 text-center bg-muted/40 border-b border-border space-y-1.5">
-                  <div className="flex flex-col items-center justify-center mb-1.5 lg:hidden">
-                    <div className="p-2 rounded-[12px] bg-muted border border-border mb-1.5">
-                      <SystemLogo size={30} />
-                    </div>
+                  <div className="flex flex-col items-center justify-center gap-1.5 mb-1.5 lg:hidden">
+                    <SystemLogo size={30} />
                     <span className="font-semibold text-[15px] text-foreground block">Kinetic</span>
                   </div>
 

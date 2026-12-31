@@ -287,10 +287,7 @@ export default function Dashboard() {
   if (profileError || !profile) {
     return (
       <div className="max-w-[1120px] mx-auto w-full px-5 sm:px-6 lg:px-8 pt-4 pb-8 sm:py-8">
-        <section
-          className="rounded-[20px] bg-card p-6 sm:p-8"
-          aria-label="Profile unavailable"
-        >
+        <section className="py-2" aria-label="Profile unavailable">
           <h2 className="text-[20px] font-semibold tracking-tight text-foreground">
             We couldn&apos;t load your profile.
           </h2>
@@ -316,10 +313,7 @@ export default function Dashboard() {
   if (error) {
     return (
       <div className="max-w-[1120px] mx-auto w-full px-5 sm:px-6 lg:px-8 pt-4 pb-8 sm:py-8">
-        <section
-          className="rounded-[20px] bg-card p-6 sm:p-8"
-          aria-label="Progress unavailable"
-        >
+        <section className="py-2" aria-label="Progress unavailable">
           <h2 className="text-[20px] font-semibold tracking-tight text-foreground">
             We couldn&apos;t load your progress.
           </h2>
@@ -662,10 +656,10 @@ export default function Dashboard() {
                         role="region"
                         aria-label="Early Access Pro preview status"
                         className={cn(
-                          "rounded-[20px] border pl-4 pr-2 py-2 flex items-center justify-between gap-2 text-[13px]",
+                          "border-y py-2.5 flex items-center justify-between gap-2 text-[13px]",
                           reverseTrial.inReminderWindow
-                            ? "border-primary/40 bg-card text-foreground"
-                            : "border-border bg-card text-muted-foreground",
+                            ? "border-primary/40 text-foreground"
+                            : "border-border text-muted-foreground",
                         )}
                       >
                         <p className="leading-snug min-w-0 py-1.5">
@@ -737,10 +731,10 @@ export default function Dashboard() {
                   >
                     <DashboardActivityCard cells={matrixCells} />
 
-                    <div className="rounded-[20px] border border-border bg-card divide-y divide-border overflow-hidden">
+                    <div className="border-y border-border divide-y divide-border">
                       <Link
                         to="/mentor"
-                        className="min-h-[64px] px-4 py-3 flex items-center justify-between gap-4 hover:bg-muted/60 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                        className="min-h-[64px] px-1 py-3 flex items-center justify-between gap-4 hover:bg-muted/40 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                       >
                         <div className="flex items-center gap-3.5 min-w-0">
                           <MessageSquare className="size-5 text-muted-foreground shrink-0" aria-hidden="true" />
@@ -758,7 +752,7 @@ export default function Dashboard() {
 
                       <Link
                         to="/profile/history"
-                        className="min-h-[64px] px-4 py-3 flex items-center justify-between gap-4 hover:bg-muted/60 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                        className="min-h-[64px] px-1 py-3 flex items-center justify-between gap-4 hover:bg-muted/40 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                       >
                         <div className="flex items-center gap-3.5 min-w-0">
                           <History className="size-5 text-muted-foreground shrink-0" aria-hidden="true" />

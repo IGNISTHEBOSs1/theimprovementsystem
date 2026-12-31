@@ -16,13 +16,11 @@ export function DailyClosureCard({
       animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={{ opacity: 0, y: -6, scale: 0.985 }}
       transition={TIS_SPRINGS.settle}
-      className="rounded-[20px] milled-slab p-5 sm:p-7 border border-primary/25 bg-primary/[0.03]"
+      className="py-2"
       aria-labelledby="closure-heading"
     >
       <div className="flex items-center gap-2.5">
-        <span className="flex size-7 items-center justify-center rounded-[12px] bg-primary/10 text-kinetic-ink border border-primary/20 shrink-0">
-          <CheckCircle2 className="size-4" aria-hidden="true" />
-        </span>
+        <CheckCircle2 className="size-5 text-kinetic-ink shrink-0" aria-hidden="true" />
         <h2
           id="closure-heading"
           className="text-[20px] font-semibold tracking-tight text-foreground"
@@ -31,14 +29,11 @@ export function DailyClosureCard({
         </h2>
       </div>
 
-      <div className="mt-3 flex flex-wrap items-center gap-3">
-        <span className="inline-flex items-center gap-1.5 rounded-[12px] bg-muted border border-border px-3 py-1 text-[12px] font-mono text-foreground font-medium">
-          <CheckCircle2 className="size-3.5 text-kinetic-ink" aria-hidden="true" />
-          <span className="tabular-nums font-semibold">{completedToday}</span> {completedToday === 1 ? "task" : "tasks"} completed today
-        </span>
-      </div>
+      <p className="mt-2.5 inline-flex items-center gap-1.5 text-[13px] font-mono text-foreground font-medium">
+        <span className="tabular-nums font-semibold">{completedToday}</span> {completedToday === 1 ? "task" : "tasks"} completed today
+      </p>
 
-      <p className="mt-2.5 max-w-xl text-body-sm text-muted-foreground">
+      <p className="mt-2 max-w-xl text-body-sm text-muted-foreground">
         Rest and recharge. Today&apos;s progress is saved.
       </p>
     </motion.section>

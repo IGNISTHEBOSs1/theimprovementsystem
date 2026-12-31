@@ -499,32 +499,32 @@ export default function Subscription() {
               <h2 className="text-[16px] font-semibold text-foreground px-1">
                 Free vs. Pro
               </h2>
-              <div className="rounded-[20px] border border-border bg-card divide-y divide-border text-[14px]">
-                <div className="px-5 py-3.5 flex items-center justify-between gap-4">
+              <div className="border-y border-border divide-y divide-border text-[14px]">
+                <div className="px-1 py-3.5 flex items-center justify-between gap-4">
                   <span className="text-foreground">1 focus + 5 routines</span>
                   <span className="text-muted-foreground font-mono text-[12px]">Free &amp; Pro</span>
                 </div>
-                <div className="px-5 py-3.5 flex items-center justify-between gap-4">
+                <div className="px-1 py-3.5 flex items-center justify-between gap-4">
                   <span className="text-foreground">Goal length</span>
                   <span className="text-muted-foreground font-mono text-[12px]">
                     {FREE_HORIZON_DAYS}d / {PRO_HORIZON_DAYS}d
                   </span>
                 </div>
-                <div className="px-5 py-3.5 flex items-center justify-between gap-4">
+                <div className="px-1 py-3.5 flex items-center justify-between gap-4">
                   <span className="text-foreground">Extra days built in</span>
                   <span className="text-muted-foreground font-mono text-[12px]">
                     {FREE_FLEX_DAYS}d / {PRO_FLEX_DAYS}d
                   </span>
                 </div>
-                <div className="px-5 py-3.5 flex items-center justify-between gap-4">
+                <div className="px-1 py-3.5 flex items-center justify-between gap-4">
                   <span className="text-foreground">Cloud sync</span>
                   <span className="text-muted-foreground font-mono text-[12px]">Free &amp; Pro</span>
                 </div>
-                <div className="px-5 py-3.5 flex items-center justify-between gap-4">
+                <div className="px-1 py-3.5 flex items-center justify-between gap-4">
                   <span className="text-foreground">JSON data export</span>
                   <span className="text-muted-foreground font-mono text-[12px]">Free &amp; Pro</span>
                 </div>
-                <div className="px-5 py-3.5 flex items-center justify-between gap-4">
+                <div className="px-1 py-3.5 flex items-center justify-between gap-4">
                   <span className="text-foreground">Guide shifts &amp; forecast scrub</span>
                   <span className="text-kinetic-ink font-mono text-[12px] font-semibold">Pro</span>
                 </div>

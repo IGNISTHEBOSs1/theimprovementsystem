@@ -26,10 +26,8 @@ function HistoryItem({ quest }: { quest: Quest }) {
       <div className="flex min-w-0 items-start gap-3 sm:items-center flex-1">
         <div
           className={cn(
-            "flex size-7 shrink-0 items-center justify-center rounded-[12px] mt-0.5 sm:mt-0 border transition-colors",
-            isCompleted
-              ? "bg-primary/15 text-kinetic-ink border-primary/30"
-              : "bg-muted text-muted-foreground border-border"
+            "flex size-5 shrink-0 items-center justify-center mt-0.5 sm:mt-0 transition-colors",
+            isCompleted ? "text-kinetic-ink" : "text-muted-foreground"
           )}
           aria-hidden="true"
         >
@@ -63,9 +61,9 @@ function HistoryItem({ quest }: { quest: Quest }) {
           {/* Clear Goal Connection with Full Naturally Wrapping Name */}
           {quest.linkedToGoal && quest.goalName && (
             <div className="flex items-start gap-1.5 text-[13px] text-muted-foreground pt-0.5">
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[12px] font-mono font-semibold border border-primary/20 bg-primary/10 text-primary shrink-0 mt-0.5">
-                <Target className="size-2.5 shrink-0" aria-hidden="true" />
-                <span>Goal</span>
+              <span className="inline-flex items-center gap-1 text-[12px] font-mono font-semibold text-primary shrink-0 mt-0.5">
+                <Target className="size-3 shrink-0" aria-hidden="true" />
+                <span>Goal:</span>
               </span>
               <p className="text-[13px] text-foreground/90 font-medium break-words leading-relaxed">
                 {quest.goalName}
@@ -160,7 +158,7 @@ export default function QuestHistory() {
           </div>
         ) : error ? (
           <section
-            className="rounded-[20px] border border-border bg-card p-6"
+            className="py-2"
             aria-label="Task history unavailable"
           >
             <p className="text-[13px] font-semibold text-muted-foreground">Your history</p>
@@ -176,7 +174,7 @@ export default function QuestHistory() {
             </Button>
           </section>
         ) : resolved.length === 0 ? (
-          <section className="rounded-[20px] border border-border bg-card p-6 text-center" aria-label="No task history yet">
+          <section className="py-8 text-center" aria-label="No task history yet">
             <p className="text-body-md text-muted-foreground">
               Nothing here yet. Completed and unlogged tasks will appear here as you resolve them.
             </p>
@@ -279,7 +277,7 @@ export default function QuestHistory() {
                 </ul>
               </div>
             ) : (
-              <div className="milled-slab rounded-[20px] p-8 text-center">
+              <div className="py-8 text-center">
                 <p className="text-body-sm text-muted-foreground">
                   No tasks match {search ? `"${search}"` : "this filter"}.
                 </p>

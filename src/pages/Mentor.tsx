@@ -247,7 +247,7 @@ export default function Mentor() {
       <div className="max-w-[1120px] mx-auto w-full min-w-0 px-5 sm:px-6 lg:px-8 pt-4 pb-8 sm:py-8">
         <PageHeader title="History unavailable" />
         <section
-          className="milled-slab rounded-[20px] border border-border bg-card p-5 sm:p-6"
+          className="py-2"
           aria-label="Guide unavailable"
         >
           <h2 className="text-[17px] font-semibold leading-[1.25] text-foreground">
@@ -648,7 +648,7 @@ export default function Mentor() {
         <PageHeader title="Start logging" />
         <section
           aria-label="No patterns yet"
-          className="rounded-[20px] border border-border bg-card px-5 py-7 sm:p-8 flex flex-col items-start gap-4 max-w-lg"
+          className="py-4 flex flex-col items-start gap-4 max-w-lg"
         >
           <MessageSquare className="size-6 text-kinetic-ink" strokeWidth={1.75} aria-hidden="true" />
           <div className="space-y-1.5">
@@ -980,7 +980,7 @@ export default function Mentor() {
         <motion.section
           variants={shouldReduceMotion ? undefined : itemVariants}
           aria-label="No patterns right now"
-          className="rounded-[20px] border border-border bg-card p-5 sm:p-6 space-y-3"
+          className="py-2 space-y-3"
         >
           <h2 className="text-[17px] font-semibold leading-[1.25] text-foreground">
             Nothing flagged right now
@@ -1158,7 +1158,7 @@ export default function Mentor() {
             </span>
           </div>
 
-          <div className="space-y-2.5">
+          <div className="border-y border-border divide-y divide-border">
             <AnimatePresence initial={false}>
               {visibleSecondary.map((item) => {
                 const spec = buildGuideVisualSpec(item, evidenceBundle);
@@ -1182,13 +1182,13 @@ export default function Mentor() {
                     initial={shouldReduceMotion ? false : { opacity: 0 }}
                     animate={{ opacity: 1 }}
                     exit={shouldReduceMotion ? undefined : { opacity: 0 }}
-                    className="isolate min-w-0 rounded-[16px] border border-border bg-card"
+                    className="isolate min-w-0"
                   >
                     <button
                       type="button"
                       onClick={() => toggleSecondaryKey(item.key)}
                       aria-expanded={isExpanded}
-                      className="w-full min-h-[60px] py-3 px-4 flex items-center justify-between gap-3 rounded-[16px] text-left hover:bg-muted/40 active:scale-[0.995] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                      className="w-full min-h-[60px] py-3.5 px-1 flex items-center justify-between gap-3 text-left hover:bg-muted/40 active:scale-[0.995] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                     >
                       <div className="min-w-0 flex-1 space-y-1">
                         <span
@@ -1210,19 +1210,17 @@ export default function Mentor() {
                         </span>
                       </div>
 
-                      <span className="size-8 rounded-[10px] border border-border/70 bg-muted/40 flex items-center justify-center shrink-0">
-                        <ChevronDown
-                          className={cn(
-                            "size-4 text-muted-foreground transition-transform duration-200",
-                            isExpanded && "rotate-180",
-                          )}
-                          aria-hidden="true"
-                        />
-                      </span>
+                      <ChevronDown
+                        className={cn(
+                          "size-4 text-muted-foreground shrink-0 transition-transform duration-200",
+                          isExpanded && "rotate-180",
+                        )}
+                        aria-hidden="true"
+                      />
                     </button>
 
                     {isExpanded && (
-                      <div className="px-4 pb-4 pt-3 border-t border-border/60 space-y-3 min-w-0">
+                      <div className="px-1 pb-4 pt-2 space-y-3 min-w-0">
                         <InsightVisual diagram={spec.diagram} compact />
 
                         <div className="space-y-1 min-w-0">

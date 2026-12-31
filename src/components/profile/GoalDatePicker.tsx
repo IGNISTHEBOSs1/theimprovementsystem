@@ -135,8 +135,8 @@ export function GoalDatePicker({
         })}
       </div>
 
-      {/* Kinetic flat calendar card */}
-      <div className="rounded-[16px] border border-border bg-background p-3 sm:p-4 space-y-3">
+      {/* Unboxed calendar inside Profile card */}
+      <div className="border-t border-border/60 pt-3 space-y-3">
         <div className="flex items-center justify-between gap-2">
           <button
             type="button"

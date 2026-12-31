@@ -176,13 +176,11 @@ export function QuestCard({ quest, completing, onComplete, onEdit, onReschedule,
                   onReschedule!(quest.id);
                 }}
                 disabled={cancelling || completing}
-                className="size-11 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-[12px] text-muted-foreground hover:text-foreground active:scale-[0.97] transition-colors duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group/btn"
+                className="size-11 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-[12px] text-muted-foreground hover:text-foreground hover:bg-muted/60 active:scale-[0.97] transition-colors duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 title="Reschedule to tomorrow"
                 aria-label={`Reschedule "${quest.title}" to tomorrow`}
               >
-                <span className="size-9 rounded-[10px] border border-border/70 bg-muted/40 group-hover/btn:bg-muted group-hover/btn:border-border flex items-center justify-center transition-colors">
-                  <CalendarClock className="size-4" aria-hidden="true" />
-                </span>
+                <CalendarClock className="size-4" aria-hidden="true" />
               </button>
             )}
             {canEdit && (
@@ -193,13 +191,11 @@ export function QuestCard({ quest, completing, onComplete, onEdit, onReschedule,
                   onEdit!(quest);
                 }}
                 disabled={cancelling || completing}
-                className="size-11 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-[12px] text-muted-foreground hover:text-foreground active:scale-[0.97] transition-colors duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group/btn"
+                className="size-11 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-[12px] text-muted-foreground hover:text-foreground hover:bg-muted/60 active:scale-[0.97] transition-colors duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 title="Edit task"
                 aria-label={`Edit task "${quest.title}"`}
               >
-                <span className="size-9 rounded-[10px] border border-border/70 bg-muted/40 group-hover/btn:bg-muted group-hover/btn:border-border flex items-center justify-center transition-colors">
-                  <Pencil className="size-4" aria-hidden="true" />
-                </span>
+                <Pencil className="size-4" aria-hidden="true" />
               </button>
             )}
             {canCancel && (
@@ -210,13 +206,11 @@ export function QuestCard({ quest, completing, onComplete, onEdit, onReschedule,
                   onCancel!(quest.id);
                 }}
                 disabled={cancelling || completing}
-                className="size-11 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-[12px] text-muted-foreground hover:text-destructive active:scale-[0.97] transition-colors duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group/btn"
+                className="size-11 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-[12px] text-muted-foreground hover:text-destructive hover:bg-destructive/10 active:scale-[0.97] transition-colors duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 title="Delete task"
                 aria-label={`Delete task "${quest.title}"`}
               >
-                <span className="size-9 rounded-[10px] border border-border/70 bg-muted/40 group-hover/btn:bg-destructive/10 group-hover/btn:border-destructive/40 flex items-center justify-center transition-colors">
-                  <Trash2 className="size-4" aria-hidden="true" />
-                </span>
+                <Trash2 className="size-4" aria-hidden="true" />
               </button>
             )}
           </div>
@@ -260,13 +254,11 @@ export function QuestCard({ quest, completing, onComplete, onEdit, onReschedule,
                     onReschedule!(quest.id);
                   }}
                   disabled={cancelling || completing || isCompleted}
-                  className="size-11 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-[12px] text-muted-foreground hover:text-foreground active:scale-[0.97] transition-colors duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group/btn"
+                  className="size-11 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-[12px] text-muted-foreground hover:text-foreground hover:bg-muted/60 active:scale-[0.97] transition-colors duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   title="Reschedule to tomorrow"
                   aria-label={`Reschedule "${quest.title}" to tomorrow`}
                 >
-                  <span className="size-9 rounded-[10px] border border-border/70 bg-muted/40 group-hover/btn:bg-muted group-hover/btn:border-border flex items-center justify-center transition-colors">
-                    <CalendarClock className="size-4" aria-hidden="true" />
-                  </span>
+                  <CalendarClock className="size-4" aria-hidden="true" />
                 </button>
               )}
               {canEdit && (
@@ -277,13 +269,11 @@ export function QuestCard({ quest, completing, onComplete, onEdit, onReschedule,
                     onEdit!(quest);
                   }}
                   disabled={cancelling || completing || isCompleted}
-                  className="size-11 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-[12px] text-muted-foreground hover:text-foreground active:scale-[0.97] transition-colors duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group/btn"
+                  className="size-11 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-[12px] text-muted-foreground hover:text-foreground hover:bg-muted/60 active:scale-[0.97] transition-colors duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   title="Edit task"
                   aria-label={`Edit task "${quest.title}"`}
                 >
-                  <span className="size-9 rounded-[10px] border border-border/70 bg-muted/40 group-hover/btn:bg-muted group-hover/btn:border-border flex items-center justify-center transition-colors">
-                    <Pencil className="size-4" aria-hidden="true" />
-                  </span>
+                  <Pencil className="size-4" aria-hidden="true" />
                 </button>
               )}
               {canCancel && (
@@ -294,13 +284,11 @@ export function QuestCard({ quest, completing, onComplete, onEdit, onReschedule,
                     onCancel!(quest.id);
                   }}
                   disabled={cancelling || completing || isCompleted}
-                  className="size-11 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-[12px] text-muted-foreground hover:text-destructive active:scale-[0.97] transition-colors duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group/btn"
+                  className="size-11 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-[12px] text-muted-foreground hover:text-destructive hover:bg-destructive/10 active:scale-[0.97] transition-colors duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   title="Delete task"
                   aria-label={`Delete task "${quest.title}"`}
                 >
-                  <span className="size-9 rounded-[10px] border border-border/70 bg-muted/40 group-hover/btn:bg-destructive/10 group-hover/btn:border-destructive/40 flex items-center justify-center transition-colors">
-                    <Trash2 className="size-4" aria-hidden="true" />
-                  </span>
+                  <Trash2 className="size-4" aria-hidden="true" />
                 </button>
               )}
             </div>

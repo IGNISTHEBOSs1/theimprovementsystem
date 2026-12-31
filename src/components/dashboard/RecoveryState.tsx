@@ -32,7 +32,7 @@ export function RecoveryState({ onChooseQuest, lastMissedQuest, onRecommit }: Re
       animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={{ opacity: 0, y: -6, scale: 0.985 }}
       transition={TIS_SPRINGS.settle}
-      className="isolate rounded-[20px] border border-border/80 bg-card p-5 sm:p-6 milled-slab"
+      className="py-2"
       aria-labelledby="recovery-heading"
     >
       <h2 id="recovery-heading" className="text-lg font-bold text-foreground">You can begin again from here.</h2>

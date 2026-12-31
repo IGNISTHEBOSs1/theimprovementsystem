@@ -61,9 +61,7 @@ class InnerRouteErrorBoundary extends Component<InnerProps, State> {
       return (
         <div className="flex min-h-[60vh] w-full items-center justify-center px-5 py-12">
           <div className="w-full max-w-md rounded-[20px] border border-border bg-card p-8 text-center animate-fade-in">
-            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-warning/10 text-warning">
-              <AlertTriangle className="h-6 w-6" />
-            </div>
+            <AlertTriangle className="mx-auto mb-4 h-7 w-7 text-warning" aria-hidden="true" />
 
             <h2 className="text-xl font-semibold tracking-tight text-foreground">
               {isChunk ? "System Update Detected" : "Unable to load this view"}

@@ -46,7 +46,7 @@ export function PrimaryActionPanel({
 
   if (!quest) {
     return (
-      <section className="rounded-[20px] border border-dashed border-border p-5 sm:p-7" aria-labelledby="focus-heading">
+      <section className="py-2" aria-labelledby="focus-heading">
         <h2 id="focus-heading" className="text-[20px] font-semibold tracking-tight text-foreground">
           Begin with one meaningful action.
         </h2>
@@ -100,11 +100,9 @@ export function PrimaryActionPanel({
             disabled={completing}
             aria-label={`Edit focus "${quest.title}"`}
             title="Edit task"
-            className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] -my-2 -mr-2 rounded-[12px] text-muted-foreground hover:text-foreground transition-colors active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group/btn"
+            className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] -my-2 -mr-2 rounded-[12px] text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <span className="size-9 rounded-[10px] border border-border/70 bg-muted/40 group-hover/btn:bg-muted group-hover/btn:border-border flex items-center justify-center transition-colors">
-              <Pencil className="size-4" aria-hidden="true" />
-            </span>
+            <Pencil className="size-4" aria-hidden="true" />
           </button>
         )}
       </div>

@@ -179,9 +179,7 @@ export default function ComparisonTable({ onSelectPlan }: ComparisonTableProps) 
                   {/* Middle Column: Other Habit Apps */}
                   <TableHead className="w-[31%] border-b border-foreground/15 dark:border-foreground/10 text-left align-bottom p-3.5 sm:p-4 bg-transparent">
                     <div className="flex flex-col items-start gap-1.5 py-1">
-                      <div className="size-7 sm:size-8 rounded-xl bg-muted/60 border border-foreground/15 dark:border-foreground/10 flex items-center justify-center text-muted-foreground backdrop-blur-md">
-                        <Flame className="size-3.5 sm:size-4 text-muted-foreground" aria-hidden="true" />
-                      </div>
+                      <Flame className="size-4 text-muted-foreground" aria-hidden="true" />
                       <span className="text-xs sm:text-sm font-display font-semibold text-muted-foreground">
                         Conventional Apps
                       </span>
@@ -194,9 +192,7 @@ export default function ComparisonTable({ onSelectPlan }: ComparisonTableProps) 
                   {/* Right Column: Kinetic */}
                   <TableHead className="w-[31%] border-b border-foreground/15 dark:border-foreground/10 text-left align-bottom p-3.5 sm:p-4 bg-foreground/[0.06] dark:bg-foreground/[0.04] border-l border-foreground/15 dark:border-foreground/10">
                     <div className="flex flex-col items-start gap-1.5 py-1">
-                      <div className="p-1 rounded-xl bg-card/80 border border-foreground/20 backdrop-blur-md">
-                        <SystemLogo size={24} />
-                      </div>
+                      <SystemLogo size={24} />
                       <span className="text-xs sm:text-sm font-display font-bold text-foreground">
                         Kinetic
                       </span>

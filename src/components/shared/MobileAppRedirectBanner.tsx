@@ -55,9 +55,7 @@ export function MobileAppRedirectBanner() {
       >
         <div className="max-w-md mx-auto rounded-[20px] border border-primary/40 bg-card p-3 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="size-8 rounded-[12px] bg-primary/15 border border-primary/30 flex items-center justify-center text-kinetic-ink shrink-0">
-              <Smartphone className="size-4" />
-            </div>
+            <Smartphone className="size-4 text-kinetic-ink shrink-0" aria-hidden="true" />
             <div className="min-w-0">
               <p className="text-[13px] font-semibold text-foreground truncate">
                 Kinetic for Mobile

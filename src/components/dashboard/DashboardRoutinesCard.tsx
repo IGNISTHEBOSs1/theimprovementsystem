@@ -130,11 +130,9 @@ function ActiveRoutineRow({
           disabled={completing || marking}
           aria-label={`Reschedule "${quest.title}" to tomorrow`}
           title="Move to tomorrow"
-          className="size-11 flex items-center justify-center rounded-[12px] text-muted-foreground hover:text-foreground active:scale-[0.97] transition-colors cursor-pointer disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group/btn"
+          className="size-11 flex items-center justify-center rounded-[12px] text-muted-foreground hover:text-foreground hover:bg-muted/60 active:scale-[0.97] transition-colors cursor-pointer disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <span className="size-9 rounded-[10px] border border-border/70 bg-muted/40 group-hover/btn:bg-muted group-hover/btn:border-border flex items-center justify-center transition-colors">
-            <CalendarClock className="size-4" aria-hidden="true" />
-          </span>
+          <CalendarClock className="size-4" aria-hidden="true" />
         </button>
         <button
           type="button"
@@ -145,11 +143,9 @@ function ActiveRoutineRow({
           disabled={completing || marking}
           aria-label={`Edit routine "${quest.title}"`}
           title="Edit routine"
-          className="size-11 flex items-center justify-center rounded-[12px] text-muted-foreground hover:text-foreground active:scale-[0.97] transition-colors cursor-pointer disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group/btn"
+          className="size-11 flex items-center justify-center rounded-[12px] text-muted-foreground hover:text-foreground hover:bg-muted/60 active:scale-[0.97] transition-colors cursor-pointer disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <span className="size-9 rounded-[10px] border border-border/70 bg-muted/40 group-hover/btn:bg-muted group-hover/btn:border-border flex items-center justify-center transition-colors">
-            <Pencil className="size-4" aria-hidden="true" />
-          </span>
+          <Pencil className="size-4" aria-hidden="true" />
         </button>
       </div>
     </motion.li>

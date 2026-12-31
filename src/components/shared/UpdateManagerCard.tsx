@@ -100,9 +100,7 @@ export function UpdateManagerCard() {
       <div className="apple-grouped-card divide-y divide-border">
         <div className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="apple-icon-badge bg-primary/15 border border-primary/30 text-kinetic-ink">
-              <RefreshCw className="size-4" aria-hidden="true" />
-            </div>
+            <RefreshCw className="size-4 text-kinetic-ink shrink-0" aria-hidden="true" />
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-[15px] font-semibold text-foreground tracking-tight block">

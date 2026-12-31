@@ -646,8 +646,8 @@ export function OnboardingFlow({ onComplete, isAuthenticated = false }: Onboardi
                 </div>
               </div>
 
-              {/* Goal Input Card */}
-              <div className="rounded-[20px] border border-border bg-card p-4 space-y-2">
+              {/* Unboxed Goal Input */}
+              <div className="space-y-2">
                 <label htmlFor="start-goal-input" className="sr-only">
                   Your goal
                 </label>
@@ -673,7 +673,7 @@ export function OnboardingFlow({ onComplete, isAuthenticated = false }: Onboardi
                   }}
                   placeholder="e.g. Run a 5K or pass finals"
                   className={cn(
-                    "w-full resize-none rounded-[12px] border border-transparent bg-muted/45 p-3.5 text-[15px] text-foreground placeholder:text-muted-foreground focus:bg-background focus:border-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring leading-relaxed transition-colors",
+                    "w-full resize-none rounded-[12px] border border-border bg-card p-3.5 text-[15px] text-foreground placeholder:text-muted-foreground focus:bg-background focus:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring leading-relaxed transition-colors",
                     isOverLimit && "border-destructive focus-visible:ring-destructive",
                   )}
                 />
@@ -797,8 +797,8 @@ export function OnboardingFlow({ onComplete, isAuthenticated = false }: Onboardi
                 </p>
               </div>
 
-              {/* Today's 1 Focus Input */}
-              <div className="rounded-[20px] border border-border bg-card p-4 space-y-3">
+              {/* Unboxed Today's 1 Focus Input */}
+              <div className="space-y-2.5">
                 <label htmlFor="start-focus-input" className="sr-only">
                   Today&apos;s focus
                 </label>
@@ -816,11 +816,11 @@ export function OnboardingFlow({ onComplete, isAuthenticated = false }: Onboardi
                     }
                   }}
                   placeholder="Pick or write one step for today"
-                  className="min-h-[48px] h-12 rounded-[12px] border-border bg-background px-3.5 text-[15px] font-medium focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring"
+                  className="min-h-[48px] h-12 rounded-[12px] border-border bg-card px-3.5 text-[15px] font-medium focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring"
                   autoFocus
                 />
 
-                <div className="flex items-center justify-between gap-2 text-[12px] font-mono text-muted-foreground">
+                <div className="flex items-center justify-between gap-2 text-[12px] font-mono text-muted-foreground px-0.5">
                   <span>1 Focus slot · Linked to goal</span>
                   <span className="text-kinetic-ink tabular-nums">
                     Day 1 / {state.horizonDays}
@@ -924,7 +924,7 @@ export function OnboardingFlow({ onComplete, isAuthenticated = false }: Onboardi
               </div>
 
               {/* Live 1 Focus + 0..5 Routines Visual Capacity Bar */}
-              <div className="flex items-center justify-between gap-3 rounded-[16px] border border-border bg-card px-4 py-3">
+              <div className="flex items-center justify-between gap-3 py-1">
                 <div className="flex items-center gap-2 text-[13px] font-medium text-foreground min-w-0">
                   <span className="text-kinetic-ink font-semibold">1 Focus</span>
                   <span className="text-muted-foreground" aria-hidden="true">·</span>

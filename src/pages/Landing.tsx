@@ -1042,10 +1042,8 @@ export default function Landing() {
         <header className="w-full kinetic-glass-island rounded-2xl md:rounded-full px-3.5 sm:px-5 py-2 sm:py-2.5 transition-colors duration-200">
           <div className="flex items-center justify-between gap-3 sm:gap-4">
             <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-              <div className="p-1 rounded-xl bg-card/90 border border-foreground/15 dark:border-foreground/10 shadow-xs shrink-0 backdrop-blur-md">
-                <SystemLogo size={22} className="sm:hidden" />
-                <SystemLogo size={26} className="hidden sm:block" />
-              </div>
+              <SystemLogo size={22} className="sm:hidden shrink-0" />
+              <SystemLogo size={26} className="hidden sm:block shrink-0" />
               <div className="min-w-0 flex items-center gap-2">
                 <span className="font-display font-extrabold text-xs sm:text-sm tracking-tight text-foreground uppercase truncate">
                   Kinetic
@@ -1692,9 +1690,7 @@ export default function Landing() {
         <TelemetryStaggerContainer staggerDelay={0.08} className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
           <TelemetryStaggerItem>
             <div className="p-4 sm:p-5 rounded-[20px] border border-foreground/15 dark:border-foreground/10 bg-card/60 backdrop-blur-xl shadow-card kinetic-specular-box flex items-start gap-3 h-full">
-              <div className="size-8 rounded-xl bg-muted/80 border border-border/80 flex items-center justify-center shrink-0 mt-0.5 text-foreground">
-                <RotateCcw className="size-4" />
-              </div>
+              <RotateCcw className="size-4 text-foreground shrink-0 mt-1" aria-hidden="true" />
               <div>
                 <h3 className="font-display font-semibold text-sm sm:text-base text-foreground">
                   One sick day resets weeks of work to zero
@@ -1708,9 +1704,7 @@ export default function Landing() {
 
           <TelemetryStaggerItem>
             <div className="p-4 sm:p-5 rounded-[20px] border border-foreground/15 dark:border-foreground/10 bg-card/60 backdrop-blur-xl shadow-card kinetic-specular-box flex items-start gap-3 h-full">
-              <div className="size-8 rounded-xl bg-muted/80 border border-border/80 flex items-center justify-center shrink-0 mt-0.5 text-foreground">
-                <Layers className="size-4" />
-              </div>
+              <Layers className="size-4 text-foreground shrink-0 mt-1" aria-hidden="true" />
               <div>
                 <h3 className="font-display font-semibold text-sm sm:text-base text-foreground">
                   To-do lists turn into an overdue wall of guilt
@@ -1724,9 +1718,7 @@ export default function Landing() {
 
           <TelemetryStaggerItem>
             <div className="p-4 sm:p-5 rounded-[20px] border border-foreground/15 dark:border-foreground/10 bg-card/60 backdrop-blur-xl shadow-card kinetic-specular-box flex items-start gap-3 h-full">
-              <div className="size-8 rounded-xl bg-muted/80 border border-border/80 flex items-center justify-center shrink-0 mt-0.5 text-foreground">
-                <TrendingUp className="size-4" />
-              </div>
+              <TrendingUp className="size-4 text-foreground shrink-0 mt-1" aria-hidden="true" />
               <div>
                 <h3 className="font-display font-semibold text-sm sm:text-base text-foreground">
                   No clear finish line—just endless boxes
@@ -1740,9 +1732,7 @@ export default function Landing() {
 
           <TelemetryStaggerItem>
             <div className="p-4 sm:p-5 rounded-[20px] border border-foreground/15 dark:border-foreground/10 bg-card/60 backdrop-blur-xl shadow-card kinetic-specular-box flex items-start gap-3 h-full">
-              <div className="size-8 rounded-xl bg-muted/80 border border-border/80 flex items-center justify-center shrink-0 mt-0.5 text-foreground">
-                <ShieldCheck className="size-4" />
-              </div>
+              <ShieldCheck className="size-4 text-foreground shrink-0 mt-1" aria-hidden="true" />
               <div>
                 <h3 className="font-display font-semibold text-sm sm:text-base text-foreground">
                   Rigid daily schedules snap on real life
@@ -1784,7 +1774,7 @@ export default function Landing() {
                 </h3>
 
                 {/* Visual Timeline Diagram */}
-                <div className="p-3 rounded-[12px] bg-background/80 border border-border/60 font-mono text-[12px] mb-4 space-y-2 tabular-nums">
+                <div className="border-y border-border/60 py-2.5 font-mono text-[12px] mb-4 space-y-2 tabular-nums">
                   <div className="flex items-center justify-between text-muted-foreground">
                     <span className="flex items-center gap-1"><CheckCircle2 className="size-3 text-foreground" /> D1</span>
                     <span>→</span>
@@ -1822,7 +1812,7 @@ export default function Landing() {
                 </h3>
 
                 {/* Visual Timeline Diagram */}
-                <div className="p-3 rounded-[12px] bg-background/90 border border-foreground/30 font-mono text-[12px] mb-4 space-y-2 tabular-nums">
+                <div className="border-y border-foreground/20 py-2.5 font-mono text-[12px] mb-4 space-y-2 tabular-nums">
                   <div className="flex items-center justify-between text-foreground">
                     <span className="flex items-center gap-1"><CheckCircle2 className="size-3 text-foreground" /> D1</span>
                     <span>→</span>
@@ -1933,7 +1923,7 @@ export default function Landing() {
       {/* -- DIRECT OBJECTION HANDLING -- */}
       <section className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 md:px-8 py-12 sm:py-16 text-left">
         <AtmosphericLift yOffset={24} duration={0.7}>
-          <div className="p-6 sm:p-10 rounded-[20px] border border-foreground/15 dark:border-foreground/10 bg-card/75 backdrop-blur-xl shadow-elevated isolate kinetic-specular-box">
+          <div className="py-2">
             <MysteriousClipReveal direction="horizontal" duration={0.8} showLaserGlint={true} className="mb-2 -mx-4 px-4">
               <h2 className="font-display font-bold text-2xl sm:text-3xl text-foreground hanging-quote text-left">
                 &ldquo;Why not just use a normal habit tracker?&rdquo;

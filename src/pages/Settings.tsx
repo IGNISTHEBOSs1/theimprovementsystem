@@ -319,9 +319,7 @@ export default function Settings() {
           <div className="apple-grouped-card divide-y divide-border">
             <div className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="apple-icon-badge bg-muted border border-border text-foreground">
-                  <Clock className="size-4" aria-hidden="true" />
-                </div>
+                <Clock className="size-4 text-muted-foreground shrink-0" aria-hidden="true" />
                 <div className="min-w-0">
                   <span className="text-list-title font-medium text-foreground block">
                     Daily reset timezone
@@ -403,9 +401,7 @@ export default function Settings() {
           <div className="apple-grouped-card divide-y divide-border">
             <div className="p-4 sm:p-5 space-y-4">
               <div className="flex items-center gap-3">
-                <div className="apple-icon-badge bg-muted border border-border text-foreground">
-                  <Palette className="size-4" aria-hidden="true" />
-                </div>
+                <Palette className="size-4 text-muted-foreground shrink-0" aria-hidden="true" />
                 <span className="text-list-title font-medium text-foreground">
                   Theme
                 </span>
@@ -438,9 +434,7 @@ export default function Settings() {
 
             <div className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <div className="apple-icon-badge bg-muted border border-border text-foreground">
-                  <Volume2 className="size-4" aria-hidden="true" />
-                </div>
+                <Volume2 className="size-4 text-muted-foreground shrink-0" aria-hidden="true" />
                 <label htmlFor="sound-toggle" className="cursor-pointer">
                   <span className="text-list-title font-medium text-foreground block">
                     Sound effects
@@ -489,9 +483,7 @@ export default function Settings() {
           <div className="apple-grouped-card divide-y divide-border">
             <div className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="apple-icon-badge bg-muted border border-border text-foreground">
-                  <User className="size-4" aria-hidden="true" />
-                </div>
+                <User className="size-4 text-muted-foreground shrink-0" aria-hidden="true" />
                 <div className="min-w-0">
                   <span className="text-list-title font-medium text-foreground block truncate">
                     {user?.email || profile?.username || "Signed in"}
@@ -521,9 +513,7 @@ export default function Settings() {
               className="p-4 sm:p-5 min-h-[60px] flex items-center justify-between gap-4 hover:bg-muted/60 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
             >
               <div className="flex items-center gap-3 min-w-0">
-                <div className="apple-icon-badge bg-primary/15 border border-primary/30 text-kinetic-ink">
-                  <ShieldCheck className="size-4" aria-hidden="true" />
-                </div>
+                <ShieldCheck className="size-4 text-kinetic-ink shrink-0" aria-hidden="true" />
                 <span className="text-[15px] font-medium text-foreground">
                   Plan &amp; early access
                 </span>
@@ -546,9 +536,7 @@ export default function Settings() {
           <div className="apple-grouped-card divide-y divide-border">
             <div className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <div className="apple-icon-badge bg-muted border border-border text-foreground">
-                  <Download className="size-4" aria-hidden="true" />
-                </div>
+                <Download className="size-4 text-muted-foreground shrink-0" aria-hidden="true" />
                 <div>
                   <span className="text-[15px] font-medium text-foreground block">
                     Export backup
@@ -573,9 +561,7 @@ export default function Settings() {
             </div>
 
             <div className="p-4 sm:p-5 flex items-center gap-3 text-[13px] text-muted-foreground">
-              <div className="apple-icon-badge bg-muted border border-border text-foreground">
-                <Lock className="size-4" aria-hidden="true" />
-              </div>
+              <Lock className="size-4 text-muted-foreground shrink-0" aria-hidden="true" />
               <p className="leading-snug">
                 Preferences stay cached on your device; synced account data travels over HTTPS with zero third-party trackers.
               </p>
@@ -628,9 +614,7 @@ export default function Settings() {
             {/* Sensitive Action 1: Reset progress */}
             <div className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="flex items-start gap-3 max-w-xl">
-                <div className="apple-icon-badge bg-destructive/10 border border-destructive/30 text-destructive mt-0.5">
-                  <RefreshCw className="size-4" aria-hidden="true" />
-                </div>
+                <RefreshCw className="size-4 text-destructive shrink-0 mt-1" aria-hidden="true" />
                 <div className="space-y-1">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="text-[15px] font-semibold text-foreground">
@@ -661,9 +645,7 @@ export default function Settings() {
             {/* Sensitive Action 2: Delete account */}
             <div className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="flex items-start gap-3 max-w-xl">
-                <div className="apple-icon-badge bg-destructive/15 border border-destructive/40 text-destructive mt-0.5">
-                  <AlertTriangle className="size-4" aria-hidden="true" />
-                </div>
+                <AlertTriangle className="size-4 text-destructive shrink-0 mt-1" aria-hidden="true" />
                 <div className="space-y-1">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="text-[15px] font-semibold text-foreground">

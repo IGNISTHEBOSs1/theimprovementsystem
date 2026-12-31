@@ -112,25 +112,23 @@ export class DevErrorBoundary extends Component<Props, State> {
     return (
       <div className="min-h-screen bg-background text-foreground flex items-center justify-center p-5">
         <div className="w-full max-w-md rounded-[20px] border border-border bg-card p-8 text-center animate-fade-in">
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-[12px] bg-primary/10 text-kinetic-ink border border-primary/25">
-            <svg
-              width={28}
-              height={28}
-              className="h-7 w-7"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-              xmlns="http://www.w3.org/2000/svg"
-              aria-hidden="true"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
-              />
-            </svg>
-          </div>
+          <svg
+            width={28}
+            height={28}
+            className="mx-auto mb-4 h-7 w-7 text-kinetic-ink"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+            xmlns="http://www.w3.org/2000/svg"
+            aria-hidden="true"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
+            />
+          </svg>
 
           <h1 className="text-page-title font-bold text-foreground">
             {isChunk ? "System Update Available" : "Something went wrong"}

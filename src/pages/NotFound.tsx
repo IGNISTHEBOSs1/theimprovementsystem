@@ -18,14 +18,12 @@ const NotFound = () => {
         className="w-full max-w-md rounded-[20px] border border-border bg-card p-6 sm:p-8 text-left space-y-6 relative overflow-hidden"
         aria-labelledby="not-found-heading"
       >
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-[12px] border border-border bg-muted text-[13px] font-medium text-muted-foreground whitespace-nowrap">
+        <p className="inline-flex items-center gap-2 text-[13px] font-medium text-muted-foreground whitespace-nowrap">
           <span className="size-2 rounded-full bg-primary" aria-hidden="true" />
           <span>404 · Page Not Found</span>
-        </div>
+        </p>
 
-        <div className="size-14 rounded-[12px] border border-border bg-muted flex items-center justify-center text-kinetic-ink">
-          <Compass className="size-7" aria-hidden="true" />
-        </div>
+        <Compass className="size-7 text-kinetic-ink" aria-hidden="true" />
 
         <div className="space-y-2">
           <h1 id="not-found-heading" className="text-page-title font-bold text-foreground">

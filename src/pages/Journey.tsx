@@ -147,7 +147,7 @@ export default function Journey() {
     return (
       <div className="max-w-[1120px] mx-auto w-full px-5 sm:px-6 lg:px-8 pt-4 pb-8 sm:py-8">
         <section
-          className="rounded-[20px] border border-border bg-card p-8 text-center"
+          className="py-10 text-center"
           aria-label="Pace unavailable"
         >
           <Compass className="size-8 mx-auto text-muted-foreground/60 mb-2" />
@@ -437,7 +437,7 @@ export default function Journey() {
         </Button>
 
         {showDetails && (
-          <div className="mt-3 rounded-[20px] border border-border bg-card p-5 space-y-5">
+          <div className="pt-4 space-y-5">
             {/* Corbel-style segmented split bar across Focus vs Routines */}
             <div className="space-y-3">
               <div className="flex items-baseline justify-between gap-3">

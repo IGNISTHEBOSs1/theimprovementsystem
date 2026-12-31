@@ -515,11 +515,9 @@ export default function Quests() {
             <CheckSquare className="size-4 text-kinetic-ink shrink-0" aria-hidden="true" />
           </div>
         ) : (
-          <div className="rounded-[20px] border border-dashed border-border px-5 py-5 flex items-center gap-3">
-            <div className="size-8 rounded-full bg-muted text-muted-foreground flex items-center justify-center shrink-0">
-              <Target className="size-4" aria-hidden="true" />
-            </div>
-            <p className="text-[14px] font-medium text-muted-foreground">
+          <div className="border-t border-b border-border/60 py-5 px-1 flex items-center gap-2.5">
+            <Target className="size-4 text-muted-foreground shrink-0" aria-hidden="true" />
+            <p className="text-[14px] text-muted-foreground">
               No focus set for today
             </p>
           </div>
@@ -593,7 +591,7 @@ export default function Quests() {
   const laterZone = (
     <section aria-label="Upcoming and paused routines" className="space-y-7">
       {laterCount === 0 ? (
-        <div className="rounded-[20px] border border-dashed border-border px-5 py-8 text-center">
+        <div className="border-t border-b border-border/60 py-8 px-1 text-center">
           <CalendarClock className="size-5 text-muted-foreground mx-auto mb-2.5" aria-hidden="true" />
           <p className="text-[15px] font-medium text-foreground">
             Nothing scheduled ahead
@@ -653,11 +651,9 @@ export default function Quests() {
                         disabled={saving}
                         aria-label={`Edit rescheduled task "${quest.title}"`}
                         title="Edit task"
-                        className="size-11 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-[12px] text-muted-foreground hover:text-foreground active:scale-[0.98] transition-colors cursor-pointer disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group/btn"
+                        className="size-11 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-[12px] text-muted-foreground hover:text-foreground hover:bg-muted/60 active:scale-[0.98] transition-colors cursor-pointer disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       >
-                        <span className="size-9 rounded-[10px] border border-border/70 bg-muted/40 group-hover/btn:bg-muted group-hover/btn:border-border flex items-center justify-center transition-colors">
-                          <Pencil className="size-4" aria-hidden="true" />
-                        </span>
+                        <Pencil className="size-4" aria-hidden="true" />
                       </button>
                     </div>
                   </li>
@@ -715,11 +711,9 @@ export default function Quests() {
                             disabled={saving || cancelling}
                             aria-label={`Delete routine "${quest.title}"`}
                             title="Delete routine"
-                            className="size-11 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-[12px] text-muted-foreground hover:text-destructive active:scale-[0.98] transition-colors cursor-pointer disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group/btn"
+                            className="size-11 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-[12px] text-muted-foreground hover:text-destructive hover:bg-destructive/10 active:scale-[0.98] transition-colors cursor-pointer disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                           >
-                            <span className="size-9 rounded-[10px] border border-border/70 bg-muted/40 group-hover/btn:bg-destructive/10 group-hover/btn:border-destructive/40 flex items-center justify-center transition-colors">
-                              <Trash2 className="size-4" aria-hidden="true" />
-                            </span>
+                            <Trash2 className="size-4" aria-hidden="true" />
                           </button>
                         </div>
                       )}
@@ -802,7 +796,7 @@ export default function Quests() {
             <span className="sr-only">Loading tasks</span>
           </div>
         ) : error ? (
-          <section className="rounded-[20px] border border-border bg-card p-6" aria-label="Tasks unavailable">
+          <section className="py-2" aria-label="Tasks unavailable">
             <h2 className="text-lg font-semibold text-foreground">We couldn’t load your tasks.</h2>
             <p className="mt-2 text-[14px] text-muted-foreground">This is usually temporary. You can try again now.</p>
             <Button size="lg" className="mt-4 min-h-[44px] gap-2" onClick={() => void reload()}>

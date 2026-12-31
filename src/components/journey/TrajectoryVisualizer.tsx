@@ -813,8 +813,8 @@ export function TrajectoryVisualizer({
             </div>
           </div>
 
-          <div className="grid grid-cols-3 divide-x divide-border rounded-[16px] border border-border bg-card">
-            <div className="px-3.5 py-3 min-w-0">
+          <div className="grid grid-cols-3 border-y border-border divide-x divide-border">
+            <div className="pr-3 py-3 min-w-0">
               <p className="text-[11px] font-medium text-muted-foreground">Put in</p>
               <p className="mt-1 font-mono text-[17px] font-semibold text-foreground tabular-nums">
                 {safeElapsed}d
@@ -824,7 +824,7 @@ export function TrajectoryVisualizer({
               </p>
             </div>
 
-            <div className="px-3.5 py-3 min-w-0">
+            <div className="px-3 py-3 min-w-0">
               <p className="text-[11px] font-medium text-muted-foreground">Till goal</p>
               <p className="mt-1 font-mono text-[17px] font-semibold text-foreground tabular-nums">
                 {daysLeft}d
@@ -834,7 +834,7 @@ export function TrajectoryVisualizer({
               </p>
             </div>
 
-            <div className="px-3.5 py-3 min-w-0">
+            <div className="pl-3 py-3 min-w-0">
               <p className="text-[11px] font-medium text-muted-foreground">Pace</p>
               <p className="mt-1 font-mono text-[17px] font-semibold text-foreground tabular-nums">
                 {weeklyRhythmLabel ?? "—"}
