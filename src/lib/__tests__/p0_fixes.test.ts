@@ -112,12 +112,12 @@ describe("P0 Fixes Verification Suite", () => {
       assert.equal(pace.targetCycleQuests, 60);
     });
 
-    it("Fix #1: calendar-day unit cap (3/day) and automatic deficit buffer with no explicit failed marks", () => {
+    it("Fix #1: calendar-day unit cap (1/day) and automatic deficit buffer with no explicit failed marks", () => {
       const startDate = "2026-11-01";
       const targetDate = "2027-01-30"; // H = 90
       const now = new Date("2026-11-06T12:00:00.000Z").getTime(); // Day 6 -> expectedClosed = 5
 
-      // Day 1: 6 goal-linked tasks completed -> capped at 3 units for Day 1, leaving 2 deficit days
+      // Day 1: 6 goal-linked tasks completed -> capped at 1 unit for Day 1, leaving 4 deficit days
       const day1Quests: Quest[] = Array.from({ length: 6 }, (_, i) => ({
         id: `d1-${i}`,
         title: i === 0 ? "Primary Focus" : `Routine ${i}`,
@@ -137,9 +137,9 @@ describe("P0 Fixes Verification Suite", () => {
         timezone: "UTC",
       });
       assert.ok(pace !== null);
-      assert.equal(pace.completedGoalQuests, 3);
-      assert.equal(pace.failedGoalQuests, 2);
-      assert.equal(pace.bufferDaysRemaining, 7);
+      assert.equal(pace.completedGoalQuests, 1);
+      assert.equal(pace.failedGoalQuests, 4);
+      assert.equal(pace.bufferDaysRemaining, 5);
       assert.equal(pace.usingBuffer, true);
       assert.ok(pace.actualDailyPace <= 1.0);
     });
@@ -239,7 +239,7 @@ describe("P0 Fixes Verification Suite", () => {
 
   // ── Objective 3: Journey Status Consistency & Decision Table ──
   describe("Objective 3: Journey Status Decision Table & Consistency", () => {
-    it("reports 'Establishing Baseline' / 'Establishing' when elapsedDays < 3", () => {
+    it("reports 'Just started' when elapsedDays < 3", () => {
       const paceMock: GoalPaceResult = {
         targetDate: "2026-12-31",
         targetDateFormatted: "Dec 31, 2026",
@@ -271,12 +271,12 @@ describe("P0 Fixes Verification Suite", () => {
 
       const details = deriveJourneyPaceDetails(paceMock);
       assert.equal(details.status, "establishing");
-      assert.equal(details.label, "Establishing Baseline");
-      assert.equal(details.badgeLabel, "Establishing");
+      assert.equal(details.label, "Just started");
+      assert.equal(details.badgeLabel, "Just started");
       assert.equal(details.badgeVariant, "neutral");
     });
 
-    it("reports 'On Track' when paceRatio is within nominal corridor [0.9, 1.1]", () => {
+    it("reports 'On pace' when paceRatio is within nominal corridor [0.9, 1.1]", () => {
       const paceMock: GoalPaceResult = {
         targetDate: "2026-12-31",
         targetDateFormatted: "Dec 31, 2026",
@@ -308,12 +308,12 @@ describe("P0 Fixes Verification Suite", () => {
 
       const details = deriveJourneyPaceDetails(paceMock);
       assert.equal(details.status, "nominal");
-      assert.equal(details.label, "On Track");
-      assert.equal(details.badgeLabel, "On Track");
+      assert.equal(details.label, "On pace");
+      assert.equal(details.badgeLabel, "On pace");
       assert.equal(details.badgeVariant, "success");
     });
 
-    it("reports 'Buffer Active' when velocity is low (<0.9) but buffer is intact", () => {
+    it("reports 'Extra days used' when velocity is low (<0.9) but buffer is intact", () => {
       const paceMock: GoalPaceResult = {
         targetDate: "2026-12-31",
         targetDateFormatted: "Dec 31, 2026",
@@ -345,15 +345,15 @@ describe("P0 Fixes Verification Suite", () => {
 
       const details = deriveJourneyPaceDetails(paceMock);
       assert.equal(details.status, "behind");
-      assert.equal(details.label, "Buffer Active");
-      assert.equal(details.badgeLabel, "Buffer Active");
+      assert.equal(details.label, "Extra days used");
+      assert.equal(details.badgeLabel, "Extra days used");
       assert.equal(details.badgeVariant, "warning");
 
-      // CRITICAL ASSERTION: The badge is "Buffer Active", NOT "On Track"
-      assert.notEqual(details.badgeLabel, "On Track");
+      // CRITICAL ASSERTION: The badge is "Extra days used", NOT "On pace"
+      assert.notEqual(details.badgeLabel, "On pace");
     });
 
-    it("reports 'Needs Adjustment' when buffer is depleted or horizon slipped", () => {
+    it("reports 'Date passed' when buffer is depleted or horizon slipped", () => {
       const paceMock: GoalPaceResult = {
         targetDate: "2026-12-31",
         targetDateFormatted: "Dec 31, 2026",
@@ -385,12 +385,12 @@ describe("P0 Fixes Verification Suite", () => {
 
       const details = deriveJourneyPaceDetails(paceMock);
       assert.equal(details.status, "critical");
-      assert.equal(details.label, "Needs Adjustment");
-      assert.equal(details.badgeLabel, "Needs Adjustment");
+      assert.equal(details.label, "Date passed");
+      assert.equal(details.badgeLabel, "Date passed");
       assert.equal(details.badgeVariant, "destructive");
     });
 
-    it("reports 'Goal Achieved' / 'Goal Completed' when all 90 anchors are finished", () => {
+    it("reports 'Goal done' when all 90 anchors are finished", () => {
       const paceMock: GoalPaceResult = {
         targetDate: "2026-12-31",
         targetDateFormatted: "Dec 31, 2026",
@@ -422,16 +422,16 @@ describe("P0 Fixes Verification Suite", () => {
 
       const details = deriveJourneyPaceDetails(paceMock);
       assert.equal(details.status, "ahead");
-      assert.equal(details.label, "Goal Achieved");
-      assert.equal(details.badgeLabel, "Goal Completed");
+      assert.equal(details.label, "Goal done");
+      assert.equal(details.badgeLabel, "Goal done");
       assert.equal(details.badgeVariant, "success");
     });
 
     it("handles null pace object safely as establishing", () => {
       const details = deriveJourneyPaceDetails(null);
       assert.equal(details.status, "establishing");
-      assert.equal(details.label, "Establishing Baseline");
-      assert.equal(details.badgeLabel, "Establishing");
+      assert.equal(details.label, "Just started");
+      assert.equal(details.badgeLabel, "Just started");
       assert.equal(details.badgeVariant, "neutral");
     });
 
@@ -468,25 +468,25 @@ describe("P0 Fixes Verification Suite", () => {
       // Lower nominal boundary (0.90)
       const nominalLow = deriveJourneyPaceDetails({ ...baseMock, paceRatio: 0.9, paceStatus: "nominal" });
       assert.equal(nominalLow.status, "nominal");
-      assert.equal(nominalLow.label, "On Track");
-      assert.equal(nominalLow.badgeLabel, "On Track");
+      assert.equal(nominalLow.label, "On pace");
+      assert.equal(nominalLow.badgeLabel, "On pace");
 
       // Just below nominal (0.89)
       const behind = deriveJourneyPaceDetails({ ...baseMock, paceRatio: 0.89, paceStatus: "behind" });
       assert.equal(behind.status, "behind");
-      assert.equal(behind.label, "Buffer Active");
-      assert.equal(behind.badgeLabel, "Buffer Active");
+      assert.equal(behind.label, "Extra days used");
+      assert.equal(behind.badgeLabel, "Extra days used");
 
       // Upper nominal boundary (1.10)
       const nominalHigh = deriveJourneyPaceDetails({ ...baseMock, paceRatio: 1.1, paceStatus: "nominal" });
       assert.equal(nominalHigh.status, "nominal");
-      assert.equal(nominalHigh.label, "On Track");
+      assert.equal(nominalHigh.label, "On pace");
 
       // Ahead of pace (1.11)
       const ahead = deriveJourneyPaceDetails({ ...baseMock, paceRatio: 1.11, paceStatus: "ahead" });
       assert.equal(ahead.status, "ahead");
-      assert.equal(ahead.label, "Ahead of Pace");
-      assert.equal(ahead.badgeLabel, "Ahead of Target");
+      assert.equal(ahead.label, "Ahead");
+      assert.equal(ahead.badgeLabel, "Ahead");
     });
 
     it("verifies critical horizon-passed state when targetDate arrives with remaining work", () => {
@@ -518,8 +518,8 @@ describe("P0 Fixes Verification Suite", () => {
 
       const details = deriveJourneyPaceDetails(pace);
       assert.equal(details.status, "critical");
-      assert.equal(details.label, "Needs Adjustment");
-      assert.equal(details.badgeLabel, "Needs Adjustment");
+      assert.equal(details.label, "Date passed");
+      assert.equal(details.badgeLabel, "Date passed");
       assert.equal(details.badgeVariant, "destructive");
     });
 

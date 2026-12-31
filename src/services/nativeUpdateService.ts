@@ -103,7 +103,17 @@ export async function checkForNativeUpdate(
 export async function installNativeUpdate(apkUrl: string): Promise<void> {
   if (typeof window === "undefined") return;
 
+  let parsed: URL;
+  try {
+    parsed = new URL(apkUrl);
+  } catch {
+    throw new Error("Invalid update download URL.");
+  }
+  if (parsed.protocol !== "https:") {
+    throw new Error("Update downloads must use HTTPS.");
+  }
+
   // On Android, opening the direct APK download URL triggers Android's download manager,
   // which hands the file to the package installer once completed.
-  window.open(apkUrl, "_system");
+  window.open(parsed.toString(), "_system");
 }

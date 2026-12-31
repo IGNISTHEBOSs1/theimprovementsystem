@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from "react";
-import { CalendarClock, Check, Target, Loader2, Lock, Pencil, Repeat, Zap, X } from "lucide-react";
+import { CalendarClock, Check, Target, Loader2, Lock, Pencil, Repeat, Trash2, Zap } from "lucide-react";
 import { motion, useReducedMotion } from "framer-motion";
+import { AnimatedCheckmark } from "@/components/ui/wait-checklist";
 import { Quest, getQuestRole } from "@/types/quest";
 import { triggerHaptic } from "@/lib/haptics";
 import { soundEngine } from "@/hooks/useSoundEffects";
@@ -20,7 +21,7 @@ interface QuestCardProps {
 }
 
 export function QuestCard({ quest, completing, onComplete, onEdit, onReschedule, onCancel, cancelling, grouped = false }: QuestCardProps) {
-  const [completionStage, setCompletionStage] = useState<"idle" | "shrink">("idle");
+  const [completionStage, setCompletionStage] = useState<"idle" | "done">("idle");
   const completeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const shouldReduceMotion = useReducedMotion();
   const isDone = quest.completed || quest.failed;
@@ -28,7 +29,8 @@ export function QuestCard({ quest, completing, onComplete, onEdit, onReschedule,
   const isFocus = getQuestRole(quest) === "focus";
   const canEdit = Boolean(onEdit) && !isDone && completionStage === "idle";
   const canReschedule = Boolean(onReschedule) && !isFocus && !isDone && completionStage === "idle";
-  const canCancel = Boolean(onCancel) && !isDone && !quest.seriesId && completionStage === "idle";
+  // Delete lives inside Edit when Edit is available so rows aren't crowded with 3 icon buttons.
+  const canCancel = Boolean(onCancel) && !canEdit && !isDone && completionStage === "idle";
 
   useEffect(() => {
     return () => {
@@ -56,7 +58,7 @@ export function QuestCard({ quest, completing, onComplete, onEdit, onReschedule,
       return;
     }
 
-    setCompletionStage("shrink");
+    setCompletionStage("done");
     triggerHaptic("success");
     soundEngine.playSuccess();
     if (shouldReduceMotion) {
@@ -73,30 +75,14 @@ export function QuestCard({ quest, completing, onComplete, onEdit, onReschedule,
     <motion.li
       layout
       initial={shouldReduceMotion ? false : { opacity: 0, y: 8 }}
-      animate={
-        shouldReduceMotion
-          ? { opacity: isDone ? 0.65 : 1 }
-          : completionStage === "shrink"
-          ? {
-              scale: 0.93,
-              x: 0,
-              opacity: 1,
-              y: 2,
-            }
-          : {
-              scale: 1,
-              x: 0,
-              opacity: isDone ? 0.65 : 1,
-              y: 0,
-            }
-      }
+      animate={{ scale: 1, opacity: 1, y: 0 }}
       exit={
         shouldReduceMotion
           ? { opacity: 0 }
-          : { scale: 0.96, x: 24, y: -4, opacity: 0, transition: { duration: 0.20, ease: TIS_EASINGS.exitDecel } }
+          : { opacity: 0, transition: { duration: 0.16, ease: TIS_EASINGS.exitDecel } }
       }
       transition={{
-        duration: completionStage === "shrink" ? 0.22 : 0.26,
+        duration: 0.22,
         ease: TIS_EASINGS.exitDecel,
         layout: { type: "spring", stiffness: 360, damping: 28 },
       }}
@@ -106,9 +92,9 @@ export function QuestCard({ quest, completing, onComplete, onEdit, onReschedule,
           ? "px-1 sm:px-2 py-3.5"
           : "rounded-[20px] border border-border bg-card milled-slab p-4 sm:px-5 sm:py-4",
         completionStage !== "idle"
-          ? "bg-primary/10 border-primary/40"
+          ? "bg-primary/10 border-primary/45"
           : isDone
-          ? "bg-muted/30 opacity-65"
+          ? "bg-muted/30"
           : !grouped && "hover:border-foreground/25"
       )}
     >
@@ -137,7 +123,7 @@ export function QuestCard({ quest, completing, onComplete, onEdit, onReschedule,
             {completing && !isCompleted ? (
               <Loader2 className="size-3.5 animate-spin text-muted-foreground" aria-hidden="true" />
             ) : isCompleted ? (
-              <Check className="size-3.5 stroke-[3] animate-in zoom-in-75 duration-200" aria-hidden="true" />
+              <AnimatedCheckmark className="size-3.5" strokeWidth={3} />
             ) : (
               <Check className="size-3.5 stroke-[2]" aria-hidden="true" />
             )}
@@ -150,16 +136,16 @@ export function QuestCard({ quest, completing, onComplete, onEdit, onReschedule,
             <h3
               className={cn(
                 "text-sm sm:text-base font-semibold tracking-tight text-foreground transition-colors line-clamp-2 break-words leading-snug",
-                isCompleted && "line-through text-muted-foreground font-normal",
-                quest.failed && "text-muted-foreground line-through"
+                isCompleted && "text-kinetic-ink",
+                quest.failed && "text-muted-foreground"
               )}
             >
               {quest.title}
             </h3>
           </div>
 
-          {/* Metadata line */}
-          <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] text-muted-foreground">
+          {/* Metadata line (mobile only — desktop shows metadata on right axis) */}
+          <div className="mt-1 flex sm:hidden flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] text-muted-foreground">
             {quest.linkedToGoal && quest.goalName && (
               <span className="inline-flex items-center gap-1 font-medium text-foreground/85 max-w-[160px] truncate">
                 <Target className="size-3 text-primary shrink-0" aria-hidden="true" />
@@ -190,11 +176,13 @@ export function QuestCard({ quest, completing, onComplete, onEdit, onReschedule,
                   onReschedule!(quest.id);
                 }}
                 disabled={cancelling || completing}
-                className="size-11 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-muted-foreground/70 hover:text-foreground hover:bg-muted/60 active:scale-[0.97] transition-colors duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="size-11 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-[12px] text-muted-foreground hover:text-foreground active:scale-[0.97] transition-colors duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group/btn"
                 title="Reschedule to tomorrow"
                 aria-label={`Reschedule "${quest.title}" to tomorrow`}
               >
-                <CalendarClock className="size-4" aria-hidden="true" />
+                <span className="size-9 rounded-[10px] border border-border/70 bg-muted/40 group-hover/btn:bg-muted group-hover/btn:border-border flex items-center justify-center transition-colors">
+                  <CalendarClock className="size-4" aria-hidden="true" />
+                </span>
               </button>
             )}
             {canEdit && (
@@ -205,11 +193,13 @@ export function QuestCard({ quest, completing, onComplete, onEdit, onReschedule,
                   onEdit!(quest);
                 }}
                 disabled={cancelling || completing}
-                className="size-11 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-muted-foreground/70 hover:text-foreground hover:bg-muted/60 active:scale-[0.97] transition-colors duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="size-11 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-[12px] text-muted-foreground hover:text-foreground active:scale-[0.97] transition-colors duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group/btn"
                 title="Edit task"
                 aria-label={`Edit task "${quest.title}"`}
               >
-                <Pencil className="size-4" aria-hidden="true" />
+                <span className="size-9 rounded-[10px] border border-border/70 bg-muted/40 group-hover/btn:bg-muted group-hover/btn:border-border flex items-center justify-center transition-colors">
+                  <Pencil className="size-4" aria-hidden="true" />
+                </span>
               </button>
             )}
             {canCancel && (
@@ -220,11 +210,13 @@ export function QuestCard({ quest, completing, onComplete, onEdit, onReschedule,
                   onCancel!(quest.id);
                 }}
                 disabled={cancelling || completing}
-                className="size-11 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-muted-foreground/60 hover:text-destructive hover:bg-destructive/10 active:scale-[0.97] transition-colors duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="size-11 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-[12px] text-muted-foreground hover:text-destructive active:scale-[0.97] transition-colors duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group/btn"
                 title="Delete task"
                 aria-label={`Delete task "${quest.title}"`}
               >
-                <X className="size-4" aria-hidden="true" />
+                <span className="size-9 rounded-[10px] border border-border/70 bg-muted/40 group-hover/btn:bg-destructive/10 group-hover/btn:border-destructive/40 flex items-center justify-center transition-colors">
+                  <Trash2 className="size-4" aria-hidden="true" />
+                </span>
               </button>
             )}
           </div>
@@ -259,7 +251,7 @@ export function QuestCard({ quest, completing, onComplete, onEdit, onReschedule,
           <span className="text-muted-foreground text-xs font-mono">Unlogged</span>
         ) : (
           (canReschedule || canEdit || canCancel) && (
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-1.5">
               {canReschedule && (
                 <button
                   type="button"
@@ -268,11 +260,13 @@ export function QuestCard({ quest, completing, onComplete, onEdit, onReschedule,
                     onReschedule!(quest.id);
                   }}
                   disabled={cancelling || completing || isCompleted}
-                  className="size-9 flex items-center justify-center rounded-xl text-muted-foreground/70 hover:text-foreground hover:bg-muted/60 active:scale-[0.97] transition-colors duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="size-11 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-[12px] text-muted-foreground hover:text-foreground active:scale-[0.97] transition-colors duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group/btn"
                   title="Reschedule to tomorrow"
                   aria-label={`Reschedule "${quest.title}" to tomorrow`}
                 >
-                  <CalendarClock className="size-4" aria-hidden="true" />
+                  <span className="size-9 rounded-[10px] border border-border/70 bg-muted/40 group-hover/btn:bg-muted group-hover/btn:border-border flex items-center justify-center transition-colors">
+                    <CalendarClock className="size-4" aria-hidden="true" />
+                  </span>
                 </button>
               )}
               {canEdit && (
@@ -283,11 +277,13 @@ export function QuestCard({ quest, completing, onComplete, onEdit, onReschedule,
                     onEdit!(quest);
                   }}
                   disabled={cancelling || completing || isCompleted}
-                  className="size-9 flex items-center justify-center rounded-xl text-muted-foreground/70 hover:text-foreground hover:bg-muted/60 active:scale-[0.97] transition-colors duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="size-11 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-[12px] text-muted-foreground hover:text-foreground active:scale-[0.97] transition-colors duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group/btn"
                   title="Edit task"
                   aria-label={`Edit task "${quest.title}"`}
                 >
-                  <Pencil className="size-4" aria-hidden="true" />
+                  <span className="size-9 rounded-[10px] border border-border/70 bg-muted/40 group-hover/btn:bg-muted group-hover/btn:border-border flex items-center justify-center transition-colors">
+                    <Pencil className="size-4" aria-hidden="true" />
+                  </span>
                 </button>
               )}
               {canCancel && (
@@ -298,11 +294,13 @@ export function QuestCard({ quest, completing, onComplete, onEdit, onReschedule,
                     onCancel!(quest.id);
                   }}
                   disabled={cancelling || completing || isCompleted}
-                  className="size-9 flex items-center justify-center rounded-xl text-muted-foreground/60 hover:text-destructive hover:bg-destructive/10 active:scale-[0.97] transition-colors duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="size-11 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-[12px] text-muted-foreground hover:text-destructive active:scale-[0.97] transition-colors duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group/btn"
                   title="Delete task"
                   aria-label={`Delete task "${quest.title}"`}
                 >
-                  <X className="size-4" aria-hidden="true" />
+                  <span className="size-9 rounded-[10px] border border-border/70 bg-muted/40 group-hover/btn:bg-destructive/10 group-hover/btn:border-destructive/40 flex items-center justify-center transition-colors">
+                    <Trash2 className="size-4" aria-hidden="true" />
+                  </span>
                 </button>
               )}
             </div>

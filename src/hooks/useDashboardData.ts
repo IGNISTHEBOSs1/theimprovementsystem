@@ -68,13 +68,14 @@ const emptyState: DashboardState = {
 // client's own Date().getDay() — the entire point of the server-time
 // system is that no recurrence-relevant date/weekday value is ever
 // sourced from the client's clock.
-export type CadencePreset = "Once" | "Daily" | "Weekdays" | "Weekends" | "Weekly" | "Custom";
+export type CadencePreset = "Once" | "Daily" | "Weekdays" | "ThreePerWeek" | "Weekends" | "Weekly" | "Custom";
 
 function resolveRecurrenceDays(preset: CadencePreset, customDays: number[], todayWeekday: number): number[] | undefined {
   switch (preset) {
     case "Once": return undefined;
     case "Daily": return [0, 1, 2, 3, 4, 5, 6];
     case "Weekdays": return [1, 2, 3, 4, 5];
+    case "ThreePerWeek": return [1, 3, 5];
     case "Weekends": return [0, 6];
     case "Weekly": return [todayWeekday];
     case "Custom": return customDays.length > 0 ? customDays : undefined;
@@ -92,6 +93,7 @@ export function inferCadenceFromDays(
   const key = sorted.join(",");
   if (key === "0,1,2,3,4,5,6") return { cadence: "Daily", customDays: [] };
   if (key === "1,2,3,4,5") return { cadence: "Weekdays", customDays: [] };
+  if (key === "1,3,5") return { cadence: "ThreePerWeek", customDays: [] };
   if (key === "0,6") return { cadence: "Weekends", customDays: [] };
   if (sorted.length === 1 && todayWeekday !== undefined && sorted[0] === todayWeekday) {
     return { cadence: "Weekly", customDays: sorted };
@@ -151,6 +153,19 @@ export function addDaysToDateStr(dateStr: string, days: number): string {
   }
   const dt = new Date(Date.UTC(y, m - 1, d + days));
   return dt.toISOString().slice(0, 10);
+}
+
+function resolveScheduledForOnToday(
+  questCreatedAt: string,
+  todayStr: string,
+  timezone: string,
+): string | null {
+  try {
+    const createdDay = toServerLocalDate(new Date(questCreatedAt), timezone).dateStr;
+    return createdDay === todayStr ? null : todayStr;
+  } catch {
+    return null;
+  }
 }
 
 export function isQuestExpired(quest: Quest, today: string, timezone: string): boolean {
@@ -228,15 +243,12 @@ export function countReservedSlots(
 // not create a duplicate), and (d) the account has not reached
 // MAX_ACTIVE_QUESTS active Quests.
 //
-// Founder Decision (Quest lifecycle reconciliation chunk): reverses the
-// multi-active Quest chunk's "fill all available capacity" behavior.
-// MAX_ACTIVE_QUESTS is now 1, so at most one continuation is created per
-// sweep, globally, across every series — restoring the original
-// single-continuation behavior this comment used to describe, before the
-// multi-active chunk changed it. When more than one series is eligible
-// on the same day and no Quest currently occupies the slot, priority
-// (via comparePriorityThenCreatedAt on each series' most recent
-// occurrence) decides which one is created.
+// Founder Decision (Quest lifecycle reconciliation chunk):
+// MAX_ACTIVE_QUESTS is 6 (1 Primary Focus + up to 5 Supporting Routines).
+// Each sweep checks slot limits independently (1 Focus, 5 Routines); when
+// more than one series is eligible for available slots, priority (via
+// comparePriorityThenCreatedAt on each series' most recent occurrence)
+// decides which ones are created.
 //
 // Founder Decision (this chunk): a series that loses the slot gets NO
 // occurrence created for it at all — never a phantom record that would
@@ -319,8 +331,10 @@ export function nextOccurrencesToCreate(
         failed: false,
         role: inheritedRole,
         resolvedAt: undefined,
+        scheduledFor: undefined,
         createdAt: nowInstant.toISOString(),
       };
+      delete next.scheduledFor;
       created.push(next);
       if (inheritedRole === "focus") {
         activeFocusCount += 1;
@@ -347,6 +361,7 @@ export function useDashboardData(userId?: string, timezone?: string | null) {
   // default (see occupiesActiveSlot). Null only before the first load
   // resolves, when state.quests is empty anyway.
   const [todayStr, setTodayStr] = useState<string | null>(null);
+  const [todayWeekday, setTodayWeekday] = useState<number | null>(null);
   const [serverNowMs, setServerNowMs] = useState<number | null>(null);
   const [loading, setLoading] = useState(Boolean(userId));
   const [saving, setSaving] = useState(false);
@@ -381,7 +396,7 @@ export function useDashboardData(userId?: string, timezone?: string | null) {
       return;
     }
 
-    if (userId === 'dev-mock-user') {
+    if (import.meta.env.DEV && userId === 'dev-mock-user') {
       const now = new Date();
       const todayIso = now.toISOString();
       const todayDate = todayIso.split('T')[0];
@@ -552,6 +567,7 @@ export function useDashboardData(userId?: string, timezone?: string | null) {
       setCompletions(mockCompletions);
       setState({ quests: mockQuests });
       setTodayStr(todayDate);
+      setTodayWeekday(toServerLocalDate(now, timezone || "UTC").weekday);
       setServerNowMs(now.getTime());
       setLoading(false);
       setError(false);
@@ -672,6 +688,7 @@ export function useDashboardData(userId?: string, timezone?: string | null) {
 
           const serverLocal = await getServerLocalDate(timezone);
           setTodayStr(serverLocal.dateStr);
+          setTodayWeekday(serverLocal.weekday);
           setServerNowMs(serverLocal.instant.getTime());
 
           // Phase A/B Rule 5: No explicit "failed" marks and no client-side sweep for misses;
@@ -751,7 +768,9 @@ export function useDashboardData(userId?: string, timezone?: string | null) {
   }, [userId]);
 
   const flushPendingWrites = useCallback(async () => {
-    if (!userId || userId === "dev-mock-user") return { syncedCount: 0, remainingCount: 0 };
+    if (!userId || (import.meta.env.DEV && userId === "dev-mock-user")) {
+      return { syncedCount: 0, remainingCount: 0 };
+    }
     cancelScheduledCompletionFlush();
     await flushOfflineQuestQueue(userId);
     const res = await flushCompletionQueue(userId);
@@ -764,7 +783,7 @@ export function useDashboardData(userId?: string, timezone?: string | null) {
   useEffect(() => { void load(); }, [load]);
 
   useEffect(() => {
-    if (!userId || userId === "dev-mock-user" || typeof window === "undefined") return;
+    if (!userId || (import.meta.env.DEV && userId === "dev-mock-user") || typeof window === "undefined") return;
     const handleOnline = () => {
       void flushPendingWrites().then((res) => {
         if (res.syncedCount > 0) {
@@ -819,7 +838,11 @@ export function useDashboardData(userId?: string, timezone?: string | null) {
 
   const completeQuests = useCallback(async (
     questIds: string[],
-    opts?: { flushNow?: boolean; dayKeyOverride?: string },
+    opts?: {
+      flushNow?: boolean;
+      dayKeyOverride?: string;
+      completionMetaById?: Record<string, { completedAt?: string; dayKey?: string }>;
+    },
   ) => {
     const uniqueIds = Array.from(new Set(questIds.filter(Boolean)));
     if (!userId || writeLockRef.current || uniqueIds.length === 0) return { error: null };
@@ -831,17 +854,19 @@ export function useDashboardData(userId?: string, timezone?: string | null) {
     if (toComplete.length === 0) return { error: null };
 
     // Phase B.7: Offline/device timestamps come from the device; day_key comes from device time + stored timezone.
+    // Preserve widget tap timestamps when provided so late app opens never rewrite earlier widget completions.
     const deviceIso = new Date().toISOString();
     writeLockRef.current = true;
     setSaving(true);
 
     let workingCompletions = completionsRef.current;
     for (const item of toComplete) {
+      const meta = opts?.completionMetaById?.[item.id];
       const evt = buildCompletionEvent({
         questId: item.id,
         timezone: timezone || "UTC",
-        deviceTimestamp: deviceIso,
-        dayKeyOverride: opts?.dayKeyOverride,
+        deviceTimestamp: meta?.completedAt ?? deviceIso,
+        dayKeyOverride: meta?.dayKey ?? opts?.dayKeyOverride,
         units: 1,
         cancelledAt: null,
       });
@@ -861,9 +886,14 @@ export function useDashboardData(userId?: string, timezone?: string | null) {
     if (opts?.flushNow) {
       await flushPendingWrites();
     } else {
-      scheduleDebouncedCompletionFlush(userId, (returnedRows) => {
-        void commitSyncedCompletionRows(returnedRows);
-      });
+      scheduleDebouncedCompletionFlush(
+        userId,
+        (returnedRows) => {
+          void commitSyncedCompletionRows(returnedRows);
+        },
+        1500,
+        () => flushOfflineQuestQueue(userId),
+      );
     }
 
     writeLockRef.current = false;
@@ -901,9 +931,14 @@ export function useDashboardData(userId?: string, timezone?: string | null) {
       : state.quests.map(stripQuestCompletionFields);
     setState({ quests: hydrateQuestsWithCompletions(baseDefinitions, updatedCompletions) });
 
-    scheduleDebouncedCompletionFlush(userId, (returnedRows) => {
-      void commitSyncedCompletionRows(returnedRows);
-    });
+    scheduleDebouncedCompletionFlush(
+      userId,
+      (returnedRows) => {
+        void commitSyncedCompletionRows(returnedRows);
+      },
+      1500,
+      () => flushOfflineQuestQueue(userId),
+    );
     return { error: null };
   }, [userId, timezone, state.quests, commitSyncedCompletionRows]);
 
@@ -928,10 +963,52 @@ export function useDashboardData(userId?: string, timezone?: string | null) {
   // construction: a cancelled Quest cannot appear as a "miss" anywhere,
   // because deriveTrajectory's evidence rule only ever sees
   // completed/failed Quests, and this one is neither.
+  const deleteSeries = useCallback(async (seriesId: string) => {
+    if (!userId || writeLockRef.current || !seriesId) return { error: null };
+    const seriesItems = state.quests.filter((item) => item.seriesId === seriesId);
+    if (seriesItems.length === 0) return { error: null };
+
+    const unresolvedIds = new Set(
+      seriesItems.filter((item) => !item.completed && !item.failed).map((item) => item.id),
+    );
+    const resolvedItems = seriesItems.filter((item) => item.completed || item.failed);
+
+    const nextQuests = state.quests
+      .filter((item) => !unresolvedIds.has(item.id))
+      .map((item) => {
+        if (item.seriesId !== seriesId) return item;
+        const copy = { ...item };
+        delete copy.recurrenceDays;
+        delete copy.seriesId;
+        return copy;
+      });
+
+    const mutations: QuestMutationPayload[] = [
+      ...Array.from(unresolvedIds).map((id) => ({ op: "delete" as const, questId: id })),
+      ...resolvedItems.map((item) => ({
+        op: "patch" as const,
+        questId: item.id,
+        updates: { recurrenceDays: null, seriesId: null },
+      })),
+    ];
+
+    writeLockRef.current = true;
+    setSaving(true);
+    setState((prev) => ({ ...prev, quests: nextQuests }));
+    const { error: dbError } = await persistMutations(mutations);
+    writeLockRef.current = false;
+    setSaving(false);
+    return { error: dbError };
+  }, [persistMutations, state.quests, userId]);
+
   const cancelQuest = useCallback(async (questId: string) => {
     if (!userId || writeLockRef.current) return { error: null };
     const quest = state.quests.find((item) => item.id === questId);
-    if (!quest || quest.completed || quest.failed || quest.seriesId) return { error: null };
+    if (!quest || quest.completed || quest.failed) return { error: null };
+
+    if (quest.seriesId) {
+      return deleteSeries(quest.seriesId);
+    }
 
     const nextQuests = state.quests.filter((item) => item.id !== questId);
 
@@ -942,7 +1019,7 @@ export function useDashboardData(userId?: string, timezone?: string | null) {
     writeLockRef.current = false;
     setSaving(false);
     return { error: dbError };
-  }, [persistMutations, state, userId]);
+  }, [deleteSeries, persistMutations, state, userId]);
 
   const updateQuest = useCallback(async (
     questId: string,
@@ -1003,6 +1080,17 @@ export function useDashboardData(userId?: string, timezone?: string | null) {
       }
     }
 
+    const movingDeferredRoutineToToday =
+      effectiveRole === "routine" &&
+      updates.scheduledFor === null &&
+      !occupiesActiveSlot(quest, serverLocal.dateStr, timezone || "UTC");
+    if (movingDeferredRoutineToToday) {
+      const routineCount = activeOthers.filter((q) => getQuestRole(q) === "routine").length;
+      if (routineCount >= MAX_ROUTINE_SLOTS) {
+        return { error: new Error("Today's 5 supporting routine slots are currently full.") };
+      }
+    }
+
     let nextSeriesId = quest.seriesId;
     let nextRecurrenceDays = quest.recurrenceDays;
     const cadenceUpdated = updates.cadence !== undefined;
@@ -1023,30 +1111,59 @@ export function useDashboardData(userId?: string, timezone?: string | null) {
     }
 
     const oldSeriesId = quest.seriesId;
+    const detachedToOnce =
+      cadenceUpdated && (!nextRecurrenceDays || nextRecurrenceDays.length === 0);
+    const oldSeriesQuests = oldSeriesId
+      ? safeQuests.filter((q) => q.seriesId === oldSeriesId)
+      : [];
+    const maxOldCreatedAt = oldSeriesQuests.reduce(
+      (max, q) => ((q.createdAt || "") > max ? q.createdAt || "" : max),
+      "",
+    );
+    const shouldUpdateSiblingSchedule = (item: Quest) =>
+      !item.completed && !item.failed
+        ? true
+        : (item.createdAt || "") === maxOldCreatedAt;
+
     const nextQuests = safeQuests.map((item) => {
       if (item.id === questId) {
         const nextLinked = updates.linkedToGoal ?? item.linkedToGoal;
         const resolvedGoalName = nextLinked
           ? (updates.goalName !== undefined ? updates.goalName : item.goalName)
           : undefined;
+        const todayAnchor = resolveScheduledForOnToday(
+          item.createdAt,
+          serverLocal.dateStr,
+          timezone || "UTC",
+        );
         const updatedItem: Quest = {
           ...item,
           ...(updates.title !== undefined ? { title: updates.title.trim() } : {}),
           ...(updates.priority !== undefined ? { priority: updates.priority } : {}),
           ...(updates.role !== undefined ? { role: updates.role } : {}),
           ...(updates.linkedToGoal !== undefined ? { linkedToGoal: updates.linkedToGoal } : {}),
-          ...(updates.scheduledFor !== undefined
-            ? updates.scheduledFor
-              ? { scheduledFor: updates.scheduledFor }
-              : {}
-            : {}),
           goalName: resolvedGoalName,
         };
-        if (updates.scheduledFor === null) {
-          delete updatedItem.scheduledFor;
-        }
-        if (updates.role === "focus") {
-          delete updatedItem.scheduledFor;
+        if (effectiveRole === "focus") {
+          if (todayAnchor) {
+            updatedItem.scheduledFor = todayAnchor;
+          } else {
+            delete updatedItem.scheduledFor;
+          }
+        } else if (updates.scheduledFor === null) {
+          if (todayAnchor) {
+            updatedItem.scheduledFor = todayAnchor;
+          } else {
+            delete updatedItem.scheduledFor;
+          }
+        } else if (updates.scheduledFor !== undefined) {
+          if (updates.scheduledFor) {
+            updatedItem.scheduledFor = updates.scheduledFor;
+          } else if (todayAnchor) {
+            updatedItem.scheduledFor = todayAnchor;
+          } else {
+            delete updatedItem.scheduledFor;
+          }
         }
         if (cadenceUpdated) {
           if (nextSeriesId && nextRecurrenceDays) {
@@ -1060,14 +1177,21 @@ export function useDashboardData(userId?: string, timezone?: string | null) {
         return updatedItem;
       }
 
-      // Keep recurring series cadence in sync on sibling records when editing an existing series
+      // When converting a recurring routine to "Once", strip seriesId & recurrenceDays across all
+      // occurrences so the series never resurrects. For non-Once schedule updates, only update open
+      // and latest occurrences so historical closed occurrences preserve their true past schedule.
       if (cadenceUpdated && oldSeriesId && item.seriesId === oldSeriesId) {
-        if (nextRecurrenceDays && nextRecurrenceDays.length > 0) {
-          return { ...item, recurrenceDays: nextRecurrenceDays };
+        if (!detachedToOnce && nextRecurrenceDays && nextRecurrenceDays.length > 0) {
+          return shouldUpdateSiblingSchedule(item)
+            ? { ...item, recurrenceDays: nextRecurrenceDays }
+            : item;
         }
-        const cleared = { ...item };
-        delete cleared.recurrenceDays;
-        return cleared;
+        if (detachedToOnce) {
+          const cleared = { ...item };
+          delete cleared.recurrenceDays;
+          delete cleared.seriesId;
+          return cleared;
+        }
       }
 
       return item;
@@ -1082,7 +1206,15 @@ export function useDashboardData(userId?: string, timezone?: string | null) {
       : [];
     if (cadenceUpdated && oldSeriesId) {
       for (const sibling of nextQuests) {
-        if (sibling.id !== questId && sibling.seriesId === oldSeriesId && !sibling.completed && !sibling.failed) {
+        const orig = safeQuests.find((q) => q.id === sibling.id);
+        if (!orig || sibling.id === questId || orig.seriesId !== oldSeriesId) continue;
+        if (detachedToOnce) {
+          mutations.push({
+            op: "patch",
+            questId: sibling.id,
+            updates: { recurrenceDays: null, seriesId: null },
+          });
+        } else if (shouldUpdateSiblingSchedule(orig)) {
           mutations.push({
             op: "patch",
             questId: sibling.id,
@@ -1135,9 +1267,16 @@ export function useDashboardData(userId?: string, timezone?: string | null) {
       }
     }
 
+    const todayAnchor = movingBackToToday
+      ? resolveScheduledForOnToday(target.createdAt, serverLocal.dateStr, timezone || "UTC")
+      : null;
+
     const nextQuests = safeQuests.map((item) => {
       if (item.id !== questId) return item;
       if (movingBackToToday) {
+        if (todayAnchor) {
+          return { ...item, scheduledFor: todayAnchor };
+        }
         const rest = { ...item };
         delete rest.scheduledFor;
         return rest;
@@ -1145,6 +1284,7 @@ export function useDashboardData(userId?: string, timezone?: string | null) {
       return { ...item, scheduledFor: nextDateStr };
     });
 
+    const persistedScheduledFor = movingBackToToday ? todayAnchor : nextDateStr;
     writeLockRef.current = true;
     setSaving(true);
     setState((prev) => ({ ...prev, quests: nextQuests }));
@@ -1152,7 +1292,7 @@ export function useDashboardData(userId?: string, timezone?: string | null) {
       {
         op: "patch",
         questId,
-        updates: { scheduledFor: movingBackToToday ? null : nextDateStr },
+        updates: { scheduledFor: persistedScheduledFor },
       },
     ]);
     writeLockRef.current = false;
@@ -1161,7 +1301,7 @@ export function useDashboardData(userId?: string, timezone?: string | null) {
   }, [persistMutations, state, userId, timezone]);
 
   // One-Tap Bump (Recalibrate): Forgiving rescheduling that keeps Primary
-  // Focus and Essential items anchored today while moving deferrable routines
+  // Focus and Essential items anchored today while moving active routines
   // to T+1 (tomorrow) using server-authoritative calendar math.
   const recalibrateSchedule = useCallback(async () => {
     if (!userId || writeLockRef.current) return { shiftedCount: 0, error: null };
@@ -1173,7 +1313,7 @@ export function useDashboardData(userId?: string, timezone?: string | null) {
     const shiftedIds: string[] = [];
     const safeQuests = Array.isArray(state?.quests) ? state.quests.filter(Boolean) : [];
     const nextQuests = safeQuests.map((item) => {
-      if (item.completed || item.failed) return item;
+      if (!occupiesActiveSlot(item, serverLocal.dateStr, timezone || "UTC")) return item;
       if (getQuestRole(item) === "focus" || item.priority === "Essential") return item;
       if (item.scheduledFor && item.scheduledFor >= tomorrowStr) return item;
       shiftedCount += 1;
@@ -1265,11 +1405,13 @@ export function useDashboardData(userId?: string, timezone?: string | null) {
   }, [persistMutations, state, userId, timezone]);
 
   const seedOnboardingRoutines = useCallback(async (
-    routines: string[],
-    goalName: string
+    routines: Array<string | { title: string; recurrenceDays?: number[] }>,
+    goalName: string,
+    opts?: { focusTitle?: string; focusRecurrenceDays?: number[] },
   ) => {
     const trimmedGoal = (goalName || "").trim();
-    if (!userId || (!trimmedGoal && routines.length === 0)) {
+    const trimmedFocus = (opts?.focusTitle || "").trim() || trimmedGoal;
+    if (!userId || (!trimmedGoal && !trimmedFocus && routines.length === 0)) {
       return { error: null };
     }
 
@@ -1295,35 +1437,46 @@ export function useDashboardData(userId?: string, timezone?: string | null) {
 
     // Seed today's Primary Focus commitment if none exists yet
     const hasFocusQuest = safeQuests.some((q) => getQuestRole(q) === "focus" && !q.failed);
-    if (!hasFocusQuest && trimmedGoal) {
+    if (!hasFocusQuest && trimmedFocus) {
+      const focusDays =
+        opts?.focusRecurrenceDays && opts.focusRecurrenceDays.length > 0
+          ? opts.focusRecurrenceDays
+          : undefined;
       newQuests.push({
         id: crypto.randomUUID(),
-        title: trimmedGoal,
+        title: trimmedFocus,
         priority: "Essential",
         role: "focus" as QuestRole,
         timeFrame: "Today",
-        linkedToGoal: true,
-        goalName: trimmedGoal,
+        linkedToGoal: Boolean(trimmedGoal),
+        ...(trimmedGoal ? { goalName: trimmedGoal } : {}),
         completed: false,
         failed: false,
         createdAt: createdIso,
-        seriesId: crypto.randomUUID(),
-        recurrenceDays: [0, 1, 2, 3, 4, 5, 6],
+        ...(focusDays ? { seriesId: crypto.randomUUID(), recurrenceDays: focusDays } : {}),
       });
     }
 
     // Seed up to 5 Supporting Routines, skipping any already seeded
     const existingTitles = new Set(safeQuests.map((q) => q.title.trim().toLowerCase()));
-    const routinesToSeed = routines
-      .map((r) => r.trim())
-      .filter((title) => title && !existingTitles.has(title.toLowerCase()))
-      .slice(0, 5);
+    const normalizedRoutines = routines
+      .map((entry) =>
+        typeof entry === "string"
+          ? { title: entry.trim(), recurrenceDays: undefined }
+          : { title: (entry.title || "").trim(), recurrenceDays: entry.recurrenceDays },
+      )
+      .filter((item) => item.title && !existingTitles.has(item.title.toLowerCase()))
+      .slice(0, MAX_ROUTINE_SLOTS);
 
-    for (const title of routinesToSeed) {
+    for (const item of normalizedRoutines) {
+      const days =
+        item.recurrenceDays && item.recurrenceDays.length > 0
+          ? item.recurrenceDays
+          : [0, 1, 2, 3, 4, 5, 6];
       newQuests.push({
         id: crypto.randomUUID(),
-        title,
-        priority: "Essential",
+        title: item.title,
+        priority: "Important",
         role: "routine" as QuestRole,
         timeFrame: "Today",
         linkedToGoal: Boolean(trimmedGoal),
@@ -1332,7 +1485,7 @@ export function useDashboardData(userId?: string, timezone?: string | null) {
         failed: false,
         createdAt: createdIso,
         seriesId: crypto.randomUUID(),
-        recurrenceDays: [0, 1, 2, 3, 4, 5, 6],
+        recurrenceDays: days,
       });
     }
 
@@ -1351,11 +1504,20 @@ export function useDashboardData(userId?: string, timezone?: string | null) {
     return { error: dbError };
   }, [persistMutations, state, userId, timezone]);
 
-  const updateSeriesRecurrence = useCallback(async (seriesId: string, newRecurrenceDays: number[]) => {
+  const updateSeriesScheduleTargets = useCallback(async (seriesId: string, newRecurrenceDays: number[]) => {
     if (!userId || writeLockRef.current || !seriesId) return { error: null };
 
+    const seriesItems = state.quests.filter((item) => item.seriesId === seriesId);
+    const maxCreatedAt = seriesItems.reduce(
+      (max, item) => ((item.createdAt || "") > max ? item.createdAt || "" : max),
+      "",
+    );
+    const shouldPatch = (item: Quest) =>
+      item.seriesId === seriesId &&
+      ((!item.completed && !item.failed) || (item.createdAt || "") === maxCreatedAt);
+
     const nextQuests = state.quests.map((item) => {
-      if (item.seriesId !== seriesId) return item;
+      if (!shouldPatch(item)) return item;
       return {
         ...item,
         recurrenceDays: newRecurrenceDays,
@@ -1366,7 +1528,7 @@ export function useDashboardData(userId?: string, timezone?: string | null) {
     setSaving(true);
     setState((prev) => ({ ...prev, quests: nextQuests }));
     const mutations: QuestMutationPayload[] = state.quests
-      .filter((item) => item.seriesId === seriesId)
+      .filter(shouldPatch)
       .map((item) => ({
         op: "patch",
         questId: item.id,
@@ -1376,61 +1538,19 @@ export function useDashboardData(userId?: string, timezone?: string | null) {
     writeLockRef.current = false;
     setSaving(false);
     return { error: dbError };
-  }, [persistMutations, state, userId]);
+  }, [persistMutations, state.quests, userId]);
+
+  const updateSeriesRecurrence = useCallback(async (seriesId: string, newRecurrenceDays: number[]) => {
+    return updateSeriesScheduleTargets(seriesId, newRecurrenceDays);
+  }, [updateSeriesScheduleTargets]);
 
   const pauseSeries = useCallback(async (seriesId: string) => {
-    if (!userId || writeLockRef.current || !seriesId) return { error: null };
-
-    const nextQuests = state.quests.map((item) => {
-      if (item.seriesId !== seriesId) return item;
-      return {
-        ...item,
-        recurrenceDays: [],
-      };
-    });
-
-    writeLockRef.current = true;
-    setSaving(true);
-    setState((prev) => ({ ...prev, quests: nextQuests }));
-    const mutations: QuestMutationPayload[] = state.quests
-      .filter((item) => item.seriesId === seriesId)
-      .map((item) => ({
-        op: "patch",
-        questId: item.id,
-        updates: { recurrenceDays: [] },
-      }));
-    const { error: dbError } = await persistMutations(mutations);
-    writeLockRef.current = false;
-    setSaving(false);
-    return { error: dbError };
-  }, [persistMutations, state, userId]);
+    return updateSeriesScheduleTargets(seriesId, []);
+  }, [updateSeriesScheduleTargets]);
 
   const resumeSeries = useCallback(async (seriesId: string, recurrenceDays = [0, 1, 2, 3, 4, 5, 6]) => {
-    if (!userId || writeLockRef.current || !seriesId) return { error: null };
-
-    const nextQuests = state.quests.map((item) => {
-      if (item.seriesId !== seriesId) return item;
-      return {
-        ...item,
-        recurrenceDays,
-      };
-    });
-
-    writeLockRef.current = true;
-    setSaving(true);
-    setState((prev) => ({ ...prev, quests: nextQuests }));
-    const mutations: QuestMutationPayload[] = state.quests
-      .filter((item) => item.seriesId === seriesId)
-      .map((item) => ({
-        op: "patch",
-        questId: item.id,
-        updates: { recurrenceDays },
-      }));
-    const { error: dbError } = await persistMutations(mutations);
-    writeLockRef.current = false;
-    setSaving(false);
-    return { error: dbError };
-  }, [persistMutations, state, userId]);
+    return updateSeriesScheduleTargets(seriesId, recurrenceDays);
+  }, [updateSeriesScheduleTargets]);
 
   const safeQuests = Array.isArray(state?.quests) ? state.quests.filter(Boolean) : [];
 
@@ -1467,6 +1587,7 @@ export function useDashboardData(userId?: string, timezone?: string | null) {
     completeQuest,
     completeQuests,
     cancelQuest,
+    deleteSeries,
     updateQuest,
     updateSeriesRecurrence,
     pauseSeries,
@@ -1477,6 +1598,7 @@ export function useDashboardData(userId?: string, timezone?: string | null) {
     seedOnboardingRoutines,
     reload: load,
     todayStr,
+    todayWeekday,
     serverNowMs,
     completions,
     undoCompletion,

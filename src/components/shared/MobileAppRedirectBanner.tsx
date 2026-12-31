@@ -15,9 +15,10 @@ export function MobileAppRedirectBanner() {
       if (
         path.startsWith("/onboarding") ||
         path.startsWith("/auth") ||
-        search.includes("dev_preview") ||
-        search.includes("screenshot=true") ||
-        localStorage.getItem("tis_dev_mock") === "true"
+        (import.meta.env.DEV &&
+          (search.includes("dev_preview") ||
+            search.includes("screenshot=true") ||
+            localStorage.getItem("tis_dev_mock") === "true"))
       ) {
         return;
       }

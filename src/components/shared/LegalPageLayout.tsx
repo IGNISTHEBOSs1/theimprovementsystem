@@ -56,11 +56,11 @@ export function LegalPageLayout({
 
         <article className="space-y-6 text-sm leading-relaxed text-foreground/90">
           <div className="space-y-2 border-b border-border/60 pb-5">
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
+            <h1 className="text-page-title font-bold text-foreground break-words">
               {title}
             </h1>
-            <p className="text-sm text-muted-foreground">{subtitle}</p>
-            <p className="text-xs font-mono text-muted-foreground pt-1">
+            <p className="text-primary-desc text-muted-foreground">{subtitle}</p>
+            <p className="text-tertiary font-mono text-muted-foreground pt-1">
               Last updated: {lastUpdated} · Jurisdiction: Rajasthan, India
             </p>
           </div>

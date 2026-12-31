@@ -1,9 +1,9 @@
 import { useRef, useState } from "react";
 import { motion } from "framer-motion";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { useSafeReducedMotion } from "@/lib/useSafeReducedMotion";
 import { useSvgFontUnits } from "@/hooks/useSvgFontUnits";
 import { TIS_SPRINGS } from "@/lib/motion-tokens";
-import { cn } from "@/lib/utils";
 
 type PreviewScenario = "steady" | "disrupted";
 
@@ -26,50 +26,25 @@ export function TrajectoryPreview() {
       <div className="flex items-center justify-between gap-3">
         <div>
           <p className="text-[15px] font-semibold text-foreground tracking-tight">
-            90-Day Buffer Cone
+            Your 90-day pace
           </p>
           <p className="text-[12px] text-muted-foreground tabular-nums mt-0.5">
-            {isDisrupted ? "2 off-days, 7 of 9 flex days left" : "Steady pace, 9 flex days ready"}
+            {isDisrupted ? "2 off-days · 7 of 9 extra days left" : "On track · 9 extra days ready"}
           </p>
         </div>
 
-        <div
-          role="group"
-          aria-label="Preview scenario"
-          className="inline-flex rounded-[12px] bg-muted p-1 gap-1 shrink-0 border border-border"
-        >
-          {(
-            [
-              { id: "steady", label: "Steady" },
-              { id: "disrupted", label: "2 Off-Days" },
-            ] as const
-          ).map((option) => {
-            const active = scenario === option.id;
-            return (
-              <button
-                key={option.id}
-                type="button"
-                aria-pressed={active}
-                onClick={() => setScenario(option.id)}
-                className={cn(
-                  "relative min-h-[44px] px-3.5 rounded-[12px] text-[13px] font-medium transition-colors cursor-pointer active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                  active
-                    ? "text-foreground font-semibold"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                {active && (
-                  <motion.div
-                    layoutId="preview-scenario-pill"
-                    className="absolute inset-0 rounded-[12px] bg-card border border-border"
-                    transition={prefersReduced ? { duration: 0.01 } : TIS_SPRINGS.snap}
-                  />
-                )}
-                <span className="relative z-10">{option.label}</span>
-              </button>
-            );
-          })}
-        </div>
+        <SegmentedControl<PreviewScenario>
+          kind="radiogroup"
+          layoutId="preview-scenario-pill"
+          ariaLabel="Preview scenario"
+          fullWidth={false}
+          value={scenario}
+          onChange={setScenario}
+          options={[
+            { value: "steady", label: "Steady" },
+            { value: "disrupted", label: "2 Off-Days" },
+          ]}
+        />
       </div>
 
       <div className="pt-1">
@@ -192,7 +167,7 @@ export function TrajectoryPreview() {
           className="inline-flex items-center gap-1.5 rounded-full bg-kinetic/10 px-2.5 py-1 font-semibold text-kinetic-ink tabular-nums"
         >
           <span className="size-1.5 rounded-full bg-kinetic" aria-hidden="true" />
-          {isDisrupted ? "Inside ±10% buffer (no reset)" : "On pace (target locked)"}
+          {isDisrupted ? "Covered by extra days (no reset)" : "On track for Day 90"}
         </span>
       </div>
     </div>

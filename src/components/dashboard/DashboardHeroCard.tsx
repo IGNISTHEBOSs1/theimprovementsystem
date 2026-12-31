@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { Check, Target } from "lucide-react";
+import { ArrowRight, PenLine, Target } from "lucide-react";
 import { motion, useReducedMotion } from "framer-motion";
 import { Button } from "@/components/ui/button";
+import { AnimatedCheckmark } from "@/components/ui/wait-checklist";
 import { type Quest } from "@/types/quest";
 import { TIS_EASINGS, TIS_SPRINGS } from "@/lib/motion-tokens";
 import { cn } from "@/lib/utils";
@@ -14,12 +15,20 @@ type HeroFocusState =
   | { kind: "closure"; completedToday: number }
   | { kind: "recovery"; lastMissedQuest?: Quest };
 
+interface QuickFocusSuggestion {
+  title: string;
+  quest?: Quest;
+  kind?: "repeat" | "recommit";
+}
+
 interface DashboardHeroCardProps {
   focusState: HeroFocusState;
   completing: boolean;
   onComplete: (questId: string) => void;
   onChooseQuest: () => void;
   onRecommit: (quest: Quest) => void;
+  onQuickSetFocus?: (title: string, linkedToGoal: boolean) => void;
+  quickFocusSuggestion?: QuickFocusSuggestion | null;
   goalLabel?: string;
   completedGoalQuests: number;
   projectedFinish: string;
@@ -65,6 +74,8 @@ export function DashboardHeroCard({
   onComplete,
   onChooseQuest,
   onRecommit,
+  onQuickSetFocus,
+  quickFocusSuggestion,
   goalLabel,
   completedGoalQuests,
   projectedFinish,
@@ -82,8 +93,6 @@ export function DashboardHeroCard({
   const completedRatio = safeCompleted / safeHorizon;
   const safeDaysLeft =
     daysRemaining !== undefined ? Math.max(0, daysRemaining) : Math.max(0, safeHorizon - safeCompleted);
-
-  const isCompletingActive = completionStage === "complete";
 
   const spanDeg = ARC_END_DEG - ARC_START_DEG;
   const progressEndDeg = ARC_START_DEG + spanDeg * Math.max(0.015, completedRatio);
@@ -125,129 +134,149 @@ export function DashboardHeroCard({
       {/* ── 1. Enlarged Radial Dial: Days Completed vs. Days Remaining ── */}
       <div className="flex flex-col items-center">
         <div
-          className="relative w-full max-w-[356px] sm:max-w-[392px]"
+          data-tour="goal-dial"
+          className="w-full max-w-[356px] sm:max-w-[392px] px-2 pt-1 pb-3 rounded-[20px]"
           role="img"
           aria-label={`${safeCompleted} days completed, ${safeDaysLeft} days remaining, projected finish ${projectedFinish}, ${finishDeltaLabel}`}
         >
-          <svg
-            viewBox="24 12 232 182"
-            className="w-full h-auto block overflow-visible"
-            aria-hidden="true"
-          >
-            {/* Subtle quarter milestone ticks on inner edge */}
-            {[0.25, 0.5, 0.75].map((fraction) => {
-              const deg = ARC_START_DEG + spanDeg * fraction;
-              const inner = polarToCartesian(DIAL_CX, DIAL_CY, ARC_RADIUS - 18, deg);
-              const outer = polarToCartesian(DIAL_CX, DIAL_CY, ARC_RADIUS - 11, deg);
-              return (
-                <line
-                  key={`milestone-${fraction}`}
-                  x1={inner.x.toFixed(2)}
-                  y1={inner.y.toFixed(2)}
-                  x2={outer.x.toFixed(2)}
-                  y2={outer.y.toFixed(2)}
-                  stroke="hsl(var(--muted-foreground) / 0.3)"
-                  strokeWidth="1.5"
-                  strokeLinecap="round"
-                />
-              );
-            })}
+          <div className="relative w-full">
+            <svg
+              viewBox="24 12 232 182"
+              className="w-full h-auto block overflow-visible"
+              aria-hidden="true"
+            >
+              {/* Outer graduated dial ticks (precision readout from Corbel gauge) */}
+              {Array.from({ length: 25 }).map((_, idx) => {
+                const frac = idx / 24;
+                const deg = ARC_START_DEG + spanDeg * frac;
+                const isMajor = idx % 6 === 0;
+                const inner = polarToCartesian(
+                  DIAL_CX,
+                  DIAL_CY,
+                  ARC_RADIUS + (isMajor ? 10 : 12),
+                  deg,
+                );
+                const outer = polarToCartesian(
+                  DIAL_CX,
+                  DIAL_CY,
+                  ARC_RADIUS + (isMajor ? 18 : 16),
+                  deg,
+                );
+                const isLit = safeCompleted > 0 && frac <= completedRatio;
+                return (
+                  <line
+                    key={`dial-tick-${idx}`}
+                    x1={inner.x.toFixed(2)}
+                    y1={inner.y.toFixed(2)}
+                    x2={outer.x.toFixed(2)}
+                    y2={outer.y.toFixed(2)}
+                    stroke={
+                      isLit
+                        ? "hsl(var(--primary))"
+                        : "hsl(var(--muted-foreground) / 0.28)"
+                    }
+                    strokeWidth={isMajor ? "1.75" : "1.25"}
+                    strokeLinecap="round"
+                  />
+                );
+              })}
 
-            {/* Remaining days arc track */}
-            <path
-              d={trackPath}
-              fill="none"
-              stroke="hsl(var(--muted))"
-              strokeWidth="12"
-              strokeLinecap="round"
-            />
-
-            {/* Completed days emerald arc */}
-            {safeCompleted > 0 && (
+              {/* Remaining days arc track */}
               <path
-                d={progressPath}
+                d={trackPath}
                 fill="none"
-                stroke="hsl(var(--primary))"
+                stroke="hsl(var(--muted))"
                 strokeWidth="12"
                 strokeLinecap="round"
               />
-            )}
 
-            {/* Live tip marker */}
-            <circle
-              cx={pointerPos.x.toFixed(2)}
-              cy={pointerPos.y.toFixed(2)}
-              r="6.5"
-              fill="hsl(var(--background))"
-              stroke={safeCompleted > 0 ? "hsl(var(--primary))" : "hsl(var(--muted-foreground))"}
-              strokeWidth="3"
-            />
+              {/* Completed days emerald arc */}
+              {safeCompleted > 0 && (
+                <path
+                  d={progressPath}
+                  fill="none"
+                  stroke="hsl(var(--primary))"
+                  strokeWidth="12"
+                  strokeLinecap="round"
+                />
+              )}
 
-            {/* Start / Goal day anchors */}
-            <text
-              x={startLabelPos.x.toFixed(2)}
-              y={(startLabelPos.y + 20).toFixed(2)}
-              textAnchor="middle"
-              fill="hsl(var(--muted-foreground))"
-              fontSize="10"
-              className="font-mono"
-            >
-              0
-            </text>
-            <text
-              x={endLabelPos.x.toFixed(2)}
-              y={(endLabelPos.y + 20).toFixed(2)}
-              textAnchor="middle"
-              fill="hsl(var(--muted-foreground))"
-              fontSize="10"
-              className="font-mono"
-            >
-              {safeHorizon}
-            </text>
-          </svg>
-
-          {/* Center readout: days completed & days remaining clearly featured */}
-          <div className="pointer-events-none absolute inset-x-0 bottom-[26px] sm:bottom-[30px] flex flex-col items-center text-center">
-            <div className="flex items-baseline gap-4 tabular-nums">
-              <div className="flex flex-col items-center">
-                <span className="font-mono text-[28px] sm:text-[32px] font-semibold tracking-tight text-foreground leading-none">
-                  {safeCompleted}
-                </span>
-                <span className="mt-1 text-[11px] font-medium text-muted-foreground">
-                  done
-                </span>
-              </div>
-
-              <span className="h-7 w-px bg-border self-center" aria-hidden="true" />
-
-              <div className="flex flex-col items-center">
-                <span className="font-mono text-[28px] sm:text-[32px] font-semibold tracking-tight text-foreground leading-none">
-                  {safeDaysLeft}
-                </span>
-                <span className="mt-1 text-[11px] font-medium text-muted-foreground">
-                  left
-                </span>
-              </div>
-            </div>
-
-            <span className="mt-3 font-mono text-[13px] font-medium text-foreground/90 tabular-nums">
-              {projectedFinish}
-            </span>
-            <span className="mt-1 inline-flex items-center gap-1.5 text-[12px] font-medium text-muted-foreground">
-              <span
-                className={cn(
-                  "size-1.5 rounded-full shrink-0",
-                  isPositiveDelta ? "bg-primary" : "bg-foreground/60",
-                )}
-                aria-hidden="true"
+              {/* Live tip marker */}
+              <circle
+                cx={pointerPos.x.toFixed(2)}
+                cy={pointerPos.y.toFixed(2)}
+                r="6.5"
+                fill="hsl(var(--background))"
+                stroke={safeCompleted > 0 ? "hsl(var(--primary))" : "hsl(var(--muted-foreground))"}
+                strokeWidth="3"
               />
-              <span>{finishDeltaLabel}</span>
-            </span>
+
+              {/* Start / Goal day anchors */}
+              <text
+                x={startLabelPos.x.toFixed(2)}
+                y={(startLabelPos.y + 20).toFixed(2)}
+                textAnchor="middle"
+                fill="hsl(var(--muted-foreground))"
+                fontSize="10"
+                className="font-mono"
+              >
+                0
+              </text>
+              <text
+                x={endLabelPos.x.toFixed(2)}
+                y={(endLabelPos.y + 20).toFixed(2)}
+                textAnchor="middle"
+                fill="hsl(var(--muted-foreground))"
+                fontSize="10"
+                className="font-mono"
+              >
+                {safeHorizon}
+              </text>
+            </svg>
+
+            {/* Center readout: days completed & days remaining clearly featured */}
+            <div className="pointer-events-none absolute inset-x-0 bottom-[26px] sm:bottom-[30px] flex flex-col items-center text-center">
+              <div className="flex items-baseline gap-4 tabular-nums">
+                <div className="flex flex-col items-center">
+                  <span className="font-mono text-[28px] sm:text-[32px] font-semibold tracking-tight text-foreground leading-none">
+                    {safeCompleted}
+                  </span>
+                  <span className="mt-1 text-floor font-medium text-muted-foreground">
+                    done
+                  </span>
+                </div>
+
+                <span className="h-7 w-px bg-border self-center" aria-hidden="true" />
+
+                <div className="flex flex-col items-center">
+                  <span className="font-mono text-[28px] sm:text-[32px] font-semibold tracking-tight text-foreground leading-none">
+                    {safeDaysLeft}
+                  </span>
+                  <span className="mt-1 text-floor font-medium text-muted-foreground">
+                    left
+                  </span>
+                </div>
+              </div>
+
+              <span className="mt-3 font-mono text-primary-desc font-medium text-foreground/90 tabular-nums">
+                {projectedFinish}
+              </span>
+              <span className="mt-1 inline-flex items-center gap-1.5 text-tertiary font-medium text-muted-foreground">
+                <span
+                  className={cn(
+                    "size-1.5 rounded-full shrink-0",
+                    isPositiveDelta ? "bg-primary" : "bg-foreground/60",
+                  )}
+                  aria-hidden="true"
+                />
+                <span>{finishDeltaLabel}</span>
+              </span>
+            </div>
           </div>
         </div>
 
         {bufferSentence && (
-          <p className="mt-3 text-center text-balance text-[14px] text-muted-foreground leading-[1.45] max-w-[34ch]">
+          <p className="mt-3 text-center text-balance text-primary-desc text-muted-foreground max-w-[34ch]">
             {bufferSentence}
           </p>
         )}
@@ -255,19 +284,16 @@ export function DashboardHeroCard({
 
       {/* ── 2. Cohesive Task Action Card (quiet goal paired right with the bold task) ── */}
       {focusState.kind === "active" && (
-        <div className="mt-6 rounded-[20px] border border-border bg-card p-4 sm:p-5 space-y-4">
+        <div data-tour="focus-card" className="mt-6 rounded-[20px] border border-border bg-card p-4 sm:p-5 space-y-4">
           <div className="min-w-0 space-y-1">
             {showGoalInActiveCard && (
-              <p className="flex items-center gap-1.5 text-[13px] font-medium text-muted-foreground min-w-0">
+              <p className="flex items-center gap-1.5 text-primary-desc font-medium text-muted-foreground min-w-0">
                 <Target className="size-3.5 shrink-0" aria-hidden="true" />
                 <span className="truncate">{goalLabel}</span>
               </p>
             )}
             <h1
-              className={cn(
-                "min-w-0 text-balance text-[20px] sm:text-[22px] font-semibold tracking-[-0.02em] leading-[1.28] text-foreground line-clamp-3 break-words",
-                isCompletingActive && "line-through text-muted-foreground",
-              )}
+              className="min-w-0 text-balance text-page-title font-semibold text-foreground line-clamp-3 break-words"
             >
               {focusState.quest.title}
             </h1>
@@ -286,23 +312,23 @@ export function DashboardHeroCard({
       )}
 
       {focusState.kind === "completed" && (
-        <div className="mt-6 rounded-[20px] border border-border bg-card p-4 sm:p-5 flex items-start gap-3">
+        <div data-tour="focus-card" className="mt-6 rounded-[20px] border border-border bg-card p-4 sm:p-5 flex items-start gap-3">
           <span
             className={cn(
               "size-6 rounded-full bg-primary text-primary-foreground flex items-center justify-center shrink-0",
               showGoalInCompletedCard ? "mt-5" : "mt-0.5",
             )}
           >
-            <Check className="size-3.5 stroke-[2.75]" aria-hidden="true" />
+            <AnimatedCheckmark className="size-3.5" strokeWidth={2.75} />
           </span>
           <div className="min-w-0 flex-1 space-y-1">
             {showGoalInCompletedCard && (
-              <p className="flex items-center gap-1.5 text-[13px] font-medium text-muted-foreground min-w-0">
+              <p className="flex items-center gap-1.5 text-primary-desc font-medium text-muted-foreground min-w-0">
                 <Target className="size-3.5 shrink-0" aria-hidden="true" />
                 <span className="truncate">{goalLabel}</span>
               </p>
             )}
-            <h1 className="min-w-0 text-[18px] sm:text-[20px] font-semibold tracking-[-0.015em] leading-[1.28] text-foreground line-clamp-2">
+            <h1 className="min-w-0 text-[20px] sm:text-[22px] font-semibold tracking-[-0.015em] leading-[1.25] text-foreground line-clamp-2 break-words">
               {focusState.quest.title}
             </h1>
           </div>
@@ -310,62 +336,136 @@ export function DashboardHeroCard({
       )}
 
       {focusState.kind === "open" && (
-        <div className="mt-6 rounded-[20px] border border-border bg-card p-5 space-y-4 text-center">
-          {goalLabel && (
-            <p className="inline-flex items-center justify-center gap-1.5 text-[13px] font-medium text-muted-foreground max-w-full">
-              <Target className="size-3.5 shrink-0" aria-hidden="true" />
-              <span className="truncate">{goalLabel}</span>
-            </p>
-          )}
-          <h1 className="text-[20px] sm:text-[22px] font-semibold tracking-[-0.02em] leading-[1.25] text-foreground">
-            Pick one focus for today
-          </h1>
-          <Button
-            onClick={onChooseQuest}
-            className="w-full rounded-full min-h-[48px] text-[15px] font-semibold bg-primary hover:bg-primary-hover text-primary-foreground active:scale-[0.98] whitespace-nowrap"
-          >
-            Set focus
-          </Button>
+        <div data-tour="focus-card" className="mt-6 rounded-[20px] border border-border bg-card p-5 space-y-4">
+          <div className="space-y-1 text-center">
+            {goalLabel && (
+              <p className="inline-flex items-center justify-center gap-1.5 text-primary-desc font-medium text-muted-foreground max-w-full">
+                <Target className="size-3.5 shrink-0" aria-hidden="true" />
+                <span className="truncate">{goalLabel}</span>
+              </p>
+            )}
+            <h1 className="text-page-title font-semibold text-foreground break-words">
+              Pick one focus for today
+            </h1>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
+            {quickFocusSuggestion && onQuickSetFocus ? (
+              <Button
+                type="button"
+                disabled={completing}
+                onClick={() => onQuickSetFocus(quickFocusSuggestion.title, Boolean(goalLabel))}
+                className="min-h-[44px] max-w-full px-5 rounded-[12px] text-btn-sm font-semibold gap-2 bg-primary hover:bg-primary-hover text-primary-foreground active:scale-[0.98]"
+              >
+                <Target className="size-3.5 shrink-0" aria-hidden="true" />
+                <span className="truncate">{quickFocusSuggestion.title}</span>
+              </Button>
+            ) : (
+              onQuickSetFocus && (
+                <Button
+                  type="button"
+                  disabled={completing}
+                  onClick={() => onQuickSetFocus("Next step · 25m", Boolean(goalLabel))}
+                  className="min-h-[44px] px-5 rounded-[12px] text-btn-sm font-semibold gap-2 bg-primary hover:bg-primary-hover text-primary-foreground active:scale-[0.98] whitespace-nowrap"
+                >
+                  <Target className="size-3.5 shrink-0" aria-hidden="true" />
+                  <span>Next step · 25m</span>
+                </Button>
+              )
+            )}
+
+            <Button
+              type="button"
+              variant="outline"
+              disabled={completing}
+              onClick={onChooseQuest}
+              className="min-h-[44px] px-4 rounded-[12px] text-btn-sm font-medium gap-1.5 text-foreground active:scale-[0.98] whitespace-nowrap"
+            >
+              <PenLine className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+              <span>Write your own</span>
+              <ArrowRight className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+            </Button>
+          </div>
         </div>
       )}
 
       {focusState.kind === "closure" && (
         <div className="mt-6 rounded-[20px] border border-border bg-card p-5 flex items-center justify-center gap-3">
           <span className="size-6 rounded-full bg-primary text-primary-foreground flex items-center justify-center shrink-0">
-            <Check className="size-3.5 stroke-[2.75]" aria-hidden="true" />
+            <AnimatedCheckmark className="size-3.5" strokeWidth={2.75} />
           </span>
-          <h1 className="text-[20px] sm:text-[22px] font-semibold tracking-[-0.02em] text-foreground">
+          <h1 className="text-page-title font-semibold text-foreground break-words">
             Done for today
           </h1>
         </div>
       )}
 
       {focusState.kind === "recovery" && (
-        <div className="mt-6 rounded-[20px] border border-border bg-card p-5 space-y-4 text-center">
-          {goalLabel && (
-            <p className="inline-flex items-center justify-center gap-1.5 text-[13px] font-medium text-muted-foreground max-w-full">
-              <Target className="size-3.5 shrink-0" aria-hidden="true" />
-              <span className="truncate">{goalLabel}</span>
-            </p>
-          )}
-          <h1 className="text-[20px] sm:text-[22px] font-semibold tracking-[-0.02em] leading-[1.25] text-foreground">
-            Set a focus for today
-          </h1>
-          <div className="flex flex-wrap items-center justify-center gap-3">
-            {focusState.lastMissedQuest && !focusState.lastMissedQuest.seriesId && (
-              <Button
-                variant="outline"
-                onClick={() => onRecommit(focusState.lastMissedQuest!)}
-                className="min-h-[48px] px-6 rounded-full text-[14px] font-medium active:scale-[0.98] whitespace-nowrap"
-              >
-                Recommit
-              </Button>
+        <div data-tour="focus-card" className="mt-6 rounded-[20px] border border-border bg-card p-5 space-y-4">
+          <div className="space-y-1 text-center">
+            {goalLabel && (
+              <p className="inline-flex items-center justify-center gap-1.5 text-primary-desc font-medium text-muted-foreground max-w-full">
+                <Target className="size-3.5 shrink-0" aria-hidden="true" />
+                <span className="truncate">{goalLabel}</span>
+              </p>
             )}
+            <h1 className="text-page-title font-semibold text-foreground break-words">
+              Set a focus for today
+            </h1>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
+            {focusState.lastMissedQuest && !focusState.lastMissedQuest.seriesId ? (
+              <Button
+                type="button"
+                disabled={completing}
+                onClick={() =>
+                  onQuickSetFocus
+                    ? onQuickSetFocus(
+                        focusState.lastMissedQuest!.title,
+                        Boolean(focusState.lastMissedQuest!.linkedToGoal || goalLabel),
+                      )
+                    : onRecommit(focusState.lastMissedQuest!)
+                }
+                className="min-h-[44px] max-w-full px-5 rounded-[12px] text-btn-sm font-semibold gap-2 bg-primary hover:bg-primary-hover text-primary-foreground active:scale-[0.98]"
+              >
+                <Target className="size-3.5 shrink-0" aria-hidden="true" />
+                <span className="truncate">{focusState.lastMissedQuest.title}</span>
+              </Button>
+            ) : quickFocusSuggestion && onQuickSetFocus ? (
+              <Button
+                type="button"
+                disabled={completing}
+                onClick={() => onQuickSetFocus(quickFocusSuggestion.title, Boolean(goalLabel))}
+                className="min-h-[44px] max-w-full px-5 rounded-[12px] text-btn-sm font-semibold gap-2 bg-primary hover:bg-primary-hover text-primary-foreground active:scale-[0.98]"
+              >
+                <Target className="size-3.5 shrink-0" aria-hidden="true" />
+                <span className="truncate">{quickFocusSuggestion.title}</span>
+              </Button>
+            ) : (
+              onQuickSetFocus && (
+                <Button
+                  type="button"
+                  disabled={completing}
+                  onClick={() => onQuickSetFocus("Next step · 25m", Boolean(goalLabel))}
+                  className="min-h-[44px] px-5 rounded-[12px] text-btn-sm font-semibold gap-2 bg-primary hover:bg-primary-hover text-primary-foreground active:scale-[0.98] whitespace-nowrap"
+                >
+                  <Target className="size-3.5 shrink-0" aria-hidden="true" />
+                  <span>Next step · 25m</span>
+                </Button>
+              )
+            )}
+
             <Button
+              type="button"
+              variant="outline"
+              disabled={completing}
               onClick={onChooseQuest}
-              className="min-h-[48px] rounded-full px-8 text-[15px] font-semibold bg-primary hover:bg-primary-hover text-primary-foreground active:scale-[0.98] whitespace-nowrap"
+              className="min-h-[44px] px-4 rounded-[12px] text-btn-sm font-medium gap-1.5 text-foreground active:scale-[0.98] whitespace-nowrap"
             >
-              Set focus
+              <PenLine className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+              <span>Write your own</span>
+              <ArrowRight className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
             </Button>
           </div>
         </div>

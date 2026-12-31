@@ -371,7 +371,7 @@ export function deriveJourneyPaceDetails(pace: GoalPaceResult | null): JourneyPa
       status: "establishing",
       label: "Just started",
       badgeLabel: "Just started",
-      explanation: "Day 1 is underway. Missing one day won't hurt your plan.",
+      explanation: "Day 1 is underway. Missing one day won't reset your goal.",
       badgeVariant: "neutral",
     };
   }
@@ -389,7 +389,7 @@ export function deriveJourneyPaceDetails(pace: GoalPaceResult | null): JourneyPa
   if (pace.paceStatus === "critical" || pace.isHorizonExpired || pace.daysRemaining <= 0) {
     const criticalExplanation =
       pace.bufferDaysRemaining > 0
-        ? "Your target date is here with days left to finish. Pick a new date in Profile to keep going."
+        ? "Your target date arrived with steps left. Pick a new date in Profile to keep going."
         : "Your target date has passed. Pick a new date in Profile to keep going.";
 
     return {
@@ -405,12 +405,12 @@ export function deriveJourneyPaceDetails(pace: GoalPaceResult | null): JourneyPa
     const daysMoved = pace.horizonExtensionDays;
     return {
       status: "behind",
-      label: daysMoved > 0 ? `${daysMoved}d behind` : "Behind pace",
-      badgeLabel: daysMoved > 0 ? `${daysMoved}d behind` : "Behind pace",
+      label: daysMoved > 0 ? `+${daysMoved}d shifted` : "Extra days used",
+      badgeLabel: daysMoved > 0 ? `+${daysMoved}d shifted` : "Extra days used",
       explanation:
         daysMoved > 0
-          ? `Your finish moved ${daysMoved} ${daysMoved === 1 ? "day" : "days"} later. Complete a task today to catch up.`
-          : "You're slightly behind your planned pace. One task today keeps your date.",
+          ? `Your finish moved ${daysMoved} ${daysMoved === 1 ? "day" : "days"} later. Finish today's step to stay steady.`
+          : "Some extra days used. One step today keeps your date.",
       badgeVariant: "warning",
     };
   }
@@ -430,7 +430,7 @@ export function deriveJourneyPaceDetails(pace: GoalPaceResult | null): JourneyPa
     label: "On pace",
     badgeLabel: "On pace",
     explanation: pace.usingBuffer
-      ? `${pace.bufferDaysRemaining} of ${pace.bufferDaysTotal} extra days left. One task today keeps your date.`
+      ? `${pace.bufferDaysRemaining} of ${pace.bufferDaysTotal} extra days left. One step today keeps your date.`
       : "Right on schedule. Keep going one day at a time.",
     badgeVariant: "success",
   };

@@ -80,21 +80,21 @@ function MonochromaticMeshBackground() {
 
     const isDark = resolvedMode === 'dark';
 
-    // 5 Full-viewport harmonic trajectory waves derived from Woodsmoke palette stops
+    // 5 Full-viewport harmonic trajectory waves derived from Woodsmoke palette stops (subtle atmosphere behind copy)
     const waveLines = isDark
       ? [
-          { amp: 36, freq: 0.0011, speed: 0.65, color: hexToRgba(WOODSMOKE['50'], 0.44), yOffset: height * 0.18, lineWidth: 2.2 },
-          { amp: 48, freq: 0.0009, speed: 0.50, color: hexToRgba(WOODSMOKE['50'], 0.50), yOffset: height * 0.36, lineWidth: 2.6 },
-          { amp: 32, freq: 0.0013, speed: 0.75, color: hexToRgba(WOODSMOKE['200'], 0.36), yOffset: height * 0.54, lineWidth: 2.0 },
-          { amp: 42, freq: 0.0010, speed: 0.45, color: hexToRgba(WOODSMOKE['300'], 0.32), yOffset: height * 0.72, lineWidth: 2.0 },
-          { amp: 50, freq: 0.0007, speed: 0.35, color: hexToRgba(WOODSMOKE['400'], 0.24), yOffset: height * 0.88, lineWidth: 1.8 },
+          { amp: 36, freq: 0.0011, speed: 0.65, color: hexToRgba(WOODSMOKE['50'], 0.16), yOffset: height * 0.22, lineWidth: 1.8 },
+          { amp: 48, freq: 0.0009, speed: 0.50, color: hexToRgba(WOODSMOKE['50'], 0.20), yOffset: height * 0.40, lineWidth: 2.0 },
+          { amp: 32, freq: 0.0013, speed: 0.75, color: hexToRgba(WOODSMOKE['200'], 0.15), yOffset: height * 0.58, lineWidth: 1.6 },
+          { amp: 42, freq: 0.0010, speed: 0.45, color: hexToRgba(WOODSMOKE['300'], 0.13), yOffset: height * 0.74, lineWidth: 1.6 },
+          { amp: 50, freq: 0.0007, speed: 0.35, color: hexToRgba(WOODSMOKE['400'], 0.10), yOffset: height * 0.89, lineWidth: 1.4 },
         ]
       : [
-          { amp: 36, freq: 0.0011, speed: 0.65, color: hexToRgba(WOODSMOKE['900'], 0.36), yOffset: height * 0.18, lineWidth: 2.2 },
-          { amp: 48, freq: 0.0009, speed: 0.50, color: hexToRgba(WOODSMOKE['900'], 0.42), yOffset: height * 0.36, lineWidth: 2.6 },
-          { amp: 32, freq: 0.0013, speed: 0.75, color: hexToRgba(WOODSMOKE['800'], 0.30), yOffset: height * 0.54, lineWidth: 2.0 },
-          { amp: 42, freq: 0.0010, speed: 0.45, color: hexToRgba(WOODSMOKE['700'], 0.26), yOffset: height * 0.72, lineWidth: 2.0 },
-          { amp: 50, freq: 0.0007, speed: 0.35, color: hexToRgba(WOODSMOKE['600'], 0.20), yOffset: height * 0.88, lineWidth: 1.8 },
+          { amp: 36, freq: 0.0011, speed: 0.65, color: hexToRgba(WOODSMOKE['900'], 0.14), yOffset: height * 0.22, lineWidth: 1.8 },
+          { amp: 48, freq: 0.0009, speed: 0.50, color: hexToRgba(WOODSMOKE['900'], 0.18), yOffset: height * 0.40, lineWidth: 2.0 },
+          { amp: 32, freq: 0.0013, speed: 0.75, color: hexToRgba(WOODSMOKE['800'], 0.13), yOffset: height * 0.58, lineWidth: 1.6 },
+          { amp: 42, freq: 0.0010, speed: 0.45, color: hexToRgba(WOODSMOKE['700'], 0.11), yOffset: height * 0.74, lineWidth: 1.6 },
+          { amp: 50, freq: 0.0007, speed: 0.35, color: hexToRgba(WOODSMOKE['600'], 0.09), yOffset: height * 0.89, lineWidth: 1.4 },
         ];
 
     // 24 Traveling trajectory data beacons along wave contours with comet trails
@@ -228,7 +228,7 @@ function TactileThemeToggle() {
       aria-label={`Switch to ${isDark ? 'light' : 'dark'} mode`}
       onClick={handleToggle}
       className={cn(
-        "relative isolate flex items-center h-8 sm:h-9 w-[76px] sm:w-[82px] p-1 rounded-full cursor-pointer select-none whitespace-nowrap transition-[border-color,background-color,transform] duration-200",
+        "relative isolate flex items-center h-8 sm:h-9 w-[88px] sm:w-[96px] p-1 rounded-full cursor-pointer select-none whitespace-nowrap transition-[border-color,background-color,transform] duration-200 before:content-[''] before:absolute before:-inset-y-1.5 before:inset-x-0",
         "border border-border dark:border-foreground/15",
         "bg-muted/95 dark:bg-card/95",
         "shadow-card",
@@ -236,25 +236,16 @@ function TactileThemeToggle() {
         isDark ? "justify-end" : "justify-start"
       )}
     >
-      {/* Background mechanical track indicators */}
-      <div className="absolute inset-0 flex items-center justify-between px-2.5 pointer-events-none select-none">
-        <span
-          className={cn(
-            "text-[9px] font-mono font-bold tracking-widest transition-opacity duration-200",
-            isDark ? "opacity-100 text-muted-foreground" : "opacity-0"
-          )}
-        >
-          LUNAR
-        </span>
-        <span
-          className={cn(
-            "text-[9px] font-mono font-bold tracking-widest transition-opacity duration-200 ml-auto",
-            !isDark ? "opacity-100 text-muted-foreground" : "opacity-0"
-          )}
-        >
-          SOLAR
-        </span>
-      </div>
+      {/* Background mechanical track indicator (single active label, zero overlap) */}
+      <span
+        aria-hidden="true"
+        className={cn(
+          "pointer-events-none select-none absolute top-1/2 -translate-y-1/2 text-floor font-mono font-semibold tracking-normal text-muted-foreground transition-opacity duration-200",
+          isDark ? "left-2.5" : "right-2.5"
+        )}
+      >
+        {isDark ? "DARK" : "LIGHT"}
+      </span>
 
       {/* Kinetic Knob with spring physics & celestial core */}
       <motion.div
@@ -301,35 +292,35 @@ function TactileThemeToggle() {
   );
 }
 
-// -- THE THREE PILLARS --
+// -- THE THREE DIFFERENTIATORS ("OUR PRODUCT...") --
 const principles = [
   {
     step: '01',
-    title: 'One Focus Each Day',
-    what: 'Choose the single highest-impact task before opening anything else.',
-    why: 'Completing one decisive task beats checking off twenty trivial errands.',
-    rule: 'Strict 1 Focus Cap',
+    title: 'One Main Focus Each Day',
+    what: 'Before checking messages or minor chores, pick the one task that genuinely moves your 90-day goal forward.',
+    why: 'One real milestone done beats fifteen small boxes checked out of guilt.',
+    rule: '1 Focus Cap',
     icon: Target,
   },
   {
     step: '02',
-    title: 'Two Supporting Routines',
-    what: 'Pair your focus with lightweight daily routines that hold steady on busy days.',
-    why: 'Small repeatable habits maintain rhythm without requiring heavy willpower.',
-    rule: '2 Routine Anchor',
+    title: 'Up to Five Simple Routines',
+    what: 'Pair your focus with up to five repeatable daily habits that keep your rhythm steady on busy weeks.',
+    why: 'Even on low-energy days, finishing two routines keeps your momentum moving.',
+    rule: 'Up to 5 Routines',
     icon: Layers,
   },
   {
     step: '03',
-    title: 'The ±10% Trajectory Buffer',
-    what: 'A built-in safety margin calibrated across your 90-day goal timeline.',
-    why: 'Cumulative pace absorbs occasional off-days instead of resetting your work to zero.',
-    rule: '±10% Safety Buffer',
+    title: 'Nine Built-In Flex Days',
+    what: 'Across a 90-day cycle, up to 9 flex days absorb illness, travel, and crunch weeks without resetting you to zero.',
+    why: 'Need a breather on a habit? Pause any routine without deleting it.',
+    rule: '10% Flex Budget',
     icon: Compass,
   },
 ];
 
-// -- 4-STAGE TRAJECTORY ENGINE CONSOLE (INTERACTIVE & LIVING CADENCE) --
+// -- 4-STAGE WORKFLOW CONSOLE --
 function PinAndTransformWorkflow() {
   const shouldReduceMotion = useReducedMotion();
   const sectionRef = useRef<HTMLElement | null>(null);
@@ -343,38 +334,38 @@ function PinAndTransformWorkflow() {
   const steps = [
     {
       num: '01',
-      title: 'Choose Direction',
-      tag: 'DAY 01 // HORIZON',
-      desc: 'Define the single meaningful objective you want to achieve over the next 90 days. We compute your nominal baseline trajectory.',
-      metric: '1.00x Baseline Velocity',
-      badge: 'Target Locked',
+      title: 'Pick One Goal & Date',
+      tag: '30, 60, OR 90 DAYS',
+      desc: 'Commit to one concrete goal—like a 5K, an exam, or shipping a project—instead of splitting focus across five resolutions.',
+      metric: 'Clear start & target finish date',
+      badge: 'Goal Set',
       icon: Target,
     },
     {
       num: '02',
-      title: "Lock Today's Focus",
-      tag: 'DAILY THRUST (+35%)',
-      desc: 'Each morning, select the one decisive needle-mover. Completing it generates +35% thrust, lifting your forward vector above baseline.',
-      metric: '+35% Daily Thrust Added',
-      badge: 'Needle-Mover Active',
+      title: "Finish Today's Focus",
+      tag: 'ONE KEY ACTION',
+      desc: 'Each day has one primary task that directly moves your goal forward and keeps your finish date on track.',
+      metric: 'Advances your projected finish date',
+      badge: 'Moves the Needle',
       icon: Zap,
     },
     {
       num: '03',
-      title: 'Anchor 2 Routines',
-      tag: 'CADENCE STABILIZERS',
-      desc: 'Lock in two lightweight companion routines that stabilize your daily cadence. Together, they compound into peak 1.25x velocity.',
-      metric: '1.25x Peak Velocity (+16d Margin)',
-      badge: 'Dual Cadence Anchored',
+      title: 'Back It With Routines',
+      tag: 'UP TO 5 ROUTINES',
+      desc: 'Add small repeatable habits alongside your focus. On packed days, completing two+ routines still holds your daily pace.',
+      metric: 'Steady daily rhythm without burnout',
+      badge: 'Rhythm Held',
       icon: Layers,
     },
     {
       num: '04',
-      title: 'Trajectory Absorbs the Shock',
-      tag: '±10% BUFFER CONE',
-      desc: "When life interrupts, you don't lose 60 days. The ±10% mathematical buffer absorbs the deviation. Streaks reset; your trajectory continues.",
-      metric: '1.08x Resilient Velocity (Protected)',
-      badge: 'Shock Absorbed',
+      title: 'Absorb Life With Flex Days',
+      tag: '10% FLEX BUFFER',
+      desc: "Miss a day from travel, illness, or late work? Your flex budget covers the gap. Yesterday's work stays counted.",
+      metric: 'Projected goal date protected',
+      badge: 'No Reset to Zero',
       icon: ShieldCheck,
     },
   ];
@@ -434,17 +425,16 @@ function PinAndTransformWorkflow() {
 
   return (
     <section ref={sectionRef} id="system-in-practice" className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 md:px-8 py-12 sm:py-20 md:py-24">
-      {/* Section Header with Clip Reveal & Atmospheric Lift */}
       <div className="text-left max-w-2xl mb-10 sm:mb-14">
         <MysteriousClipReveal direction="horizontal" duration={0.8} showLaserGlint={true}>
           <h2 className="font-display font-bold text-2xl sm:text-4xl text-foreground tracking-tight text-left">
-            How The System Works In Practice
+            From Day 1 to finish date, step by step
           </h2>
         </MysteriousClipReveal>
 
         <AtmosphericLift yOffset={14} delay={0.15}>
           <p className="text-[13px] sm:text-sm text-muted-foreground mt-2 leading-relaxed text-left">
-            See how one daily focus and a ±10% buffer handle real life across 90 days.
+            How one daily focus, up to five routines, and built-in flex days carry you across 90 days.
           </p>
         </AtmosphericLift>
       </div>
@@ -464,7 +454,7 @@ function PinAndTransformWorkflow() {
                 <div className="flex items-center gap-2">
                   <span className="size-2 rounded-full bg-foreground" />
                   <span className="font-bold text-foreground tracking-wide">
-                    STAGE {steps[activeStep].num} // {steps[activeStep].tag}
+                    STEP {steps[activeStep].num} · {steps[activeStep].tag}
                   </span>
                 </div>
                 <div className="px-2.5 py-0.5 rounded-full bg-muted border border-border text-[12px] text-foreground font-semibold whitespace-nowrap">
@@ -508,31 +498,31 @@ function PinAndTransformWorkflow() {
                       <line x1="30" y1="120" x2="370" y2="45" stroke="currentColor" strokeWidth="2.5" strokeDasharray="6 6" strokeOpacity="0.4" vectorEffect="non-scaling-stroke" />
                       <circle cx="30" cy="120" r="5" fill="currentColor" />
                       <circle cx="370" cy="45" r="5" fill="currentColor" fillOpacity="0.5" />
-                      <text x="40" y="125" fill="currentColor" fontSize="10" fontFamily="monospace">DAY 01 (ORIGIN)</text>
-                      <text x="270" y="38" fill="currentColor" fontSize="10" fontFamily="monospace">DAY 90 HORIZON</text>
+                      <text x="40" y="125" fill="currentColor" fontSize="10" fontFamily="monospace">DAY 1 (START)</text>
+                      <text x="275" y="38" fill="currentColor" fontSize="10" fontFamily="monospace">DAY 90 GOAL</text>
                     </g>
                   )}
 
-                  {/* Step 1: Focus Injection (+35% Thrust) */}
+                  {/* Step 1: Daily Focus */}
                   {activeStep === 1 && (
                     <g className="transition-opacity duration-300">
                       <path d="M 30,120 Q 180,95 240,65" fill="none" stroke="currentColor" strokeWidth="3.5" vectorEffect="non-scaling-stroke" />
                       <circle cx="240" cy="65" r="6" fill="currentColor" />
                       <line x1="240" y1="65" x2="370" y2="35" stroke="currentColor" strokeWidth="2" strokeDasharray="4 4" strokeOpacity="0.5" vectorEffect="non-scaling-stroke" />
-                      <text x="170" y="55" fill="currentColor" fontSize="11" fontWeight="bold" fontFamily="monospace">+35% THRUST INJECTED</text>
+                      <text x="175" y="55" fill="currentColor" fontSize="11" fontWeight="bold" fontFamily="monospace">TODAY&apos;S FOCUS DONE</text>
                     </g>
                   )}
 
-                  {/* Step 2: 2 Routines Anchored (Compounding Ascent) */}
+                  {/* Step 2: Supporting Routines */}
                   {activeStep === 2 && (
                     <g className="transition-opacity duration-300">
                       <path d="M 30,120 C 130,110 200,60 370,22" fill="none" stroke="currentColor" strokeWidth="3.5" vectorEffect="non-scaling-stroke" />
                       <circle cx="370" cy="22" r="6" fill="currentColor" />
-                      <text x="220" y="20" fill="currentColor" fontSize="11" fontWeight="bold" fontFamily="monospace">1.25x PEAK VELOCITY</text>
+                      <text x="225" y="20" fill="currentColor" fontSize="11" fontWeight="bold" fontFamily="monospace">STEADY PACE HELD</text>
                     </g>
                   )}
 
-                  {/* Step 3: Buffer Absorbs The Shock */}
+                  {/* Step 3: Flex Budget Absorbs Miss */}
                   {activeStep === 3 && (
                     <g className="transition-opacity duration-300">
                       {/* Buffer Cone Polygon */}
@@ -540,20 +530,20 @@ function PinAndTransformWorkflow() {
                       <path d="M 180,68 C 240,60 320,30 380,24" fill="none" stroke="currentColor" strokeWidth="1" strokeDasharray="3 3" strokeOpacity="0.4" vectorEffect="non-scaling-stroke" />
                       <path d="M 180,82 C 240,78 320,50 380,54" fill="none" stroke="currentColor" strokeWidth="1" strokeDasharray="3 3" strokeOpacity="0.4" vectorEffect="non-scaling-stroke" />
 
-                      {/* Trajectory with temporary dip cushioned inside buffer */}
+                      {/* Trajectory with temporary dip cushioned inside flex zone */}
                       <path d="M 30,120 C 120,110 180,72 230,76 C 280,80 320,40 375,34" fill="none" stroke="currentColor" strokeWidth="3.5" vectorEffect="non-scaling-stroke" />
 
-                      {/* Shock absorption marker */}
+                      {/* Flex marker */}
                       <circle cx="230" cy="76" r="4.5" fill="none" stroke="currentColor" strokeWidth="2" vectorEffect="non-scaling-stroke" />
-                      <text x="200" y="98" fill="currentColor" fontSize="10" fontFamily="monospace">DIP ABSORBED</text>
-                      <text x="240" y="30" fill="currentColor" fontSize="10" fontWeight="bold" fontFamily="monospace">90D TARGET PRESERVED</text>
+                      <text x="195" y="98" fill="currentColor" fontSize="10" fontFamily="monospace">1 FLEX DAY USED</text>
+                      <text x="255" y="30" fill="currentColor" fontSize="10" fontWeight="bold" fontFamily="monospace">FINISH DATE HOLDS</text>
                     </g>
                   )}
                 </svg>
 
-                {/* Bottom Console Telemetry Readout */}
+                {/* Bottom Console Summary Readout */}
                 <div className="flex items-center justify-between pt-2 border-t border-border/60 text-[12px] font-mono tabular-nums">
-                  <span className="text-muted-foreground">VELOCITY ENGINE:</span>
+                  <span className="text-muted-foreground">RESULT:</span>
                   <span className="text-foreground font-bold">{steps[activeStep].metric}</span>
                 </div>
               </div>
@@ -562,8 +552,8 @@ function PinAndTransformWorkflow() {
               <div className="mt-3 p-3 rounded-[12px] bg-muted/40 border border-foreground/10 flex items-center justify-between gap-2 text-xs font-mono tabular-nums">
                 <span className="text-muted-foreground truncate">
                   {activeStep === 3
-                    ? 'Streak Apps: Reset to 0 | Kinetic: Trajectory Absorbs Drift ✓'
-                    : 'Deterministic Trajectory • 1 Primary Focus + 2 Routines'}
+                    ? 'Streak apps: Back to 0 | Kinetic: Flex day absorbs the miss'
+                    : 'Day 1 → Day 90 · 1 Focus + up to 5 Routines'}
                 </span>
                 <span className="text-foreground font-semibold shrink-0 whitespace-nowrap">
                   STEP {activeStep + 1} OF 4
@@ -843,7 +833,7 @@ export default function Landing() {
 
   // -- SNEAK PEEK AUTO-PLAYING SIMULATED MOUSE ENGINE --
   useEffect(() => {
-    if (!isPlayingWalkthrough || !isConsoleVisible) return;
+    if (shouldReduceMotion || !isPlayingWalkthrough || !isConsoleVisible) return;
 
     let cancelled = false;
     let timeoutId: ReturnType<typeof setTimeout> | null = null;
@@ -907,7 +897,7 @@ export default function Landing() {
 
         setIsClicking(true);
         setActivePressedTarget('focus');
-        setCursorLabel('+35% Thrust');
+        setCursorLabel('Finish Date Locked');
         setFocusDone(true);
         await wait(320);
         if (cancelled) return;
@@ -918,7 +908,7 @@ export default function Landing() {
         await wait(1100);
         if (cancelled) return;
 
-        setCursorLabel('Routine 01 (Reading)');
+        setCursorLabel('Routine 1 (Warm-up)');
         const r1Pos = getTargetPos(routine1BoxRef.current, { x: 300, y: 240 });
         setSimCursorPos(r1Pos);
         await wait(750);
@@ -928,7 +918,7 @@ export default function Landing() {
         if (cancelled) return;
         setIsClicking(true);
         setActivePressedTarget('routine1');
-        setCursorLabel('+10% Cadence');
+        setCursorLabel('Daily Pace Steady');
         setRoutine1Done(true);
         await wait(320);
         if (cancelled) return;
@@ -938,18 +928,18 @@ export default function Landing() {
         await wait(700);
         if (cancelled) return;
 
-        setCursorLabel('Today Milestone (Fixed)');
+        setCursorLabel('Today (Day 42)');
         const todayPos = getTargetPos(todayCircleRef.current, { x: 180, y: 130 });
         setSimCursorPos(todayPos);
         await wait(1200);
         if (cancelled) return;
 
-        setCursorLabel('±10% Safety Buffer');
+        setCursorLabel('9 Flex Days Left');
         setSimCursorPos({ x: todayPos.x + 45, y: todayPos.y - 12 });
         await wait(1400);
         if (cancelled) return;
 
-        setCursorLabel('Routine 02 (Review)');
+        setCursorLabel('Routine 2 (Prep Shoes)');
         const r2Pos = getTargetPos(routine2BoxRef.current, { x: 300, y: 300 });
         setSimCursorPos(r2Pos);
         await wait(850);
@@ -959,7 +949,7 @@ export default function Landing() {
         if (cancelled) return;
         setIsClicking(true);
         setActivePressedTarget('routine2');
-        setCursorLabel('Peak Velocity (1.25x)');
+        setCursorLabel('Ahead of Schedule');
         setRoutine2Done(true);
         await wait(320);
         if (cancelled) return;
@@ -1002,7 +992,7 @@ export default function Landing() {
       if (timeoutId) clearTimeout(timeoutId);
       if (tickerId) clearInterval(tickerId);
     };
-  }, [isPlayingWalkthrough, isConsoleVisible]);
+  }, [isPlayingWalkthrough, isConsoleVisible, shouldReduceMotion]);
 
   return (
     <div className="min-h-screen bg-background relative overflow-x-clip text-foreground selection:bg-foreground/20 selection:text-foreground">
@@ -1060,10 +1050,6 @@ export default function Landing() {
                 <span className="font-display font-extrabold text-xs sm:text-sm tracking-tight text-foreground uppercase truncate">
                   Kinetic
                 </span>
-                <span className="hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[9px] font-mono font-medium tracking-wider bg-muted/80 text-muted-foreground border border-border/80">
-                  <span className="size-1.5 rounded-full bg-foreground" />
-                  LOCAL ENCLAVE
-                </span>
               </div>
             </div>
 
@@ -1088,28 +1074,25 @@ export default function Landing() {
         </header>
       </AtmosphericLift>
 
-      {/* -- HERO SECTION: HUMAN OUTCOME FIRST, THEN SYSTEM MECHANISM -- */}
+      {/* -- HERO SECTION: POSITIONING BUILT ON MOORE'S CHASM FRAMEWORK -- */}
       <section className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 md:px-8 pt-24 sm:pt-32 pb-8 sm:pb-16 text-center isolate">
-        {/* Main Headline: Outcome-First with Monochromatic Gradient & Mysterious Clip Reveal */}
         <MysteriousClipReveal direction="horizontal" duration={0.9} delay={0.08} showLaserGlint={true} className="max-w-4xl mx-auto mb-3 sm:mb-5 px-2">
           <h1 className="font-display font-bold text-3xl sm:text-5xl md:text-6xl lg:text-7xl tracking-tight leading-[1.12]">
             <span className="bg-gradient-to-b from-foreground/90 via-foreground/85 to-foreground bg-clip-text text-transparent block sm:inline">
-              You don't need to be perfect
+              Miss a day.
             </span>{' '}
             <span className="bg-gradient-to-b from-foreground via-foreground/95 to-foreground/80 bg-clip-text text-transparent font-bold block sm:inline">
-              to keep improving.
+              Keep your 90.
             </span>
           </h1>
         </MysteriousClipReveal>
 
-        {/* Concise Subline */}
         <AtmosphericLift yOffset={20} duration={0.7} delay={0.2} className="max-w-xl mx-auto mb-6 sm:mb-8 px-2">
-          <p className="text-sm sm:text-lg font-medium text-muted-foreground leading-relaxed text-center">
-            One daily focus with a ±10% safety buffer so an off-day never resets your progress.
+          <p className="text-sm sm:text-lg font-medium text-muted-foreground leading-relaxed text-center text-pretty">
+            Built for 30- to 90-day goals—a 5K, an exam, or a project. One daily focus, up to five routines, and built-in flex days so one miss never resets you to zero.
           </p>
         </AtmosphericLift>
 
-        {/* Single Primary CTA */}
         <AtmosphericLift yOffset={18} duration={0.65} delay={0.3} className="flex flex-col items-center justify-center mb-8 sm:mb-12 px-3 max-w-md sm:max-w-none mx-auto">
           <Magnetic strength={0.25}>
             <Button
@@ -1120,10 +1103,13 @@ export default function Landing() {
               onClick={() => navigate('/onboarding')}
               className="w-full sm:w-auto min-h-[44px] h-11 sm:h-12 px-7 sm:px-9 font-display text-xs sm:text-sm font-semibold bg-foreground text-background hover:bg-foreground/90 shadow-elevated active:scale-[0.96] rounded-[12px] group transition-transform whitespace-nowrap"
             >
-              <span>Start My 90-Day Trajectory</span>
+              <span>Start My Goal Free</span>
               <ArrowRight className="size-4 ml-2 transition-transform duration-200 group-hover:translate-x-1.5" />
             </Button>
           </Magnetic>
+          <p className="text-[12px] font-mono text-muted-foreground mt-3 whitespace-nowrap">
+            Free 30-day cycle · 1-minute setup · No card
+          </p>
         </AtmosphericLift>
       </section>
 
@@ -1143,15 +1129,15 @@ export default function Landing() {
                   <span className="size-2.5 rounded-full bg-muted-foreground/40 border border-muted-foreground/50" />
                   <span className="size-2.5 rounded-full bg-muted-foreground/40 border border-muted-foreground/50" />
                   <span className="ml-2 text-[12px] text-muted-foreground">
-                    LIVE TRAJECTORY
+                    90-DAY GOAL PREVIEW
                   </span>
                 </div>
 
                 {/* Mode Badge */}
                 <div className="flex items-center gap-2">
                   <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-background/80 border border-border/80 text-[12px] text-muted-foreground backdrop-blur-sm shadow-xs whitespace-nowrap">
-                    <span className={`size-1.5 rounded-full ${isPlayingWalkthrough ? 'bg-foreground' : 'bg-muted-foreground'}`} />
-                    <span>{isPlayingWalkthrough ? 'Guided Tour' : 'Interactive'}</span>
+                    <span className={`size-1.5 rounded-full ${isPlayingWalkthrough && !shouldReduceMotion ? 'bg-foreground' : 'bg-muted-foreground'}`} />
+                    <span>{isPlayingWalkthrough && !shouldReduceMotion ? 'Guided Tour' : 'Interactive'}</span>
                   </div>
                 </div>
               </div>
@@ -1163,7 +1149,7 @@ export default function Landing() {
               >
                 {/* Simulated Human Mouse Cursor */}
                 <AnimatePresence>
-                  {isPlayingWalkthrough && (() => {
+                  {isPlayingWalkthrough && !shouldReduceMotion && (() => {
                     const isPillFlipped = Boolean(
                       consoleRef.current
                         ? simCursorPos.x > (consoleRef.current.clientWidth - 135) && simCursorPos.x > 120
@@ -1240,28 +1226,28 @@ export default function Landing() {
                     <div>
                       <div className="flex items-center gap-2">
                         <span className="font-display font-bold text-xs sm:text-sm text-foreground uppercase tracking-tight">
-                          Live Trajectory Projection
+                          Goal: Run a 5K in 90 Days
                         </span>
                       </div>
                       <p className="hidden sm:block text-xs text-muted-foreground font-mono mt-0.5">
-                        Toggle tasks below to watch your projected pace update
+                        Tap a task below to watch your projected finish update
                       </p>
                     </div>
                   </div>
 
-                  {/* Velocity Readout */}
+                  {/* Pace & Flex Readout */}
                   <div
                     ref={velocityBadgeRef}
                     className="flex items-center gap-3 bg-muted/40 border border-foreground/10 rounded-[12px] px-3 sm:px-3.5 py-1.5 backdrop-blur-md"
                   >
-                    <div className="text-right">
+                    <div className="text-left sm:text-right">
                       <div className="text-[12px] text-muted-foreground font-mono uppercase tracking-wider">
-                        Velocity Index
+                        Goal Pace
                       </div>
-                      <div className="font-mono font-bold text-xs sm:text-base text-foreground flex items-center justify-end gap-1.5 tabular-nums">
-                        <span>{velocity}x</span>
+                      <div className="font-mono font-bold text-xs sm:text-base text-foreground flex items-center sm:justify-end gap-1.5 tabular-nums">
+                        <span>{isAhead ? `+${daysMargin}d` : isInBuffer ? 'On pace' : 'Flex'}</span>
                         <span className="text-[12px] px-2 py-0.5 rounded bg-foreground text-background font-bold whitespace-nowrap">
-                          {isAhead ? 'AHEAD' : isInBuffer ? 'IN BUFFER' : 'ABSORBING DRIFT'}
+                          {isAhead ? 'AHEAD' : isInBuffer ? 'ON TRACK' : 'DATE HOLDS'}
                         </span>
                       </div>
                     </div>
@@ -1276,13 +1262,13 @@ export default function Landing() {
                       <div className="flex flex-wrap items-center justify-between text-[12px] font-mono text-muted-foreground mb-2 gap-2 tabular-nums">
                         <span className="flex items-center gap-1.5 text-foreground font-medium">
                           <span className="size-2 rounded-full bg-foreground" />
-                          Fixed History → Projected Trajectory
+                          Past Days → Projected Pace
                         </span>
                         <span className="flex items-center gap-1.5">
                           <span className="size-2 rounded-sm bg-muted-foreground/30 border border-border" />
-                          Stationary ±10% Buffer
+                          9-Day Flex Zone
                         </span>
-                        <span className="text-foreground font-semibold">D1 → D90</span>
+                        <span className="text-foreground font-semibold">Day 1 → Day 90</span>
                       </div>
 
                       {/* SVG Trajectory Canvas: Past Line is Fixed, Buffer is Fixed, Only Forward Curve Moves */}
@@ -1311,28 +1297,28 @@ export default function Landing() {
                           {/* Baseline & Target Horizon Guidelines */}
                           <line x1={startX} y1={startY} x2={endX} y2={startY} stroke="currentColor" strokeOpacity="0.08" strokeDasharray="3 3" />
                           <line x1={startX} y1={targetHorizonY} x2={endX} y2={targetHorizonY} stroke="currentColor" strokeOpacity="0.22" strokeDasharray="4 4" />
-                          <text x={endX - 4} y={targetHorizonY - 6} textAnchor="end" fill="currentColor" opacity="0.6" fontSize="9" fontFamily="monospace">
-                            TARGET HORIZON (1.0x)
+                          <text x={startX + 4} y={targetHorizonY - 6} textAnchor="start" fill="currentColor" opacity="0.6" fontSize="10" fontFamily="monospace">
+                            90D TARGET
                           </text>
 
                           {/* Vertical Indicator: FIXED TODAY Milestone */}
                           <line x1={fixedTodayX} y1={24} x2={fixedTodayX} y2={186} stroke="currentColor" strokeOpacity="0.18" strokeDasharray="2 2" />
-                          <text x={fixedTodayX} y={198} textAnchor="middle" fill="currentColor" fontSize="9" fontFamily="monospace" fontWeight="bold">
-                            TODAY
+                          <text x={fixedTodayX} y={198} textAnchor="middle" fill="currentColor" fontSize="10" fontFamily="monospace" fontWeight="bold">
+                            DAY 42 · TODAY
                           </text>
 
                           {/* Milestone Labels */}
-                          <text x={startX} y={198} textAnchor="start" fill="currentColor" opacity="0.4" fontSize="8" fontFamily="monospace">
+                          <text x={startX} y={198} textAnchor="start" fill="currentColor" opacity="0.4" fontSize="10" fontFamily="monospace">
                             D1
                           </text>
-                          <text x={125} y={198} textAnchor="middle" fill="currentColor" opacity="0.4" fontSize="8" fontFamily="monospace">
-                            D24
+                          <text x={125} y={198} textAnchor="middle" fill="currentColor" opacity="0.4" fontSize="10" fontFamily="monospace">
+                            D21
                           </text>
-                          <text x={345} y={198} textAnchor="middle" fill="currentColor" opacity="0.4" fontSize="8" fontFamily="monospace">
-                            D68
+                          <text x={345} y={198} textAnchor="middle" fill="currentColor" opacity="0.4" fontSize="10" fontFamily="monospace">
+                            D66
                           </text>
-                          <text x={endX} y={198} textAnchor="end" fill="currentColor" opacity="0.8" fontSize="8" fontFamily="monospace">
-                            D90 GOAL
+                          <text x={endX} y={198} textAnchor="end" fill="currentColor" opacity="0.8" fontSize="10" fontFamily="monospace">
+                            DAY 90
                           </text>
 
                           {/* 1. FIXED ±10% Buffer Cone */}
@@ -1399,37 +1385,37 @@ export default function Landing() {
                           />
                         </svg>
 
-                        {/* Embedded Telemetry Status Badge */}
+                        {/* Embedded Status Pill */}
                         <div className="absolute right-2 top-2 px-2.5 py-1 rounded-md bg-card/90 border border-foreground/10 text-[12px] font-mono text-foreground backdrop-blur-md shadow-card tabular-nums">
-                          {isAhead ? `+${daysMargin}d Ahead • Accelerating` : isInBuffer ? 'Inside ±10% Buffer' : 'Buffer Absorbing Drift'}
+                          {isAhead ? `${daysMargin}d ahead of Day 90` : isInBuffer ? 'On pace for Day 90' : '1 flex day used · goal holds'}
                         </div>
                       </div>
                     </div>
 
-                    {/* Telemetry Strip Under Graph */}
+                    {/* Strip Under Graph */}
                     <div className="grid grid-cols-3 gap-3 p-2.5 sm:p-3 rounded-[12px] border border-foreground/10 bg-background/60 dark:bg-card/30 backdrop-blur-md text-center tabular-nums">
                       <div>
                         <span className="text-[12px] font-mono text-muted-foreground uppercase">
-                          <span className="hidden sm:inline">Trajectory </span>Horizon
+                          <span className="hidden sm:inline">Projected </span>Finish
                         </span>
                         <p className="font-mono font-bold text-xs sm:text-sm mt-0.5 text-foreground">
-                          {isAhead ? `+${daysMargin}d Margin` : isInBuffer ? 'Protected' : '-4d Off-Pace'}
+                          {isAhead ? `${daysMargin}d Early` : isInBuffer ? 'Day 90' : 'Holds Date'}
                         </p>
                       </div>
                       <div className="px-1">
                         <span className="text-[12px] font-mono text-muted-foreground uppercase">
-                          <span className="hidden sm:inline">Buffer </span>Tolerance
+                          Flex<span className="hidden sm:inline"> Days</span>
                         </span>
                         <p className="font-mono font-bold text-xs sm:text-sm text-foreground mt-0.5">
-                          ±10% Cone
+                          {focusDone ? '9 of 9 left' : '8 of 9 left'}
                         </p>
                       </div>
                       <div>
                         <span className="text-[12px] font-mono text-muted-foreground uppercase">
-                          <span className="hidden sm:inline">Daily </span>Tasks
+                          <span className="hidden sm:inline">Done </span>Today
                         </span>
                         <p className="font-mono font-bold text-xs sm:text-sm text-foreground mt-0.5">
-                          {completedCount}/3 Done
+                          {completedCount} of 3
                         </p>
                       </div>
                     </div>
@@ -1439,10 +1425,10 @@ export default function Landing() {
                   <div className="lg:col-span-5 flex flex-col justify-center space-y-3">
                     <div className="p-3.5 sm:p-4 rounded-[20px] border border-foreground/10 bg-card/80 backdrop-blur-xl shadow-card kinetic-specular-box">
                       <div className="flex items-center justify-between pb-2.5 sm:pb-3 border-b border-border/50">
-                        <div className="flex items-center gap-2">
-                          <Target className="size-4 text-foreground" />
-                          <span className="font-display font-semibold text-xs text-foreground tracking-wide uppercase">
-                            DAILY ANCHOR (1 FOCUS + 2 ROUTINES)
+                        <div className="flex items-center gap-2 min-w-0">
+                          <Target className="size-4 text-foreground shrink-0" />
+                          <span className="font-display font-semibold text-xs text-foreground tracking-wide uppercase truncate">
+                            TODAY&apos;S PLAN
                           </span>
                         </div>
                         <button
@@ -1511,7 +1497,7 @@ export default function Landing() {
                                     PRIMARY FOCUS
                                   </span>
                                   <span className="text-[12px] font-mono px-2 py-0.5 rounded bg-muted text-foreground border border-border whitespace-nowrap tabular-nums">
-                                    +35% THRUST
+                                    Carries Today
                                   </span>
                                 </div>
                                 <p
@@ -1519,7 +1505,7 @@ export default function Landing() {
                                     focusDone ? 'line-through text-muted-foreground' : 'text-foreground font-semibold'
                                   }`}
                                 >
-                                  Finalize core mathematical buffer specification
+                                  Run 25 minutes after work
                                 </p>
                               </div>
                             </div>
@@ -1568,11 +1554,11 @@ export default function Landing() {
                                   routine1Done ? 'text-muted-foreground line-through' : 'text-foreground'
                                 }`}
                               >
-                                Morning Deep Reading (45m)
+                                10-minute warm-up &amp; stretch
                               </span>
                             </div>
                             <span className="text-[12px] font-mono text-muted-foreground shrink-0 ml-2 whitespace-nowrap tabular-nums">
-                              +10% CADENCE
+                              10 min
                             </span>
                           </div>
                         </TelemetryStaggerItem>
@@ -1619,11 +1605,11 @@ export default function Landing() {
                                   routine2Done ? 'text-muted-foreground line-through' : 'text-foreground'
                                 }`}
                               >
-                                Evening Trajectory Review
+                                Set running shoes by the door
                               </span>
                             </div>
                             <span className="text-[12px] font-mono text-muted-foreground shrink-0 ml-2 whitespace-nowrap tabular-nums">
-                              +10% HABIT SEAL
+                              2 min
                             </span>
                           </div>
                         </TelemetryStaggerItem>
@@ -1631,16 +1617,16 @@ export default function Landing() {
 
                       {/* Execution Bar */}
                       <div className="mt-3 pt-2.5 sm:pt-3 border-t border-border/40">
-                        <div className="flex justify-between text-[12px] font-mono mb-1.5 tabular-nums">
-                          <span className="text-muted-foreground">Cadence Progress</span>
-                          <span className="font-bold text-foreground">
+                        <div className="flex justify-between items-center gap-2 text-[12px] font-mono mb-1.5 tabular-nums">
+                          <span className="text-muted-foreground shrink-0">Today</span>
+                          <span className="font-bold text-foreground truncate">
                             {completedCount === 3
-                              ? '100% (Peak Velocity)'
+                              ? '3/3 done · Ahead of pace'
                               : completedCount === 2
-                              ? '66% (Accelerating)'
+                              ? '2/3 done · Pace holds'
                               : completedCount === 1
-                              ? '33% (On Track)'
-                              : '0% (Buffer Absorbing)'}
+                              ? '1/3 done · On track'
+                              : '0/3 done · Flex holds'}
                           </span>
                         </div>
                         <div className="h-1.5 w-full bg-muted rounded-full overflow-hidden">
@@ -1659,8 +1645,8 @@ export default function Landing() {
               <div className="flex items-center justify-between px-3.5 sm:px-6 py-2 sm:py-2.5 border-t border-foreground/10 bg-muted/30 text-xs font-mono backdrop-blur-md tabular-nums">
                 <div className="flex items-center gap-2 sm:gap-3">
                   <span className="relative flex size-2">
-                    <span className={`absolute inline-flex h-full w-full rounded-full ${isPlayingWalkthrough ? 'animate-kinetic-beacon bg-foreground' : 'bg-muted-foreground opacity-50'}`} />
-                    <span className={`relative inline-flex size-2 rounded-full ${isPlayingWalkthrough ? 'bg-foreground' : 'bg-muted-foreground'}`} />
+                    <span className={`absolute inline-flex h-full w-full rounded-full ${isPlayingWalkthrough && !shouldReduceMotion ? 'animate-kinetic-beacon bg-foreground' : 'bg-muted-foreground opacity-50'}`} />
+                    <span className={`relative inline-flex size-2 rounded-full ${isPlayingWalkthrough && !shouldReduceMotion ? 'bg-foreground' : 'bg-muted-foreground'}`} />
                   </span>
                   <span className="text-[12px] text-muted-foreground whitespace-nowrap">
                     00:{videoElapsedSec.toString().padStart(2, '0')} / 00:16
@@ -1678,10 +1664,10 @@ export default function Landing() {
 
                 <div className="flex items-center">
                   <span className="text-[12px] font-mono text-muted-foreground hidden sm:inline">
-                    {isPlayingWalkthrough ? 'Tap any card to interact' : 'Resumes automatically in 4s'}
+                    {shouldReduceMotion ? 'Tap any card to interact' : isPlayingWalkthrough ? 'Tap any card to interact' : 'Resumes automatically in 4s'}
                   </span>
                   <span className="text-[12px] font-mono text-muted-foreground sm:hidden">
-                    {isPlayingWalkthrough ? 'Tap to test' : 'Auto-resumes'}
+                    {shouldReduceMotion ? 'Tap to test' : isPlayingWalkthrough ? 'Tap to test' : 'Auto-resumes'}
                   </span>
                 </div>
               </div>
@@ -1690,14 +1676,17 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* -- SECTION: THIS IS FOR YOU IF... -- */}
+      {/* -- SECTION: WHO IT'S FOR & REAL CUSTOMER FRICTIONS -- */}
       <section className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 md:px-8 py-12 sm:py-16">
         <div className="text-left max-w-2xl mb-8 sm:mb-12">
           <MysteriousClipReveal direction="horizontal" duration={0.8} showLaserGlint={true}>
             <h2 className="font-display font-bold text-2xl sm:text-4xl text-foreground tracking-tight text-left">
-              Built for people who are tired of starting over
+              Why most people quit by Week 3
             </h2>
           </MysteriousClipReveal>
+          <p className="text-[13px] sm:text-sm text-muted-foreground mt-2 leading-relaxed text-left">
+            It isn&apos;t a lack of willpower. Normal habit trackers and crowded to-do lists break on ordinary weeks.
+          </p>
         </div>
 
         <TelemetryStaggerContainer staggerDelay={0.08} className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
@@ -1708,10 +1697,10 @@ export default function Landing() {
               </div>
               <div>
                 <h3 className="font-display font-semibold text-sm sm:text-base text-foreground">
-                  One busy week shouldn't reset your count
+                  One sick day resets weeks of work to zero
                 </h3>
                 <p className="text-[13px] text-muted-foreground mt-1 leading-relaxed">
-                  You build momentum, miss one day when life interrupts, and watch a zero wipe out weeks of real effort.
+                  You show up consistently for a month, catch a cold or stay late at work once, and watch a streak counter drop to 0—killing tomorrow&apos;s momentum.
                 </p>
               </div>
             </div>
@@ -1724,10 +1713,10 @@ export default function Landing() {
               </div>
               <div>
                 <h3 className="font-display font-semibold text-sm sm:text-base text-foreground">
-                  Your to-do list became a backlog of guilt
+                  To-do lists turn into an overdue wall of guilt
                 </h3>
                 <p className="text-[13px] text-muted-foreground mt-1 leading-relaxed">
-                  Carrying overdue tasks forward every night leaves you managing lists instead of doing the work.
+                  Trying to keep up with 15 daily checkboxes fills every morning with rolled-over clutter instead of finishing what actually matters.
                 </p>
               </div>
             </div>
@@ -1740,10 +1729,10 @@ export default function Landing() {
               </div>
               <div>
                 <h3 className="font-display font-semibold text-sm sm:text-base text-foreground">
-                  Calm progress without game mechanics
+                  No clear finish line—just endless boxes
                 </h3>
                 <p className="text-[13px] text-muted-foreground mt-1 leading-relaxed">
-                  No streak flames, badges, or points—just clear proof that your goal timeline stays on pace.
+                  Ticking habits every day doesn&apos;t tell you whether your current pace will actually finish your 5K, exam prep, or project on time.
                 </p>
               </div>
             </div>
@@ -1756,10 +1745,10 @@ export default function Landing() {
               </div>
               <div>
                 <h3 className="font-display font-semibold text-sm sm:text-base text-foreground">
-                  Check in and get back to your day
+                  Rigid daily schedules snap on real life
                 </h3>
                 <p className="text-[13px] text-muted-foreground mt-1 leading-relaxed">
-                  One primary focus, up to five routines, and a quick daily log instead of endless screen time.
+                  Work sprints, travel, and family weeks aren&apos;t rare exceptions—your tracker should bend around real life instead of breaking on it.
                 </p>
               </div>
             </div>
@@ -1767,12 +1756,12 @@ export default function Landing() {
         </TelemetryStaggerContainer>
       </section>
 
-      {/* -- SECTION: VISUAL CORE CONCEPT (FRAGILE STREAK VS. PROTECTED TRAJECTORY) -- */}
+      {/* -- SECTION: UNLIKE THE ALTERNATIVE (STREAK APPS VS. KINETIC) -- */}
       <section className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 md:px-8 py-10 sm:py-16">
         <div className="text-left max-w-2xl mb-8 sm:mb-12">
           <MysteriousClipReveal direction="horizontal" duration={0.8} showLaserGlint={true}>
             <h2 className="font-display font-bold text-2xl sm:text-4xl text-foreground tracking-tight text-left">
-              Rigid chains vs. a buffered timeline.
+              Streak apps measure unbroken attendance. Kinetic measures if you finish.
             </h2>
           </MysteriousClipReveal>
         </div>
@@ -1784,14 +1773,14 @@ export default function Landing() {
               <div>
                 <div className="flex items-center justify-between mb-4">
                   <span className="text-[12px] font-mono px-2 py-0.5 rounded bg-muted text-muted-foreground border border-border">
-                    TRADITIONAL HABIT APPS
+                    TYPICAL STREAK TRACKERS
                   </span>
                   <span className="text-xs font-mono text-muted-foreground font-semibold">
-                    Binary Streak
+                    All or Nothing
                   </span>
                 </div>
                 <h3 className="font-display font-bold text-lg text-foreground mb-3">
-                  One Miss = Complete Reset
+                  One Missed Day = Day 0
                 </h3>
 
                 {/* Visual Timeline Diagram */}
@@ -1811,7 +1800,7 @@ export default function Landing() {
               </div>
 
               <p className="text-[13px] text-muted-foreground leading-relaxed mt-2">
-                An unavoidable disruption resets your counter to zero, throwing away weeks of prior consistency.
+                An unavoidable disruption resets your count back to zero, turning one off-day into guilt and abandonment.
               </p>
             </div>
           </TelemetryStaggerItem>
@@ -1825,11 +1814,11 @@ export default function Landing() {
                     KINETIC
                   </span>
                   <span className="text-xs font-mono text-foreground font-semibold tabular-nums">
-                    ±10% Trajectory Buffer
+                    9 Flex Days / 90 Days
                   </span>
                 </div>
                 <h3 className="font-display font-bold text-lg text-foreground mb-3">
-                  Buffer Absorbs the Miss
+                  Flex Days Absorb the Miss
                 </h3>
 
                 {/* Visual Timeline Diagram */}
@@ -1841,27 +1830,27 @@ export default function Landing() {
                     <span>→</span>
                     <span className="flex items-center gap-1"><CheckCircle2 className="size-3 text-foreground" /> D3</span>
                     <span>→</span>
-                    <span className="flex items-center gap-1 font-bold"><Zap className="size-3 text-foreground" /> BUFFER</span>
+                    <span className="flex items-center gap-1 font-bold"><Zap className="size-3 text-foreground" /> FLEX</span>
                     <span>→</span>
-                    <span className="text-foreground font-bold">D90 CONTINUES</span>
+                    <span className="text-foreground font-bold">FINISHES D90</span>
                   </div>
                 </div>
               </div>
 
               <p className="text-[13px] text-muted-foreground leading-relaxed mt-2">
-                Your ±10% flex days cushion occasional misses so you stay on pace to finish your goal without starting over.
+                Up to 9 flex days across a 90-day cycle absorb real-life misses so every day you already showed up keeps pushing you forward.
               </p>
             </div>
           </TelemetryStaggerItem>
         </TelemetryStaggerContainer>
       </section>
 
-      {/* -- SECTION: THE THREE PILLARS -- */}
+      {/* -- SECTION: THE THREE RULES ("OUR PRODUCT...") -- */}
       <section id="pillars-section" className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 md:px-8 py-12 sm:py-20 md:py-24">
         <div className="text-left max-w-2xl mb-8 sm:mb-12">
           <MysteriousClipReveal direction="horizontal" duration={0.8} showLaserGlint={true}>
             <h2 className="font-display font-bold text-2xl sm:text-4xl text-foreground tracking-tight text-left">
-              Three rules that keep it sustainable
+              Three clear rules instead of another noisy checklist
             </h2>
           </MysteriousClipReveal>
         </div>
@@ -1950,12 +1939,12 @@ export default function Landing() {
                 &ldquo;Why not just use a normal habit tracker?&rdquo;
               </h2>
             </MysteriousClipReveal>
-            <div className="max-w-2xl text-[13px] sm:text-base text-muted-foreground leading-relaxed space-y-2 mt-4 text-left">
+            <div className="max-w-2xl text-[13px] sm:text-base text-muted-foreground leading-relaxed space-y-3 mt-4 text-left">
               <p className="text-foreground font-semibold text-base sm:text-lg font-display">
-                Real consistency isn&apos;t an unbroken daily chain.
+                Real life doesn&apos;t happen in unbroken chains—and your goals shouldn&apos;t break over one missed day.
               </p>
               <p>
-                A single missed day shouldn&apos;t erase weeks of effort. Kinetic builds in a ±10% buffer so life&apos;s disruptions don&apos;t derail your 90-day goal.
+                Normal habit trackers treat Day 45 the same as Day 1: miss once and you start over from zero. Kinetic keeps every completed day in your total, builds in 3 flex days on free 30-day cycles (or 9 on 90 days), lets you pause routines without losing history, and lets you export your data anytime.
               </p>
             </div>
           </div>
@@ -1964,36 +1953,32 @@ export default function Landing() {
 
       {/* -- FINAL CALL TO ACTION -- */}
       <section className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 md:px-8 py-12 sm:py-20 md:py-24 text-center">
-        <MysteriousClipReveal direction="center-out" duration={0.9} showLaserGlint={true} className="rounded-[20px]">
-          <div className="relative isolate rounded-[20px] p-6 sm:p-12 md:p-14 border border-foreground/15 dark:border-foreground/10 bg-card/80 backdrop-blur-xl shadow-elevated overflow-hidden kinetic-specular-box">
-            <AtmosphericLift yOffset={20} delay={0.15}>
-              <div className="relative z-10 max-w-2xl mx-auto">
-                <h2 className="font-display font-bold text-2xl sm:text-4xl text-foreground mt-2 mb-3 leading-tight">
-                  One focus today. Steady progress over time.
-                </h2>
-                <p className="text-[13px] sm:text-base text-muted-foreground mb-6 sm:mb-8 leading-relaxed max-w-xl mx-auto">
-                  Commit to one daily priority and protect your timeline with a ±10% safety buffer.
-                </p>
+        <div className="relative isolate rounded-[20px] p-6 sm:p-12 md:p-14 border border-foreground/15 dark:border-foreground/10 bg-card/80 backdrop-blur-xl shadow-elevated overflow-hidden kinetic-specular-box">
+          <div className="relative z-10 max-w-2xl mx-auto">
+            <h2 className="font-display font-bold text-2xl sm:text-4xl text-foreground mt-1 mb-3 leading-tight text-balance">
+              Finish one goal without starting over at zero.
+            </h2>
+            <p className="text-[13px] sm:text-base text-muted-foreground mb-6 sm:mb-8 leading-relaxed max-w-xl mx-auto">
+              Start free on a 30-day cycle with 1 primary focus, up to 5 routines, and built-in flex days—no card required.
+            </p>
 
-                <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
-                  <Magnetic>
-                    <Button
-                      variant="default"
-                      data-cuelume-press="press"
-                      data-cuelume-release="release"
-                      data-cuelume-hover="tick"
-                      onClick={() => navigate('/onboarding')}
-                      className="w-full sm:w-auto min-h-[44px] h-11 sm:h-12 px-8 font-display text-xs sm:text-sm font-semibold bg-foreground text-background hover:bg-foreground/90 shadow-elevated active:scale-[0.96] rounded-[12px] group transition-transform whitespace-nowrap"
-                    >
-                      <span>Start My 90-Day Trajectory</span>
-                      <ArrowRight className="size-4 ml-2 transition-transform duration-200 group-hover:translate-x-1.5" />
-                    </Button>
-                  </Magnetic>
-                </div>
-              </div>
-            </AtmosphericLift>
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+              <Magnetic>
+                <Button
+                  variant="default"
+                  data-cuelume-press="press"
+                  data-cuelume-release="release"
+                  data-cuelume-hover="tick"
+                  onClick={() => navigate('/onboarding')}
+                  className="w-full sm:w-auto min-h-[44px] h-11 sm:h-12 px-8 font-display text-xs sm:text-sm font-semibold bg-foreground text-background hover:bg-foreground/90 shadow-elevated active:scale-[0.96] rounded-[12px] group transition-transform whitespace-nowrap"
+                >
+                  <span>Start My Goal Free</span>
+                  <ArrowRight className="size-4 ml-2 transition-transform duration-200 group-hover:translate-x-1.5" />
+                </Button>
+              </Magnetic>
+            </div>
           </div>
-        </MysteriousClipReveal>
+        </div>
       </section>
 
       {/* -- MINIMALIST FOOTER -- */}

@@ -22,8 +22,9 @@ export default function AccountDeletion() {
         <h2 className="text-base font-semibold text-foreground">2. What Data Is Deleted</h2>
         <p>Confirming deletion immediately invokes our verified server deletion endpoint and purges:</p>
         <ul className="list-disc pl-5 space-y-1.5 text-muted-foreground">
-          <li>Your row in <code>public.profiles</code> (display name, primary goal, target date, timezone).</li>
-          <li>Your row in <code>public.game_state</code> (all active, completed, and missed tasks and routines).</li>
+          <li>Your row in <code>public.profiles</code> (display name, primary goal, dates, timezone).</li>
+          <li>Your row in <code>public.game_state</code> and all rows in <code>public.completions</code> (all active, completed, and past tasks and routines).</li>
+          <li>Your row in <code>public.user_entitlements</code> (plan/preview status).</li>
           <li>Your authentication identity record in Supabase <code>auth.users</code>.</li>
           <li>All Kinetic and session keys stored on that device in browser/app storage.</li>
         </ul>

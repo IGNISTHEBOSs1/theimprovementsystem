@@ -104,7 +104,7 @@ export function CommandPalette({ open: controlledOpen, onOpenChange: controlledO
           </CommandItem>
           <CommandItem onSelect={() => runCommand(() => navigate("/profile/history"))}>
             <History className="mr-2 size-4 text-muted-foreground" />
-            <span>Task History</span>
+            <span>Task history</span>
             <CommandShortcut>G H</CommandShortcut>
           </CommandItem>
           <CommandItem onSelect={() => runCommand(() => navigate("/profile/settings"))}>
@@ -116,7 +116,7 @@ export function CommandPalette({ open: controlledOpen, onOpenChange: controlledO
 
         <CommandSeparator />
 
-        <CommandGroup heading="Quick Actions">
+        <CommandGroup heading="Quick actions">
           <CommandItem
             onSelect={() =>
               runCommand(() => {
@@ -127,8 +127,8 @@ export function CommandPalette({ open: controlledOpen, onOpenChange: controlledO
               })
             }
           >
-            <Plus className="mr-2 size-4 text-primary" />
-            <span>Create New Task</span>
+            <Plus className="mr-2 size-4 text-muted-foreground" />
+            <span>Create new task</span>
             <CommandShortcut>C</CommandShortcut>
           </CommandItem>
         </CommandGroup>
@@ -138,15 +138,15 @@ export function CommandPalette({ open: controlledOpen, onOpenChange: controlledO
         <CommandGroup heading="Appearance">
           <CommandItem onSelect={() => runCommand(() => setMode("light"))}>
             <Sun className="mr-2 size-4 text-muted-foreground" />
-            <span>Switch to Light Mode</span>
+            <span>Switch to light mode</span>
           </CommandItem>
           <CommandItem onSelect={() => runCommand(() => setMode("dark"))}>
             <Moon className="mr-2 size-4 text-muted-foreground" />
-            <span>Switch to Dark Mode</span>
+            <span>Switch to dark mode</span>
           </CommandItem>
           <CommandItem onSelect={() => runCommand(() => setMode("system"))}>
             <Monitor className="mr-2 size-4 text-muted-foreground" />
-            <span>Use System Theme</span>
+            <span>Use system theme</span>
           </CommandItem>
         </CommandGroup>
       </CommandList>

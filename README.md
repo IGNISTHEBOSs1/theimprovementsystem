@@ -1,73 +1,29 @@
-# Welcome to your Lovable project
+# Kinetic
 
-## Project info
+Personal goal and routine tracker built with React, TypeScript, Vite, Tailwind CSS, Capacitor (Android), and Supabase.
 
-**URL**: https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID
+## Core Product Model
 
-## How can I edit this code?
+- **1 Primary Focus + up to 5 Supporting Routines** (`MAX_ACTIVE_QUESTS = 6`)
+- **±10% Flex-Day Buffer**: 30-day free cycle (`3` flex days) and 60/90-day cycles (up to `9` flex days)
+- **Zero streaks & zero RPG gamification**: progress is measured by cumulative days completed and projected finish date
+- **Early Access (`BILLING_LIVE = false`)**: 14-day zero-card Pro preview with no Day-14 lockout while live billing is offline
+- **Hybrid Storage**: unencrypted device cache (`localStorage` / `sessionStorage` / Capacitor `Preferences` + optional local-only IndexedDB profile photo copy) synced over HTTPS/TLS with Supabase (`ap-northeast-2`, owner-only RLS)
 
-There are several ways of editing your application.
+## Color System
 
-**Use Lovable**
+Single source of truth: [`src/tokens/colors.ts`](src/tokens/colors.ts) and [`COLOR_TOKENS.md`](COLOR_TOKENS.md).
 
-Simply visit the [Lovable Project](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and start prompting.
+- Dark mode default: Woodsmoke `#0a0a0a` ground, `#161616` card, `#1f1f1f` elevated, `#262626` border, `#34D399` emerald accent
+- Light mode: `#fafbfc` ground, `#ffffff` card, `#e5e6e7` border, `#047857` emerald ink / `#059669` fill
 
-Changes made via Lovable will be committed automatically to this repo.
-
-**Use your preferred IDE**
-
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
-
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
-
-Follow these steps:
+## Commands
 
 ```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
-
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
-
-# Step 3: Install the necessary dependencies.
-npm i
-
-# Step 4: Start the development server with auto-reloading and an instant preview.
-npm run dev
+npm install          # install dependencies
+npm run dev          # start Vite dev server
+npm run test         # run all test suites via vite-node
+npm run build        # production web build
+npm run cap:build    # build web bundle and sync Android project
+npm run lint         # run ESLint
 ```
-
-**Edit a file directly in GitHub**
-
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
-
-**Use GitHub Codespaces**
-
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
-
-## What technologies are used for this project?
-
-This project is built with:
-
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
-
-## How can I deploy this project?
-
-Simply open [Lovable](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and click on Share -> Publish.
-
-## Can I connect a custom domain to my Lovable project?
-
-Yes, you can!
-
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
-
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/features/custom-domain#custom-domain)

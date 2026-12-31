@@ -2,11 +2,13 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { OnboardingFlow } from "@/components/onboarding/OnboardingFlow";
+import { markAppTourPending } from "@/components/onboarding/AppTour";
 import { OnboardingState } from "@/components/onboarding/types";
 import { useAuth } from "@/hooks/useAuth";
 import { useDashboardDataContext } from "@/providers/DashboardDataProvider";
 import { toast } from "@/hooks/use-toast";
-import { Loader2 } from "lucide-react";
+import { AtomDemo } from "@/components/ui/loading-screen";
+import { WaitChecklist } from "@/components/ui/wait-checklist";
 import {
   saveSystemPreferences,
   verifyIsNewAccount,
@@ -39,7 +41,7 @@ export function FirstLaunchState({ name }: FirstLaunchStateProps) {
       const serverLocal = await getServerLocalDate(state.timezone).catch(() =>
         toServerLocalDate(new Date(), state.timezone || "UTC"),
       );
-      const horizonDays = Math.min(365, Math.max(1, state.horizonDays || 90));
+      const horizonDays = state.horizonDays === 90 ? 90 : 30;
       const startDateKey = serverLocal.dateStr;
       const targetDateStr = addDaysToDateKey(startDateKey, horizonDays);
 
@@ -69,9 +71,16 @@ export function FirstLaunchState({ name }: FirstLaunchStateProps) {
 
         // Seed Primary Focus + supporting routines FIRST (before updating profile.timezone,
         // which triggers DashboardDataProvider's timezone-dependent reload effect).
-        if (seedOnboardingRoutines && (state.primaryGoal || state.supportingRoutines?.length > 0)) {
+        const routineSeeds =
+          state.supportingRoutineDetails && state.supportingRoutineDetails.length > 0
+            ? state.supportingRoutineDetails
+            : state.supportingRoutines || [];
+        if (seedOnboardingRoutines && (state.primaryGoal || state.primaryFocus || routineSeeds.length > 0)) {
           try {
-            await seedOnboardingRoutines(state.supportingRoutines || [], state.primaryGoal);
+            await seedOnboardingRoutines(routineSeeds, state.primaryGoal, {
+              focusTitle: state.primaryFocus,
+              focusRecurrenceDays: state.focusRecurrenceDays,
+            });
           } catch (rErr) {
             console.warn("Could not seed onboarding commitments:", rErr);
           }
@@ -97,16 +106,17 @@ export function FirstLaunchState({ name }: FirstLaunchStateProps) {
 
         clearPendingOnboardingStorage();
 
-        // Model 1: Zero-card 14-day Pro reverse trial starts directly into Dashboard
+        // Start the 14-day Pro preview and trigger the guided Dashboard tour
         startReverseTrial();
+        markAppTourPending(user.id);
 
         toast({
-          title: "14-Day Pro Preview Active",
-          description: "Your focus, routines, and ±10% buffer cone are ready. No card required.",
+          title: "You're all set",
+          description: "Your goal, focus, and routines are ready.",
         });
         navigate("/", { replace: true });
       } else {
-        // Persist local preview calibration and start Model 1 preview timer, then head to signup
+        // Persist pre-signup onboarding choices without starting the trial before signup
         saveSystemPreferences({
           timeWindow: state.timeWindow,
           horizonDays,
@@ -119,17 +129,16 @@ export function FirstLaunchState({ name }: FirstLaunchStateProps) {
           signatureName: state.signatureName?.trim() || "",
         });
 
-        startReverseTrial();
-
         localStorage.setItem(
           "kinetic_pending_onboarding",
           JSON.stringify({
             ...state,
+            horizonDays,
+            bufferDays: state.bufferDays || Math.max(1, Math.round(horizonDays * 0.1)),
             primary_goal_target_date: targetDateStr,
           })
         );
         localStorage.setItem("kinetic_onboarding_done", "true");
-        localStorage.setItem("kinetic_preview_completed", "true");
 
         navigate("/auth?mode=signup", { replace: true });
       }
@@ -187,17 +196,19 @@ export function FirstLaunchState({ name }: FirstLaunchStateProps) {
 
       <div className="relative z-10 w-full max-w-xl mx-auto min-w-0 flex-1 flex flex-col items-stretch justify-start">
         {isFinishing ? (
-          <div className="flex flex-col items-center justify-center gap-4 text-center my-auto py-12">
-            <Loader2 className="h-8 w-8 motion-safe:animate-spin text-foreground" />
-            <div className="space-y-1">
-              <h3 className="text-base font-semibold text-foreground">Setting up your focus…</h3>
-              <p className="text-[13px] text-muted-foreground">
-                Preparing your dashboard and daily routines
-              </p>
-            </div>
+          <div className="flex flex-col items-center justify-center gap-5 text-center my-auto py-12">
+            <AtomDemo size={44} />
+            <WaitChecklist
+              steps={[
+                "Saving goal",
+                "Pinning focus",
+                "Opening Home",
+              ]}
+              label="Setting up your focus"
+            />
           </div>
         ) : (
-          <OnboardingFlow onComplete={handleComplete} />
+          <OnboardingFlow onComplete={handleComplete} isAuthenticated={Boolean(user)} />
         )}
       </div>
     </div>

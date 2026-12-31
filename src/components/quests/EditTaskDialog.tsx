@@ -1,6 +1,5 @@
-import { FormEvent, useEffect, useState } from "react";
-import { motion } from "framer-motion";
-import { CalendarClock, Lock, Repeat, Target } from "lucide-react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
+import { Check, Lock, Repeat, Target, Trash2 } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -13,14 +12,16 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import { CadenceSlider } from "@/components/quests/CadenceSlider";
 import {
-  addDaysToDateStr,
   inferCadenceFromDays,
   type CadencePreset,
 } from "@/hooks/useDashboardData";
-import { useSafeReducedMotion } from "@/lib/useSafeReducedMotion";
-import { TIS_SPRINGS } from "@/lib/motion-tokens";
+import {
+  buildScheduleDayPresets,
+  formatScheduleDayHuman,
+} from "@/lib/schedulePresets";
 import { cn } from "@/lib/utils";
 import {
   getQuestRole,
@@ -28,17 +29,6 @@ import {
   type QuestPriority,
   type QuestRole,
 } from "@/types/quest";
-
-const DAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-const PRIORITIES: QuestPriority[] = ["Essential", "Important", "Optional"];
-const CADENCE_PRESETS: CadencePreset[] = [
-  "Once",
-  "Daily",
-  "Weekdays",
-  "Weekends",
-  "Weekly",
-  "Custom",
-];
 
 export interface EditTaskUpdates {
   title: string;
@@ -62,6 +52,11 @@ interface EditTaskDialogProps {
   todayStr?: string | null;
   onOpenChange: (open: boolean) => void;
   onSave: (questId: string, updates: EditTaskUpdates) => Promise<boolean>;
+  onDelete?: (quest: Quest) => void;
+}
+
+function defaultPriorityForRole(role: QuestRole): QuestPriority {
+  return role === "focus" ? "Essential" : "Important";
 }
 
 export function EditTaskDialog({
@@ -75,16 +70,18 @@ export function EditTaskDialog({
   todayStr,
   onOpenChange,
   onSave,
+  onDelete,
 }: EditTaskDialogProps) {
-  const prefersReduced = useSafeReducedMotion();
   const [title, setTitle] = useState("");
   const [role, setRole] = useState<QuestRole>("routine");
-  const [priority, setPriority] = useState<QuestPriority>("Important");
   const [linkedToGoal, setLinkedToGoal] = useState(false);
   const [cadence, setCadence] = useState<CadencePreset>("Once");
+  const [initialWasOnce, setInitialWasOnce] = useState(false);
   const [customDays, setCustomDays] = useState<number[]>([]);
   const [scheduledFor, setScheduledFor] = useState<string>("");
   const [errorText, setErrorText] = useState<string | null>(null);
+
+  const baseToday = todayStr || new Date().toISOString().slice(0, 10);
 
   useEffect(() => {
     if (!quest || !open) return;
@@ -92,17 +89,22 @@ export function EditTaskDialog({
     const inferred = inferCadenceFromDays(quest.recurrenceDays, todayWeekday);
     setTitle(quest.title);
     setRole(initialRole);
-    setPriority(quest.priority);
     setLinkedToGoal(Boolean(quest.linkedToGoal));
     setCadence(inferred.cadence);
+    setInitialWasOnce(inferred.cadence === "Once");
     setCustomDays(inferred.customDays);
     setScheduledFor(
-      initialRole === "routine" && quest.scheduledFor && todayStr && quest.scheduledFor > todayStr
+      initialRole === "routine" && quest.scheduledFor && quest.scheduledFor > baseToday
         ? quest.scheduledFor
         : "",
     );
     setErrorText(null);
-  }, [quest, open, todayWeekday, todayStr]);
+  }, [quest, open, todayWeekday, baseToday]);
+
+  const schedulePresets = useMemo(
+    () => buildScheduleDayPresets(baseToday, todayWeekday),
+    [baseToday, todayWeekday],
+  );
 
   if (!quest) return null;
 
@@ -110,10 +112,11 @@ export function EditTaskDialog({
   const canSelectFocus = originalRole === "focus" || focusAvailable;
   const canSelectRoutine = originalRole === "routine" || routineAvailable;
   const effectiveGoalLabel = goalLabel || quest.goalName;
-  const cadenceInvalid = cadence === "Custom" && customDays.length === 0;
-  const baseToday = todayStr || new Date().toISOString().slice(0, 10);
-  const tomorrowDateStr = addDaysToDateStr(baseToday, 1);
-  const plusTwoDateStr = addDaysToDateStr(baseToday, 2);
+  const cadenceInvalid =
+    (cadence === "Custom" || cadence === "Weekly") && customDays.length === 0;
+
+  const matchesPreset = schedulePresets.some((p) => p.dateStr === scheduledFor);
+  const scheduledReadout = formatScheduleDayHuman(scheduledFor || null, baseToday);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -136,11 +139,11 @@ export function EditTaskDialog({
     const ok = await onSave(quest.id, {
       title: trimmed,
       role,
-      priority,
+      priority: defaultPriorityForRole(role),
       linkedToGoal,
       goalName: linkedToGoal ? effectiveGoalLabel : undefined,
       cadence,
-      customDays: cadence === "Custom" ? customDays : cadence === "Weekly" ? customDays : [],
+      customDays: cadence === "Custom" || cadence === "Weekly" ? customDays : [],
       scheduledFor: nextScheduledFor,
     });
     if (ok) {
@@ -150,19 +153,19 @@ export function EditTaskDialog({
 
   return (
     <Dialog open={open} onOpenChange={(next) => { if (!saving) onOpenChange(next); }}>
-      <DialogContent className="sm:max-w-md rounded-[20px] p-5 sm:p-6 gap-4 isolate">
+      <DialogContent className="w-[calc(100%-2rem)] max-w-md rounded-[20px] p-5 sm:p-6 gap-4 isolate">
         <DialogHeader>
-          <DialogTitle className="text-lg font-semibold text-foreground">
-            Edit Task
+          <DialogTitle className="text-[17px] font-semibold leading-snug text-foreground">
+            Edit task
           </DialogTitle>
-          <DialogDescription className="text-[13px] text-muted-foreground">
-            Update title, role, priority, goal link, or schedule.
+          <DialogDescription className="text-[13px] leading-relaxed text-muted-foreground">
+            Update title, role, goal link, or schedule.
           </DialogDescription>
         </DialogHeader>
 
         <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
           {errorText && (
-            <p role="alert" className="rounded-[12px] border border-foreground/30 bg-muted/60 px-3 py-2 text-[13px] font-medium text-foreground">
+            <p role="alert" className="rounded-[12px] border border-destructive/40 bg-destructive/10 px-3 py-2 text-[13px] font-medium text-destructive">
               {errorText}
             </p>
           )}
@@ -182,76 +185,56 @@ export function EditTaskDialog({
               }}
               placeholder="What needs your focus?"
               maxLength={120}
-              className="min-h-[44px] h-11 rounded-[12px] border-border bg-card px-3.5 text-[15px] focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0"
+              className="min-h-[44px] h-11 rounded-[12px] border-border bg-muted/40 px-3.5 text-[15px] focus:bg-background focus-visible:border-foreground/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0"
               autoFocus
             />
           </div>
 
-          {/* Role Segmented Control */}
+          {/* Role Segmented Control (Unified Pill Slider) */}
           <div className="space-y-1.5">
             <Label className="text-[13px] font-medium text-foreground">Role</Label>
-            <div
-              className="grid grid-cols-2 gap-1 rounded-[12px] border border-border bg-muted p-1"
-              role="radiogroup"
-              aria-label="Task role"
-            >
-              {(["focus", "routine"] as const).map((optionRole) => {
-                const isSelected = role === optionRole;
-                const isAllowed = optionRole === "focus" ? canSelectFocus : canSelectRoutine;
-                const disabledOption = saving || !isAllowed;
-                const Icon = optionRole === "focus" ? Target : Repeat;
-                const label = optionRole === "focus" ? "Primary Focus" : "Routine";
-
-                return (
-                  <button
-                    key={optionRole}
-                    type="button"
-                    role="radio"
-                    aria-checked={isSelected}
-                    disabled={disabledOption}
-                    onClick={() => {
-                      setRole(optionRole);
-                      if (optionRole === "focus") setScheduledFor("");
-                    }}
-                    className={cn(
-                      "relative min-h-[44px] px-3 py-2 rounded-[12px] text-[13px] font-medium transition-colors z-10 flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.98]",
-                      isSelected ? "text-foreground font-semibold" : "text-muted-foreground hover:text-foreground",
-                    )}
-                  >
-                    {isSelected && (
-                      <motion.div
-                        layoutId="editTaskRoleSegment"
-                        transition={prefersReduced ? { duration: 0.01 } : TIS_SPRINGS.snap}
-                        className="absolute inset-0 rounded-[12px] bg-card border border-border z-[-1]"
-                      />
-                    )}
-                    <Icon
-                      className={cn("size-3.5 shrink-0", isSelected ? "text-kinetic-ink" : "text-muted-foreground")}
-                      aria-hidden="true"
-                    />
-                    <span className="truncate">{label}</span>
-                  </button>
-                );
-              })}
-            </div>
+            <SegmentedControl
+              kind="radiogroup"
+              layoutId="editTaskRoleSegment"
+              ariaLabel="Task role"
+              value={role}
+              onChange={(optionRole) => {
+                setRole(optionRole);
+                if (optionRole === "focus") setScheduledFor("");
+              }}
+              options={[
+                {
+                  value: "focus",
+                  label: "Focus",
+                  icon: <Target className="size-3.5 shrink-0" aria-hidden="true" />,
+                  disabled: saving || !canSelectFocus,
+                },
+                {
+                  value: "routine",
+                  label: "Routine",
+                  icon: <Repeat className="size-3.5 shrink-0" aria-hidden="true" />,
+                  disabled: saving || !canSelectRoutine,
+                },
+              ]}
+            />
             {(!canSelectFocus || !canSelectRoutine) && (
               <p className="text-[13px] text-muted-foreground px-0.5">
                 {!canSelectFocus
-                  ? "Today's 1 Primary Focus slot is already occupied."
+                  ? "Today's 1 Focus slot is already occupied."
                   : "All 5 routine slots are currently occupied."}
               </p>
             )}
           </div>
 
-          {/* Goal Link */}
+          {/* Goal Link (30% neutral surface; 10% accent only inside checked tick) */}
           {effectiveGoalLabel && (
             <label
               htmlFor="edit-task-linked-goal"
               className={cn(
-                "flex items-center justify-between gap-2.5 min-h-[44px] px-3.5 py-3 rounded-[12px] border cursor-pointer transition-colors select-none",
+                "flex items-center justify-between gap-2.5 min-h-[44px] px-3.5 py-2.5 rounded-[12px] border cursor-pointer transition-colors select-none",
                 linkedToGoal
-                  ? "border-primary/45 bg-primary/10"
-                  : "border-border bg-muted/40 hover:bg-muted",
+                  ? "border-foreground/35 bg-muted/60"
+                  : "border-border bg-muted/35 hover:bg-muted/60",
               )}
             >
               <div className="flex items-center gap-2.5 min-w-0 flex-1">
@@ -266,164 +249,120 @@ export function EditTaskDialog({
                   {effectiveGoalLabel}
                 </span>
               </div>
-              <span className="text-[13px] text-muted-foreground shrink-0">
+              <span className="text-[12px] font-mono text-muted-foreground shrink-0 whitespace-nowrap">
                 {linkedToGoal ? "Linked" : "Not linked"}
               </span>
             </label>
           )}
 
-          {/* Priority */}
-          <div className="space-y-1.5">
-            <Label className="text-[13px] font-medium text-foreground">Priority</Label>
-            <ToggleGroup
-              type="single"
-              value={priority}
-              onValueChange={(val) => {
-                if (val) setPriority(val as QuestPriority);
-              }}
-              disabled={saving}
-              className="flex-wrap justify-start gap-1.5"
-              aria-label="Priority"
-            >
-              {PRIORITIES.map((level) => (
-                <ToggleGroupItem
-                  key={level}
-                  value={level}
-                  size="sm"
-                  className="min-h-[44px] px-3.5 rounded-[12px] text-[13px] data-[state=on]:bg-primary/15 data-[state=on]:text-kinetic-ink data-[state=on]:border-primary/45 font-medium active:scale-[0.98]"
-                >
-                  {level}
-                </ToggleGroupItem>
-              ))}
-            </ToggleGroup>
-          </div>
+          {/* Magnetic Cadence Slider */}
+          <CadenceSlider
+            cadence={cadence}
+            customDays={customDays}
+            includeOnce={role === "focus" || initialWasOnce}
+            label="Repeat"
+            disabled={saving}
+            onChange={(nextCadence, nextDays) => {
+              setCadence(nextCadence);
+              setCustomDays(nextDays);
+              if (errorText) setErrorText(null);
+            }}
+          />
 
-          {/* Cadence */}
+          {/* Natural Reschedule Presets / Primary Lock Control */}
           <div className="space-y-2">
-            <Label className="text-[13px] font-medium text-foreground">Schedule</Label>
-            <ToggleGroup
-              type="single"
-              value={cadence}
-              onValueChange={(val) => {
-                if (val) {
-                  setCadence(val as CadencePreset);
-                  if (errorText) setErrorText(null);
-                }
-              }}
-              disabled={saving}
-              className="flex-wrap justify-start gap-1.5"
-              aria-label="Schedule"
-            >
-              {CADENCE_PRESETS.map((preset) => (
-                <ToggleGroupItem
-                  key={preset}
-                  value={preset}
-                  size="sm"
-                  className="min-h-[44px] px-3 rounded-[12px] text-[13px] data-[state=on]:bg-primary/15 data-[state=on]:text-kinetic-ink data-[state=on]:border-primary/45 font-medium active:scale-[0.98]"
-                >
-                  {preset}
-                </ToggleGroupItem>
-              ))}
-            </ToggleGroup>
+            <div className="flex items-center justify-between gap-2">
+              <Label className="text-[13px] font-medium text-foreground">Do it</Label>
+              {role === "routine" && (
+                <span className="text-[12px] font-mono font-medium text-muted-foreground tabular-nums">
+                  {scheduledReadout}
+                </span>
+              )}
+            </div>
 
-            {cadence === "Custom" && (
-              <ToggleGroup
-                type="multiple"
-                value={customDays.map(String)}
-                onValueChange={(vals) => {
-                  setCustomDays(vals.map(Number).sort((a, b) => a - b));
-                  if (errorText) setErrorText(null);
-                }}
-                disabled={saving}
-                className="flex-wrap justify-start gap-1.5 pt-1"
-                aria-label="Repeat on which days"
-              >
-                {DAY_LABELS.map((label, i) => (
-                  <ToggleGroupItem
-                    key={i}
-                    value={String(i)}
-                    size="sm"
-                    className="min-h-[44px] min-w-[44px] px-0 rounded-[12px] text-[13px] data-[state=on]:bg-primary/15 data-[state=on]:text-kinetic-ink data-[state=on]:border-primary/45 font-medium active:scale-[0.98]"
-                  >
-                    {label}
-                  </ToggleGroupItem>
-                ))}
-              </ToggleGroup>
-            )}
-          </div>
-
-          {/* Reschedule / Primary Lock Control */}
-          <div className="space-y-2">
-            <Label className="text-[13px] font-medium text-foreground">Scheduled Day</Label>
             {role === "focus" ? (
               <div className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-[12px] border border-border bg-muted/40 text-[13px] text-muted-foreground">
                 <Lock className="size-3.5 text-foreground shrink-0" aria-hidden="true" />
-                <span>Locked to today — Primary Focus cannot be rescheduled.</span>
+                <span>Stays pinned to today.</span>
               </div>
             ) : (
-              <div className="space-y-2">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {[
-                    { label: "Today", value: "" },
-                    { label: "Tomorrow", value: tomorrowDateStr },
-                    { label: "In 2 days", value: plusTwoDateStr },
-                  ].map((option) => {
-                    const active = scheduledFor === option.value;
-                    return (
-                      <button
-                        key={option.label}
-                        type="button"
-                        disabled={saving}
-                        onClick={() => setScheduledFor(option.value)}
-                        className={cn(
-                          "min-h-[44px] px-3 rounded-[12px] border text-[13px] font-medium transition-colors active:scale-[0.98] cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                          active
-                            ? "border-primary bg-primary/15 text-foreground font-semibold"
-                            : "border-border bg-muted/40 text-muted-foreground hover:text-foreground",
-                        )}
-                      >
-                        {option.label}
-                      </button>
-                    );
-                  })}
-                  <div className="inline-flex items-center gap-1.5 ml-auto">
-                    <CalendarClock className="size-3.5 text-muted-foreground" aria-hidden="true" />
-                    <input
-                      type="date"
-                      value={scheduledFor}
-                      min={baseToday}
+              <div className="flex flex-wrap items-center gap-2" role="radiogroup" aria-label="Move routine to another day">
+                {schedulePresets.map((option) => {
+                  const active = scheduledFor === option.dateStr;
+                  return (
+                    <button
+                      key={option.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
                       disabled={saving}
-                      onChange={(e) => {
-                        const val = e.target.value;
-                        setScheduledFor(val > baseToday ? val : "");
-                      }}
-                      aria-label="Choose custom schedule date"
-                      className="h-[38px] rounded-[12px] border border-border/70 bg-background px-2.5 text-xs font-mono text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    />
-                  </div>
-                </div>
+                      onClick={() => setScheduledFor(option.dateStr)}
+                      className={cn(
+                        "min-h-[44px] px-3.5 rounded-[12px] border text-[13px] font-medium transition-colors active:scale-[0.98] cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                        active
+                          ? "border-foreground/50 bg-muted text-foreground font-semibold"
+                          : "border-border bg-muted/35 text-muted-foreground hover:text-foreground hover:bg-muted/60",
+                      )}
+                    >
+                      {option.label}
+                    </button>
+                  );
+                })}
+                {scheduledFor && !matchesPreset && (
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={true}
+                    disabled={saving}
+                    onClick={() => setScheduledFor(scheduledFor)}
+                    className="min-h-[44px] px-3.5 rounded-[12px] border border-foreground/50 bg-muted text-foreground font-semibold text-[13px] transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    {scheduledReadout}
+                  </button>
+                )}
               </div>
             )}
           </div>
 
-          <DialogFooter className="pt-2 gap-2 sm:gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              disabled={saving}
-              onClick={() => onOpenChange(false)}
-              className="min-h-[44px] rounded-[12px] whitespace-nowrap"
-            >
-              Cancel
-            </Button>
-            <Button
-              type="submit"
-              loading={saving}
-              disabled={saving || !title.trim() || cadenceInvalid}
-              className="min-h-[44px] rounded-[12px] whitespace-nowrap"
-            >
-              Save changes
-            </Button>
+          <DialogFooter className="pt-2 flex flex-col items-stretch gap-3">
+            <div className="grid grid-cols-2 gap-2.5 w-full">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={saving}
+                onClick={() => onOpenChange(false)}
+                className="min-h-[44px] rounded-[12px] whitespace-nowrap"
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                loading={saving}
+                disabled={saving || !title.trim() || cadenceInvalid}
+                className="min-h-[44px] rounded-[12px] gap-1.5 whitespace-nowrap"
+              >
+                {!saving && <Check className="size-4 shrink-0" aria-hidden="true" />}
+                <span>Save changes</span>
+              </Button>
+            </div>
+
+            {onDelete && (
+              <div className="pt-2.5 border-t border-border/70">
+                <Button
+                  type="button"
+                  variant="destructive"
+                  disabled={saving}
+                  onClick={() => {
+                    onOpenChange(false);
+                    onDelete(quest);
+                  }}
+                  className="w-full min-h-[44px] rounded-[12px] whitespace-nowrap gap-1.5"
+                >
+                  <Trash2 className="size-4 shrink-0" aria-hidden="true" />
+                  <span>Delete task</span>
+                </Button>
+              </div>
+            )}
           </DialogFooter>
         </form>
       </DialogContent>

@@ -21,7 +21,7 @@ export default function TermsAndConditions() {
           <strong>
             It does not provide medical, clinical, psychological, mental-health, therapeutic, legal, or financial advice, diagnosis, or treatment.
           </strong>{" "}
-          All pacing charts, buffer margins, and pattern summaries (including the Mentor view) are deterministic calculations derived solely from the tasks you record. Never disregard professional medical, psychological, or financial counsel because of information displayed in this app.
+          All pacing charts, buffer margins, and pattern summaries (including the Guide view) are deterministic calculations derived solely from the tasks you record. Never disregard professional medical, psychological, or financial counsel because of information displayed in this app.
         </p>
       </section>
 

@@ -39,6 +39,10 @@ import {
   isQuestExpired,
   nextOccurrencesToCreate,
 } from "../../hooks/useDashboardData.ts";
+import {
+  buildScheduleDayPresets,
+  formatScheduleDayHuman,
+} from "../schedulePresets.ts";
 import type { Quest } from "../../types/quest.ts";
 
 function createMemoryStorage(): Storage {
@@ -180,11 +184,19 @@ describe("Compliance & Data Sovereignty Verification", () => {
     assert.equal(t2.annual.displayPrice, "$32.99");
     assert.equal(t2.lifetime.displayPrice, "$69.99");
 
-    const t3 = getPricingByCountry("IN");
-    assert.equal(t3.monthly.displayPrice, "$2.99");
-    assert.equal(t3.annual.displayPrice, "$17.99");
-    assert.equal(t3.lifetime.displayPrice, "$39.99");
-    assert.equal(t3.annualSavingsPercent, 50);
+    const t3In = getPricingByCountry("IN");
+    assert.equal(t3In.currencyCode, "INR");
+    assert.equal(t3In.monthly.displayPrice, "₹99");
+    assert.equal(t3In.annual.displayPrice, "₹799");
+    assert.equal(t3In.lifetime.displayPrice, "₹1,999");
+    assert.equal(t3In.annualSavingsPercent, computeAnnualSavingsPercent(99, 799));
+
+    const t3Usd = getPricingByCountry("ID");
+    assert.equal(t3Usd.currencyCode, "USD");
+    assert.equal(t3Usd.monthly.displayPrice, "$2.99");
+    assert.equal(t3Usd.annual.displayPrice, "$17.99");
+    assert.equal(t3Usd.lifetime.displayPrice, "$39.99");
+    assert.equal(t3Usd.annualSavingsPercent, 50);
   });
 
   it("Model 1 14-day reverse trial tracks Days 0-14 accurately and never locks out Early Access", () => {
@@ -221,6 +233,7 @@ describe("Compliance & Data Sovereignty Verification", () => {
     assert.equal(day15.reverseTrial.isExpired, true);
     assert.equal(day15.isEarlyAccess, true);
     assert.equal(day15.hasProAccess, true);
+    assert.equal(day15.canUseCloudSync, true);
     assert.equal(day15.horizonDays, 90);
   });
 
@@ -350,7 +363,7 @@ describe("Compliance & Data Sovereignty Verification", () => {
     assert.equal(snapshot.horizonDays, 30);
     assert.equal(snapshot.elapsedDays, 1);
     assert.equal(snapshot.bufferDaysRemaining, 3);
-    assert.equal(snapshot.completedAnchors, 2); // 1 unit per goal task (capped at DAILY_UNIT_CAP = 3/day)
+    assert.equal(snapshot.completedAnchors, 1); // 1 day-step max per calendar day (matches Trajectory)
   });
 
   it("buildWidgetSnapshot forwards startDate and pausePeriods identically to Dashboard", () => {
@@ -525,5 +538,53 @@ describe("Compliance & Data Sovereignty Verification", () => {
       },
     ]);
     assert.equal(returnedToToday[0].scheduledFor, undefined);
+
+    // Rescuing a routine created on an earlier day back to Today anchors scheduledFor to today
+    const rescuedToday: Quest = {
+      ...deferredRoutine,
+      scheduledFor: "2026-12-02",
+    };
+    assert.equal(isQuestExpired(rescuedToday, "2026-12-02", "UTC"), false);
+
+    // Spawning the next occurrence after a deferred routine resolves strips stale scheduledFor
+    const completedDeferred: Quest = {
+      ...deferredRoutine,
+      completed: true,
+      resolvedAt: "2026-12-03T18:00:00.000Z",
+    };
+    const nextAfterDeferred = nextOccurrencesToCreate(
+      [completedDeferred],
+      "2026-12-04",
+      5,
+      new Date("2026-12-04T09:00:00.000Z"),
+      "UTC",
+    );
+    assert.equal(nextAfterDeferred.length, 1);
+    assert.equal(nextAfterDeferred[0].scheduledFor, undefined);
+    assert.equal(isQuestExpired(nextAfterDeferred[0], "2026-12-04", "UTC"), false);
+  });
+
+  it("buildScheduleDayPresets returns collision-free human presets for every weekday", () => {
+    // 2026-12-27 is Sunday (weekday 0) through 2027-01-02 Saturday (weekday 6)
+    for (let offset = 0; offset < 7; offset++) {
+      const today = addDaysToDateStr("2026-12-27", offset);
+      const presets = buildScheduleDayPresets(today, offset);
+      assert.equal(presets[0].id, "today");
+      assert.equal(presets[0].dateStr, "");
+      assert.equal(presets[1].id, "tomorrow");
+      assert.equal(presets[1].dateStr, addDaysToDateStr(today, 1));
+
+      const deferred = presets.slice(1);
+      const dateSet = new Set(deferred.map((p) => p.dateStr));
+      assert.equal(dateSet.size, deferred.length, `Duplicate preset dates on weekday ${offset}`);
+      for (const item of deferred) {
+        assert.ok(item.dateStr > today, `Preset ${item.label} (${item.dateStr}) not > ${today}`);
+      }
+    }
+
+    assert.equal(
+      formatScheduleDayHuman("2026-12-28", "2026-12-27"),
+      "Tomorrow · Mon, Dec 28",
+    );
   });
 });

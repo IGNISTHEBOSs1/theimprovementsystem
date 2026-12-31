@@ -10,7 +10,7 @@
     "dev": "vite",
     "build": "vite build && node -e \"try { fs.copyFileSync('dist/index.html', 'dist/200.html'); } catch (e) {}\"",
     "build:dev": "vite build --mode development",
-    "test": "npx vite-node src/lib/__tests__/paceEngine.test.ts && npx vite-node src/lib/__tests__/completionsSync.test.ts && npx vite-node src/lib/__tests__/colorTokens.test.ts && npx vite-node src/lib/__tests__/svgText.test.ts && npx vite-node src/lib/__tests__/sprint1_ui_logic.test.ts && npx vite-node src/lib/__tests__/p0_fixes.test.ts && npx vite-node src/lib/__tests__/compliance.test.ts && npx vite-node src/lib/__tests__/goalDomain.test.ts && npx vite-node src/lib/__tests__/mentorEngine.test.ts",
+    "test": "npx vite-node src/lib/__tests__/paceEngine.test.ts && npx vite-node src/lib/__tests__/completionsSync.test.ts && npx vite-node src/lib/__tests__/colorTokens.test.ts && npx vite-node src/lib/__tests__/svgText.test.ts && npx vite-node src/lib/__tests__/sprint1_ui_logic.test.ts && npx vite-node src/lib/__tests__/p0_fixes.test.ts && npx vite-node src/lib/__tests__/compliance.test.ts && npx vite-node src/lib/__tests__/goalDomain.test.ts && npx vite-node src/lib/__tests__/mentorEngine.test.ts && npx vite-node src/lib/__tests__/guideVisuals.test.ts",
     "cap:sync": "cap sync android",
     "cap:build": "npm run build && cap sync android",
     "cap:open": "cap open android",
@@ -18,7 +18,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@capacitor/android": "^6.2.0",
+    "@capacitor/android": "^6.2.4",
     "@capacitor/app": "^6.0.2",
     "@capacitor/browser": "^6.0.6",
     "@capacitor/cli": "^6.2.0",
@@ -58,7 +58,7 @@
     "next-themes": "^0.3.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "react-router-dom": "^6.30.1",
+    "react-router-dom": "^6.30.6",
     "sonner": "^1.7.4",
     "tailwind-merge": "^2.6.0",
     "tailwindcss-animate": "^1.0.7",

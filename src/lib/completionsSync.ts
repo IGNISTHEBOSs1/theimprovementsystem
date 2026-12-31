@@ -216,7 +216,7 @@ export async function flushCompletionQueue(
   },
 ): Promise<{ syncedCount: number; remainingCount: number; returnedRows: CompletionRow[] }> {
   const backend = options?.backend ?? capacitorVaultBackend;
-  if (!userId || userId === "dev-mock-user") {
+  if (!userId || (import.meta.env.DEV && userId === "dev-mock-user")) {
     return { syncedCount: 0, remainingCount: 0, returnedRows: [] };
   }
 
@@ -306,17 +306,20 @@ export function scheduleDebouncedCompletionFlush(
   userId: string,
   onSynced?: (rows: CompletionRow[]) => void,
   delayMs = 1500,
+  beforeFlush?: () => Promise<unknown>,
 ): void {
   if (pendingTimer) {
     clearTimeout(pendingTimer);
   }
   pendingTimer = setTimeout(() => {
     pendingTimer = null;
-    void flushCompletionQueue(userId).then((res) => {
-      if (res.syncedCount > 0 && onSynced) {
-        onSynced(res.returnedRows);
-      }
-    });
+    void (beforeFlush ? beforeFlush().catch(() => undefined) : Promise.resolve())
+      .then(() => flushCompletionQueue(userId))
+      .then((res) => {
+        if (res.syncedCount > 0 && onSynced) {
+          onSynced(res.returnedRows);
+        }
+      });
   }, delayMs);
 }
 

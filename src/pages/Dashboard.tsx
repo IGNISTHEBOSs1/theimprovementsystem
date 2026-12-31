@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { AlertCircle, ChevronRight, History, MessageSquare, X } from "lucide-react";
+import { AlertCircle, ChevronRight, History, Loader2, MessageSquare, RotateCcw, X } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Button } from "@/components/ui/button";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { cn } from "@/lib/utils";
 import { FirstLaunchState } from "@/components/dashboard/FirstLaunchState";
-import { AppTour } from "@/components/onboarding/AppTour";
+import { AppTour, hasAnyCompletedOrActiveProgress } from "@/components/onboarding/AppTour";
 import { DashboardHeroCard } from "@/components/dashboard/DashboardHeroCard";
 import { DashboardRoutinesCard } from "@/components/dashboard/DashboardRoutinesCard";
 import { DashboardActivityCard } from "@/components/dashboard/DashboardActivityCard";
@@ -26,9 +27,18 @@ import {
   toLocalDateKey,
 } from "@/lib/trajectory";
 import { deriveGoalCompletionEvents } from "@/lib/completionsSync";
-import { executeCompletionWithUndo } from "@/lib/completionUndoToast";
-import { deriveInsights } from "@/lib/insights";
-import { deriveGuidance } from "@/lib/guidance";
+import {
+  executeCompletionWithUndo,
+  showRescheduleUndoNotification,
+} from "@/lib/completionUndoToast";
+import { formatScheduleDayHuman } from "@/lib/schedulePresets";
+import { getStarterRoutinesForGoal } from "@/lib/goalDomain";
+import { deriveGuideFeed } from "@/lib/guidance";
+import {
+  GUIDE_FEEDBACK_UPDATED_EVENT,
+  getActiveDismissalFilters,
+  readGuideFeedback,
+} from "@/lib/guideFeedback";
 import {
   clearPendingOnboardingStorage,
   loadSystemPreferences,
@@ -84,10 +94,12 @@ export default function Dashboard() {
     lastMissedQuest,
     completeQuest,
     undoCompletion,
+    commitToTodaysQuest,
     updateQuest,
     rescheduleQuest,
     reload,
     todayStr,
+    todayWeekday,
     serverNowMs,
     completions,
   } = useDashboardDataContext();
@@ -108,7 +120,20 @@ export default function Dashboard() {
     const existing = getSubscriptionState();
     return existing.status === "none" ? startReverseTrial() : existing;
   });
+  const [guideRevision, setGuideRevision] = useState(0);
   const shouldReduceMotion = useReducedMotion();
+
+  useEffect(() => {
+    const syncGuide = () => setGuideRevision((r) => r + 1);
+    window.addEventListener(GUIDE_FEEDBACK_UPDATED_EVENT, syncGuide);
+    window.addEventListener("kinetic:preferences-updated", syncGuide);
+    window.addEventListener("storage", syncGuide);
+    return () => {
+      window.removeEventListener(GUIDE_FEEDBACK_UPDATED_EVENT, syncGuide);
+      window.removeEventListener("kinetic:preferences-updated", syncGuide);
+      window.removeEventListener("storage", syncGuide);
+    };
+  }, []);
 
   const entitlements = getEffectiveEntitlements(subState);
   const reverseTrial = entitlements.reverseTrial;
@@ -159,6 +184,7 @@ export default function Dashboard() {
 
   const handleRescheduleRoutine = async (questId: string) => {
     soundEngine.playTap();
+    const targetQuest = (state?.quests ?? []).find((q) => q?.id === questId);
     const { scheduledFor, error: resErr } = await rescheduleQuest(questId);
     if (resErr) {
       soundEngine.playError();
@@ -168,9 +194,63 @@ export default function Dashboard() {
         variant: "destructive",
       });
     } else if (scheduledFor) {
+      showRescheduleUndoNotification({
+        questTitle: targetQuest?.title,
+        destinationLabel: formatScheduleDayHuman(scheduledFor, effectiveTodayStr),
+        onUndo: async () => {
+          const undoRes = await rescheduleQuest(questId, effectiveTodayStr);
+          if (undoRes?.error) {
+            toast({
+              title: "Could not move back to Today",
+              description: undoRes.error instanceof Error ? undoRes.error.message : "Please try again.",
+              variant: "destructive",
+            });
+          }
+        },
+      });
+    }
+  };
+
+  const handleQuickSetFocus = async (title: string, linkedToGoal: boolean) => {
+    soundEngine.playConfirmation();
+    triggerHaptic("success");
+    const { error: commitErr } = await commitToTodaysQuest(
+      title,
+      linkedToGoal,
+      "Once",
+      [],
+      "Essential",
+      linkedToGoal ? profile?.primary_goal ?? undefined : undefined,
+      "focus",
+    );
+    if (commitErr) {
+      soundEngine.playError();
       toast({
-        title: "Routine rescheduled",
-        description: `Moved to ${scheduledFor}.`,
+        title: "Could not set focus",
+        description: commitErr instanceof Error ? commitErr.message : "Please try again.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleQuickAddRoutine = async (title: string) => {
+    soundEngine.playConfirmation();
+    triggerHaptic("success");
+    const { error: commitErr } = await commitToTodaysQuest(
+      title,
+      Boolean(profile?.primary_goal),
+      "Daily",
+      [],
+      "Important",
+      profile?.primary_goal ?? undefined,
+      "routine",
+    );
+    if (commitErr) {
+      soundEngine.playError();
+      toast({
+        title: "Could not add routine",
+        description: commitErr instanceof Error ? commitErr.message : "Please try again.",
+        variant: "destructive",
       });
     }
   };
@@ -192,32 +272,14 @@ export default function Dashboard() {
 
   if (profileLoading) {
     return (
-      <div className="max-w-[1120px] mx-auto w-full px-5 sm:px-6 lg:px-8 pt-4 pb-8 sm:py-8">
-        <div className="h-4 w-28 animate-pulse rounded bg-muted" />
-        <div className="mt-2 h-8 w-24 animate-pulse rounded bg-muted" />
-        <div className="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-8">
-          <div className="lg:col-span-7">
-            <div className="rounded-[20px] bg-card p-6 sm:p-8 space-y-6">
-              <div className="flex items-center justify-between">
-                <div className="h-3.5 w-28 animate-pulse rounded bg-muted" />
-                <div className="h-4 w-20 animate-pulse rounded bg-muted" />
-              </div>
-              <div className="mx-auto w-56 h-36 animate-pulse rounded-t-full bg-muted/50" />
-              <div className="space-y-4">
-                <div className="h-6 w-3/4 mx-auto animate-pulse rounded bg-muted" />
-                <div className="h-12 w-full animate-pulse rounded-full bg-muted" />
-              </div>
-              <div className="pt-6 border-t border-border space-y-4">
-                <div className="h-4 w-48 animate-pulse rounded bg-muted/60" />
-                <div className="h-5 w-full animate-pulse rounded-[4px] bg-muted/50" />
-              </div>
-            </div>
-          </div>
-          <div className="lg:col-span-5 space-y-8">
-            <div className="h-[220px] animate-pulse rounded-[20px] bg-muted/50" />
-            <div className="h-[180px] animate-pulse rounded-[20px] bg-muted/50" />
-          </div>
-        </div>
+      <div
+        className="min-h-[64dvh] w-full px-5 flex items-center justify-center"
+        role="status"
+        aria-busy="true"
+        aria-label="Loading Home"
+      >
+        <Loader2 className="size-6 animate-spin text-muted-foreground" aria-hidden="true" />
+        <span className="sr-only">Loading Home</span>
       </div>
     );
   }
@@ -292,25 +354,31 @@ export default function Dashboard() {
     undefined;
   const completionEvents = deriveGoalCompletionEvents(safeQuests, completions, profile?.primary_goal);
 
-  let guidance: ReturnType<typeof deriveGuidance> = [];
+  // Read guideRevision so guideFeedback changes trigger fresh feed derivation
+  void guideRevision;
+  const effectiveNowMs = serverNowMs ?? Date.now();
+  const guideFeedback = readGuideFeedback(user?.id);
+  const guideDismissals = getActiveDismissalFilters(guideFeedback, effectiveNowMs);
+
+  let guideFeed: ReturnType<typeof deriveGuideFeed> | null = null;
   try {
-    guidance = deriveGuidance(safeQuests, tz, {
+    guideFeed = deriveGuideFeed(safeQuests, tz, {
       primaryGoal: profile?.primary_goal,
       startDate: goalStartDate ?? null,
       targetDate: profile?.primary_goal_target_date,
       timeWindow: systemPrefs?.timeWindow,
       horizonDays: activeHorizonDays,
-      nowMs: serverNowMs ?? undefined,
+      timezone: tz,
+      todayStr: effectiveTodayStr,
+      nowMs: effectiveNowMs,
+      completions,
+      pausePeriods: profile?.goal_pauses ?? undefined,
+      ignoredRanges: guideFeedback.ignoredStretches,
+      dismissedIds: guideDismissals.dismissedIds,
+      dismissedFingerprints: guideDismissals.dismissedFingerprints,
     });
   } catch (e) {
-    console.warn("deriveGuidance error:", e);
-  }
-
-  let insights: ReturnType<typeof deriveInsights> = [];
-  try {
-    insights = deriveInsights(safeQuests);
-  } catch (e) {
-    console.warn("deriveInsights error:", e);
+    console.warn("deriveGuideFeed error:", e);
   }
 
   const completedToday = safeQuests.filter((q) =>
@@ -356,7 +424,7 @@ export default function Dashboard() {
     pace?.paceStatus === "complete"
       ? "Goal done"
       : horizonExtensionDays > 0
-        ? `${horizonExtensionDays}d behind`
+        ? `+${horizonExtensionDays}d shifted`
         : pace?.isEarlyArrival
           ? earlyDays > 0
             ? `${earlyDays}d ahead`
@@ -365,6 +433,23 @@ export default function Dashboard() {
 
   const activeFocus = primaryFocusQuest;
   const activeRoutines = routineQuests;
+  const lastCompletedFocus = safeQuests
+    .filter((q) => getQuestRole(q) === "focus" && q.completed)
+    .sort((a, b) => (b.resolvedAt ?? b.createdAt ?? "").localeCompare(a.resolvedAt ?? a.createdAt ?? ""))[0];
+  const quickFocusSuggestion =
+    lastMissedQuest && !lastMissedQuest.seriesId
+      ? { title: lastMissedQuest.title, quest: lastMissedQuest, kind: "recommit" as const }
+      : lastCompletedFocus
+        ? { title: lastCompletedFocus.title, quest: lastCompletedFocus, kind: "repeat" as const }
+        : null;
+  const starterRoutines = getStarterRoutinesForGoal(primaryGoal);
+  const deferredRoutinesCount = safeQuests.filter(
+    (q) =>
+      getQuestRole(q) === "routine" &&
+      !q.completed &&
+      !q.failed &&
+      Boolean(q.scheduledFor && q.scheduledFor > effectiveTodayStr),
+  ).length;
 
   const heroFocusState = activeFocus
     ? { kind: "active" as const, quest: activeFocus }
@@ -408,15 +493,16 @@ export default function Dashboard() {
             : "Evening";
   const showDayBadge = Boolean(primaryGoal && pace && elapsedDays > 0);
 
+  const completedGoalDays = pace?.completedGoalQuests ?? goalStats.completed;
   const remainingGoalDays =
     pace?.daysRemaining !== undefined
       ? Math.max(0, pace.daysRemaining)
-      : Math.max(0, resolvedHorizonDays - goalStats.completed);
+      : Math.max(0, resolvedHorizonDays - completedGoalDays);
 
   const bufferSentence = pace
     ? pace.paceStatus === "complete"
       ? "Goal done. Nice work."
-      : `${goalStats.completed} of ${resolvedHorizonDays} days complete · ${remainingGoalDays} left.`
+      : `${completedGoalDays} of ${resolvedHorizonDays} days complete · ${remainingGoalDays} left.`
     : null;
 
   const bufferMentorNote = pace
@@ -426,7 +512,10 @@ export default function Dashboard() {
         ? "One task today keeps your finish date steady."
         : "Keep going — one task today holds your goal date."
     : null;
-  const topMentorSignal = bufferMentorNote || guidance[0]?.text || insights[0]?.observation;
+  const topMentorSignal =
+    guideFeed?.hero?.observation ||
+    bufferMentorNote ||
+    "Patterns from your recent tasks.";
 
   return (
     <div className="w-full min-h-[100dvh] bg-background">
@@ -436,23 +525,21 @@ export default function Dashboard() {
         transition={{ duration: shouldReduceMotion ? 0 : 0.32, ease: [0.16, 1, 0.3, 1] }}
         className="max-w-[1120px] mx-auto w-full px-5 sm:px-6 lg:px-8 pt-4 pb-8 sm:py-8"
       >
-        <AppTour />
-
         {/* ── Personalized Greeting Header (top of scroll, zero box, zero accent) ── */}
         <p
-          className="mb-3 flex items-baseline text-[15px] leading-snug text-muted-foreground min-w-0"
+          className="mb-4 flex items-baseline text-[19px] sm:text-[21px] leading-[1.3] font-medium tracking-[-0.015em] text-muted-foreground min-w-0"
           aria-label="Greeting"
         >
           <span className="truncate min-w-0">
             {greetingWord}
             {cleanName && (
               <>
-                , <span className="font-medium text-foreground/85">{cleanName}</span>
+                , <span className="font-semibold text-foreground/95">{cleanName}</span>
               </>
             )}
           </span>
           {showDayBadge && (
-            <span className="font-mono text-[12px] text-muted-foreground tabular-nums shrink-0 whitespace-nowrap ml-1.5">
+            <span className="font-mono text-[13px] font-normal text-muted-foreground tabular-nums shrink-0 whitespace-nowrap ml-2">
               · Day {elapsedDays}
             </span>
           )}
@@ -464,14 +551,13 @@ export default function Dashboard() {
           <div className="lg:col-span-7 space-y-4 min-w-0">
             {loading ? (
               <div
-                className="rounded-[20px] bg-card p-6 sm:p-8 space-y-6"
-                aria-label="Loading dashboard"
+                className="min-h-[46dvh] w-full flex items-center justify-center py-8"
+                role="status"
+                aria-busy="true"
+                aria-label="Loading Home"
               >
-                <div className="h-3.5 w-32 animate-pulse rounded bg-muted" />
-                <div className="h-9 w-4/5 animate-pulse rounded bg-muted" />
-                <div className="h-12 w-full animate-pulse rounded-full bg-muted" />
-                <div className="h-1.5 w-full animate-pulse rounded-full bg-muted" />
-                <div className="h-16 w-full animate-pulse rounded-[16px] bg-muted/70" />
+                <Loader2 className="size-6 animate-spin text-muted-foreground" aria-hidden="true" />
+                <span className="sr-only">Loading Home</span>
               </div>
             ) : (
               <>
@@ -481,8 +567,10 @@ export default function Dashboard() {
                   onComplete={(id) => void handleComplete(id)}
                   onChooseQuest={chooseQuest}
                   onRecommit={handleRecommit}
+                  onQuickSetFocus={(title, linked) => void handleQuickSetFocus(title, linked)}
+                  quickFocusSuggestion={quickFocusSuggestion}
                   goalLabel={primaryGoal ?? undefined}
-                  completedGoalQuests={goalStats.completed}
+                  completedGoalQuests={completedGoalDays}
                   projectedFinish={projectedFinish}
                   finishDeltaLabel={finishDeltaLabel}
                   isPositiveDelta={isPositiveDelta}
@@ -497,7 +585,7 @@ export default function Dashboard() {
                 {completeErrorId && (
                   <div
                     role="alert"
-                    className="rounded-[20px] border border-border bg-card pl-4 pr-2 py-2 flex items-center justify-between gap-4 text-[14px] font-medium text-foreground"
+                    className="rounded-[20px] border border-border bg-card pl-4 pr-2 py-2 flex items-center justify-between gap-4 text-body-sm font-medium text-foreground"
                   >
                     <div className="flex items-center gap-2 min-w-0">
                       <AlertCircle className="size-4 shrink-0" aria-hidden="true" />
@@ -507,9 +595,10 @@ export default function Dashboard() {
                       variant="outline"
                       onClick={() => void handleComplete(completeErrorId)}
                       disabled={saving}
-                      className="min-h-[44px] px-4 rounded-[12px] text-[13px] font-medium shrink-0 active:scale-[0.98] whitespace-nowrap"
+                      className="min-h-[44px] px-4 rounded-[12px] text-btn-sm font-medium gap-1.5 shrink-0 active:scale-[0.98] whitespace-nowrap"
                     >
-                      Try again
+                      <RotateCcw className="size-3.5 shrink-0" aria-hidden="true" />
+                      <span>Try again</span>
                     </Button>
                   </div>
                 )}
@@ -519,44 +608,16 @@ export default function Dashboard() {
 
           {/* Right: Separated gliding pill switch Routines | Record */}
           <div className="lg:col-span-5 pt-6 border-t border-border lg:pt-0 lg:border-t-0 space-y-6 min-w-0">
-            <div
-              role="tablist"
-              aria-label="Dashboard sections"
-              className="relative grid grid-cols-2 rounded-full bg-muted p-1 isolate"
-            >
-              {(["routines", "record"] as const).map((tab) => {
-                const active = panelTab === tab;
-                return (
-                  <button
-                    key={tab}
-                    type="button"
-                    role="tab"
-                    aria-selected={active}
-                    onClick={() => switchPanelTab(tab)}
-                    className={cn(
-                      "relative z-10 min-h-[44px] rounded-full px-4 text-[14px] font-medium transition-colors duration-150 active:scale-[0.98] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                      active
-                        ? "text-foreground font-semibold"
-                        : "text-muted-foreground hover:text-foreground",
-                    )}
-                  >
-                    {active && (
-                      <motion.span
-                        layoutId="dashboard-panel-pill"
-                        aria-hidden="true"
-                        transition={
-                          shouldReduceMotion
-                            ? { duration: 0 }
-                            : TIS_SPRINGS.settle
-                        }
-                        className="absolute inset-0 rounded-full bg-card border border-border -z-10"
-                      />
-                    )}
-                    <span>{tab === "routines" ? "Routines" : "Record"}</span>
-                  </button>
-                );
-              })}
-            </div>
+            <SegmentedControl
+              layoutId="dashboard-panel-pill"
+              ariaLabel="Dashboard sections"
+              value={panelTab}
+              onChange={switchPanelTab}
+              options={[
+                { value: "routines", label: "Routines" },
+                { value: "record", label: "Record" },
+              ]}
+            />
 
             <div className="overflow-hidden">
               <AnimatePresence mode="wait" initial={false} custom={tabDirection}>
@@ -587,10 +648,13 @@ export default function Dashboard() {
                     <DashboardRoutinesCard
                       activeRoutines={activeRoutines}
                       completedRoutinesToday={completedRoutinesToday}
+                      deferredCount={deferredRoutinesCount}
+                      starterRoutines={starterRoutines}
                       completing={saving}
                       onComplete={(id) => void handleComplete(id)}
                       onEdit={setEditingQuest}
                       onReschedule={(id) => void handleRescheduleRoutine(id)}
+                      onQuickAddRoutine={(title) => void handleQuickAddRoutine(title)}
                     />
 
                     {showTrialBanner && (
@@ -623,14 +687,16 @@ export default function Dashboard() {
                             </span>
                           )}
                         </p>
-                        <div className="flex items-center shrink-0">
+                        <div className="flex items-center gap-1 shrink-0">
                           <Button
                             asChild
-                            variant="ghost"
-                            className="min-h-[44px] px-3 rounded-[12px] text-[13px] font-medium text-foreground active:scale-[0.98] whitespace-nowrap"
+                            variant="outline"
+                            size="sm"
+                            className="min-h-[44px] px-3.5 rounded-[12px] text-[13px] font-medium gap-1 active:scale-[0.98] whitespace-nowrap"
                           >
                             <Link to="/subscription">
-                              {reverseTrial.isExpired && BILLING_LIVE ? "Upgrade" : "Plans"}
+                              <span>{reverseTrial.isExpired && BILLING_LIVE ? "Upgrade" : "Plans"}</span>
+                              <ChevronRight className="size-3.5 shrink-0" aria-hidden="true" />
                             </Link>
                           </Button>
                           <button
@@ -671,10 +737,10 @@ export default function Dashboard() {
                   >
                     <DashboardActivityCard cells={matrixCells} />
 
-                    <div className="divide-y divide-border border-t border-border">
+                    <div className="rounded-[20px] border border-border bg-card divide-y divide-border overflow-hidden">
                       <Link
                         to="/mentor"
-                        className="min-h-[64px] py-3 flex items-center justify-between gap-4 hover:opacity-85 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-[12px]"
+                        className="min-h-[64px] px-4 py-3 flex items-center justify-between gap-4 hover:bg-muted/60 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                       >
                         <div className="flex items-center gap-3.5 min-w-0">
                           <MessageSquare className="size-5 text-muted-foreground shrink-0" aria-hidden="true" />
@@ -692,7 +758,7 @@ export default function Dashboard() {
 
                       <Link
                         to="/profile/history"
-                        className="min-h-[64px] py-3 flex items-center justify-between gap-4 hover:opacity-85 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-[12px]"
+                        className="min-h-[64px] px-4 py-3 flex items-center justify-between gap-4 hover:bg-muted/60 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                       >
                         <div className="flex items-center gap-3.5 min-w-0">
                           <History className="size-5 text-muted-foreground shrink-0" aria-hidden="true" />
@@ -722,12 +788,26 @@ export default function Dashboard() {
           goalLabel={profile?.primary_goal ?? undefined}
           focusAvailable={!activeFocus && !completedFocusToday}
           routineAvailable={activeRoutines.length < MAX_ROUTINE_SLOTS}
+          todayWeekday={todayWeekday ?? undefined}
           todayStr={todayStr}
           onOpenChange={(open) => {
             if (!open) setEditingQuest(null);
           }}
           onSave={handleSaveEdit}
         />
+
+        {!loading && (
+          <AppTour
+            userId={user?.id}
+            horizonDays={resolvedHorizonDays}
+            bufferDaysTotal={bufferDaysTotal}
+            focusTitle={activeFocus?.title ?? completedFocusToday?.title ?? null}
+            focusCompletedToday={Boolean(completedFocusToday)}
+            routineCount={activeRoutines.length + completedRoutinesToday.length}
+            hasAnyProgress={hasAnyCompletedOrActiveProgress(safeQuests)}
+            onEnsureRoutinesTab={() => setPanelTab("routines")}
+          />
+        )}
       </motion.div>
     </div>
   );

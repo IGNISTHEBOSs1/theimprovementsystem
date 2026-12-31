@@ -39,7 +39,7 @@ export function DailyClosureCard({
       </div>
 
       <p className="mt-2.5 max-w-xl text-body-sm text-muted-foreground">
-        Rest and recharge. Your velocity for today is recorded in your trajectory.
+        Rest and recharge. Today&apos;s progress is saved.
       </p>
     </motion.section>
   );

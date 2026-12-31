@@ -4,6 +4,7 @@ import {
   AlertCircle,
   Calendar,
   Camera,
+  Check,
   ChevronRight,
   Clock,
   History,
@@ -234,7 +235,7 @@ export default function Profile() {
               <Camera className="size-3.5" />
             </span>
           </button>
-          <h1 className="truncate text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-tight">
+          <h1 className="truncate text-page-title font-bold text-foreground">
             {profile?.username || "Member"}
           </h1>
         </div>
@@ -253,7 +254,7 @@ export default function Profile() {
       <section className="space-y-3" aria-labelledby="profile-goal-heading">
         <h2
           id="profile-goal-heading"
-          className="text-[18px] font-semibold tracking-tight text-foreground"
+          className="text-centered-title font-semibold text-foreground"
         >
           Goal
         </h2>
@@ -263,12 +264,12 @@ export default function Profile() {
             profile?.primary_goal ? (
               <div className="space-y-5">
                 <div className="space-y-2.5">
-                  <p className="text-[22px] sm:text-[26px] font-bold tracking-tight text-foreground leading-snug">
+                  <p className="text-[22px] sm:text-[24px] font-bold tracking-tight text-foreground leading-snug break-words">
                     {profile.primary_goal}
                   </p>
 
                   {profile.primary_goal_target_date && (
-                    <div className="inline-flex items-center gap-2 text-[13px] font-mono text-muted-foreground tabular-nums">
+                    <div className="inline-flex items-center gap-2 text-primary-desc font-mono text-muted-foreground tabular-nums">
                       <Calendar className="size-3.5 shrink-0" aria-hidden="true" />
                       <span>
                         {new Date(
@@ -296,7 +297,7 @@ export default function Profile() {
                       style={{ width: `${goalProgressPct}%` }}
                     />
                   </div>
-                  <div className="flex items-center justify-between text-[12px] font-mono text-muted-foreground tabular-nums">
+                  <div className="flex items-center justify-between text-tertiary font-mono text-muted-foreground tabular-nums">
                     <span>
                       {goalStats.completed} of {targetTotalDays} done
                     </span>
@@ -308,23 +309,23 @@ export default function Profile() {
                   type="button"
                   variant="outline"
                   onClick={startEditing}
-                  className="w-full min-h-[48px] rounded-full text-[14px] font-semibold gap-2 border-border hover:bg-muted"
+                  className="w-full min-h-[48px] rounded-[12px] text-cta font-semibold gap-2 border-border hover:bg-muted"
                 >
-                  <Pencil className="size-4" aria-hidden="true" />
+                  <Pencil className="size-4 shrink-0" aria-hidden="true" />
                   <span>Edit goal</span>
                 </Button>
               </div>
             ) : (
               <div className="space-y-4">
-                <p className="text-[15px] text-muted-foreground">
+                <p className="text-primary-body text-muted-foreground">
                   No goal set yet.
                 </p>
                 <Button
                   type="button"
-                  className="w-full rounded-full min-h-[48px] px-5 bg-primary hover:bg-primary-hover text-primary-foreground text-[14px] font-semibold gap-2"
+                  className="w-full rounded-[12px] min-h-[48px] px-5 bg-primary hover:bg-primary-hover text-primary-foreground text-cta font-semibold gap-2"
                   onClick={startEditing}
                 >
-                  <Target className="size-4" aria-hidden="true" />
+                  <Target className="size-4 shrink-0" aria-hidden="true" />
                   <span>Set goal</span>
                 </Button>
               </div>
@@ -403,20 +404,22 @@ export default function Profile() {
 
               <div className="flex gap-3 pt-1">
                 <Button
-                  type="submit"
-                  className="flex-1 min-h-[48px] rounded-full px-6 text-[14px] font-semibold bg-primary hover:bg-primary-hover text-primary-foreground"
-                  disabled={saving}
-                >
-                  {saving ? "Saving…" : goalRenameWarning !== null ? "Confirm rename" : "Save"}
-                </Button>
-                <Button
                   type="button"
                   variant="outline"
-                  className="min-h-[48px] rounded-full px-5 text-[14px] font-medium"
+                  className="min-h-[48px] rounded-[12px] px-5 text-[14px] font-medium"
                   onClick={cancelEditing}
                   disabled={saving}
                 >
                   Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  loading={saving}
+                  className="flex-1 min-h-[48px] rounded-[12px] px-6 text-[14px] font-semibold gap-1.5 bg-primary hover:bg-primary-hover text-primary-foreground"
+                  disabled={saving}
+                >
+                  {!saving && <Check className="size-4 shrink-0" aria-hidden="true" />}
+                  <span>{saving ? "Saving…" : goalRenameWarning !== null ? "Confirm rename" : "Save changes"}</span>
                 </Button>
               </div>
             </form>
@@ -539,15 +542,16 @@ export default function Profile() {
       </section>
 
       {/* ── 5. Sign Out (dignified bottom action) ── */}
-      <div className="pt-2">
+      <div className="pt-2 space-y-2.5">
         <Button
           type="button"
           variant="outline"
+          loading={signingOut}
           disabled={signingOut}
           onClick={() => void handleSignOut()}
-          className="w-full sm:w-auto min-h-[48px] px-6 rounded-full gap-2 text-[14px] font-medium border-border text-foreground hover:bg-muted"
+          className="w-full sm:w-auto min-h-[48px] px-6 rounded-[12px] gap-2 text-[14px] font-medium border-border text-foreground hover:bg-muted"
         >
-          <LogOut className="size-4" aria-hidden="true" />
+          {!signingOut && <LogOut className="size-4" aria-hidden="true" />}
           <span>{signingOut ? "Signing out…" : "Sign out"}</span>
         </Button>
       </div>

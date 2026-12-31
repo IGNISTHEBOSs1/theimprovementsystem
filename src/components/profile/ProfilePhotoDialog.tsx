@@ -263,13 +263,13 @@ export function ProfilePhotoDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-sm rounded-[20px] border border-border bg-card p-5 sm:p-6 space-y-5">
-        <DialogHeader className="text-left space-y-1">
-          <DialogTitle className="text-[18px] font-semibold tracking-tight text-foreground">
+      <DialogContent className="w-[calc(100%-2rem)] max-w-sm rounded-[20px] border border-border bg-card p-5 sm:p-6 space-y-5">
+        <DialogHeader className="text-left space-y-1 pr-10">
+          <DialogTitle className="text-[17px] font-semibold tracking-tight text-foreground">
             Profile photo
           </DialogTitle>
           <DialogDescription className="text-[13px] text-muted-foreground leading-relaxed">
-            Saved as a private copy on this device only. Deleting the original from your gallery won&apos;t remove it here.
+            Saved privately on this device. Removing the original won&apos;t erase it.
           </DialogDescription>
         </DialogHeader>
 
@@ -341,23 +341,23 @@ export function ProfilePhotoDialog({
                 </span>
               </label>
 
-              <div className="flex items-center justify-center gap-2">
+              <div className="grid grid-cols-2 gap-2.5">
                 <Button
                   type="button"
                   variant="outline"
                   onClick={handleRotate}
-                  className="min-h-[44px] px-4 rounded-full text-[13px] font-medium gap-1.5"
+                  className="min-h-[44px] px-4 rounded-[12px] text-[13px] font-medium gap-1.5 whitespace-nowrap"
                 >
-                  <RotateCw className="size-4" aria-hidden="true" />
+                  <RotateCw className="size-4 shrink-0" aria-hidden="true" />
                   <span>Rotate</span>
                 </Button>
                 <Button
                   type="button"
                   variant="outline"
                   onClick={handleReset}
-                  className="min-h-[44px] px-4 rounded-full text-[13px] font-medium gap-1.5"
+                  className="min-h-[44px] px-4 rounded-[12px] text-[13px] font-medium gap-1.5 whitespace-nowrap"
                 >
-                  <RotateCcw className="size-4" aria-hidden="true" />
+                  <RotateCcw className="size-4 shrink-0" aria-hidden="true" />
                   <span>Reset</span>
                 </Button>
               </div>
@@ -378,9 +378,10 @@ export function ProfilePhotoDialog({
             <>
               <Button
                 type="button"
+                loading={saving}
                 disabled={saving}
                 onClick={() => void handleSave()}
-                className="w-full min-h-[48px] rounded-full text-[14px] font-semibold bg-primary hover:bg-primary-hover text-primary-foreground"
+                className="w-full min-h-[44px] rounded-[12px] text-[14px] font-semibold bg-primary hover:bg-primary-hover text-primary-foreground whitespace-nowrap"
               >
                 {saving ? "Saving…" : "Save photo"}
               </Button>
@@ -389,10 +390,10 @@ export function ProfilePhotoDialog({
                 variant="outline"
                 disabled={saving}
                 onClick={() => fileInputRef.current?.click()}
-                className="w-full min-h-[44px] rounded-full text-[14px] font-medium gap-2"
+                className="w-full min-h-[44px] rounded-[12px] text-[14px] font-medium gap-2 whitespace-nowrap"
               >
-                <Upload className="size-4" aria-hidden="true" />
-                <span>Choose different photo</span>
+                <Upload className="size-4 shrink-0" aria-hidden="true" />
+                <span>Choose another</span>
               </Button>
             </>
           ) : (
@@ -400,20 +401,20 @@ export function ProfilePhotoDialog({
               <Button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="w-full min-h-[48px] rounded-full text-[14px] font-semibold bg-primary hover:bg-primary-hover text-primary-foreground gap-2"
+                className="w-full min-h-[44px] rounded-[12px] text-[14px] font-semibold bg-primary hover:bg-primary-hover text-primary-foreground gap-2 whitespace-nowrap"
               >
-                <Upload className="size-4" aria-hidden="true" />
+                <Upload className="size-4 shrink-0" aria-hidden="true" />
                 <span>{currentPhotoUrl ? "Choose new photo" : "Choose photo"}</span>
               </Button>
               {currentPhotoUrl && (
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="destructive"
                   disabled={removing}
                   onClick={() => void handleRemove()}
-                  className="w-full min-h-[44px] rounded-full text-[14px] font-medium text-destructive border-destructive/40 hover:bg-destructive/10 gap-2"
+                  className="w-full min-h-[44px] rounded-[12px] text-[14px] font-medium gap-2 whitespace-nowrap"
                 >
-                  <Trash2 className="size-4" aria-hidden="true" />
+                  <Trash2 className="size-4 shrink-0" aria-hidden="true" />
                   <span>{removing ? "Removing…" : "Remove photo"}</span>
                 </Button>
               )}

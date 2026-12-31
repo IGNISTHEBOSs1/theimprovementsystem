@@ -1,19 +1,18 @@
 import { FormEvent, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowRight, Repeat, Settings2, Target } from "lucide-react";
+import { ArrowRight, ChevronDown, Repeat, Target } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import { CadenceSlider, formatCadenceSummary } from "@/components/quests/CadenceSlider";
+import { getTaskPresetsForGoal } from "@/lib/goalDomain";
+import { soundEngine } from "@/hooks/useSoundEffects";
+import { triggerHaptic } from "@/lib/haptics";
 import { TIS_SPRINGS } from "@/lib/motion-tokens";
-import { Label } from "@/components/ui/label";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
 import type { QuestPriority, QuestRole } from "@/types/quest";
 import type { CadencePreset } from "@/hooks/useDashboardData";
-
-const DAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-const PRIORITIES: QuestPriority[] = ["Essential", "Important", "Optional"];
-const CADENCE_PRESETS: CadencePreset[] = ["Once", "Daily", "Weekdays", "Weekends", "Weekly", "Custom"];
 
 interface TodaysCommitmentProps {
   committing: boolean;
@@ -33,6 +32,11 @@ interface TodaysCommitmentProps {
   horizonDays?: number;
   focusAvailable?: boolean;
   routineAvailable?: boolean;
+  embedded?: boolean;
+}
+
+function defaultPriorityForRole(role: QuestRole): QuestPriority {
+  return role === "focus" ? "Essential" : "Important";
 }
 
 export function TodaysCommitment({
@@ -46,6 +50,7 @@ export function TodaysCommitment({
   horizonDays = 90,
   focusAvailable = true,
   routineAvailable = true,
+  embedded = false,
 }: TodaysCommitmentProps) {
   const [commitment, setCommitment] = useState(initialValues?.title ?? "");
   const requestedRole = initialRole ?? initialValues?.role;
@@ -57,128 +62,168 @@ export function TodaysCommitment({
         : requestedRole ?? (focusAvailable ? "focus" : "routine");
   const [role, setRole] = useState<QuestRole>(defaultRole);
   const [linkedToGoal, setLinkedToGoal] = useState(initialValues?.linkedToGoal ?? Boolean(goalLabel));
-  const [showOptions, setShowOptions] = useState(Boolean(initialValues && initialValues.priority !== "Essential"));
+  const [showFocusSchedule, setShowFocusSchedule] = useState(false);
 
   const [cadence, setCadence] = useState<CadencePreset>(
     defaultRole === "routine" ? "Daily" : "Once",
   );
   const [customDays, setCustomDays] = useState<number[]>([]);
-  const [priority, setPriority] = useState<QuestPriority>(
-    initialValues?.priority ?? (defaultRole === "focus" ? "Essential" : "Important"),
-  );
 
   const handleRoleChange = (newRole: QuestRole) => {
     setRole(newRole);
+    setCustomDays([]);
     if (newRole === "focus") {
       setCadence("Once");
-      setPriority("Essential");
+      setShowFocusSchedule(false);
     } else {
       setCadence("Daily");
-      setPriority("Important");
     }
   };
 
-  const toggleCustomDay = (day: number) => {
-    setCustomDays((prev) => (prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day].sort()));
+  const handleCadenceChange = (nextCadence: CadencePreset, nextDays: number[]) => {
+    setCadence(nextCadence);
+    setCustomDays(nextDays);
   };
 
-  const cadenceInvalid = showOptions && cadence === "Custom" && customDays.length === 0;
+  const cadenceVisible = role === "routine" || showFocusSchedule;
+  const presets = getTaskPresetsForGoal(role, goalLabel);
+  const cadenceInvalid =
+    cadenceVisible &&
+    (cadence === "Custom" || cadence === "Weekly") &&
+    customDays.length === 0;
   const roleUnavailable =
     (role === "focus" && !focusAvailable) || (role === "routine" && !routineAvailable);
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
     if (!commitment.trim() || committing || cadenceInvalid || roleUnavailable) return;
+    const finalCadence: CadencePreset = cadenceVisible
+      ? cadence
+      : "Once";
+    const finalCustomDays =
+      cadenceVisible && (finalCadence === "Custom" || finalCadence === "Weekly")
+        ? customDays
+        : [];
     onCommit(
       commitment.trim(),
       linkedToGoal,
-      showOptions ? cadence : role === "routine" ? "Daily" : "Once",
-      showOptions ? customDays : [],
-      showOptions ? priority : role === "focus" ? "Essential" : "Important",
+      finalCadence,
+      finalCustomDays,
+      defaultPriorityForRole(role),
       role,
     );
   };
 
+  const Wrapper = embedded ? "div" : motion.section;
+  const wrapperProps = embedded
+    ? {
+        className: "space-y-5",
+        "aria-labelledby": "todays-commitment-heading",
+        onKeyDown: (e: React.KeyboardEvent) => {
+          if (e.key === "Escape" && onCancel && !committing) {
+            e.preventDefault();
+            onCancel();
+          }
+        },
+      }
+    : {
+        initial: { opacity: 0, y: 10 },
+        animate: { opacity: 1, y: 0 },
+        transition: TIS_SPRINGS.settle,
+        className: "rounded-[20px] border border-border bg-card p-5 sm:p-6 space-y-5",
+        "aria-labelledby": "todays-commitment-heading",
+        onKeyDown: (e: React.KeyboardEvent) => {
+          if (e.key === "Escape" && onCancel && !committing) {
+            e.preventDefault();
+            onCancel();
+          }
+        },
+      };
+
   return (
-    <motion.section
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={TIS_SPRINGS.settle}
-      className="rounded-[20px] border border-border bg-card p-6 space-y-6"
-      aria-labelledby="todays-commitment-heading"
-      onKeyDown={(e) => {
-        if (e.key === "Escape" && onCancel && !committing) {
-          e.preventDefault();
-          onCancel();
-        }
-      }}
-    >
-      <div className="flex items-center justify-between gap-3">
-        <h2 id="todays-commitment-heading" className="text-xl font-bold tracking-tight text-foreground">
-          New Task
+    <Wrapper {...wrapperProps}>
+      <div className={cn("flex items-center justify-between gap-3", embedded && "pr-11")}>
+        <h2 id="todays-commitment-heading" className="text-[18px] font-semibold tracking-tight text-foreground">
+          New task
         </h2>
-        <span className="text-[12px] font-mono font-medium text-muted-foreground">
-          {role === "focus" ? "1 Focus slot" : "Max 5 routines"}
+        <span className="text-[12px] font-mono font-medium text-muted-foreground tabular-nums whitespace-nowrap">
+          {role === "focus" ? "1 focus slot" : "Up to 5 routines"}
         </span>
       </div>
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         {/* 1. HERO TASK INPUT */}
-        <div>
+        <div className="space-y-2.5">
           <Input
             id="commitment-title"
             name="title"
             autoComplete="off"
             value={commitment}
             onChange={(event) => setCommitment(event.target.value)}
-            placeholder="What needs your focus today?"
+            placeholder={
+              role === "focus"
+                ? "What needs your focus today?"
+                : "Name a small daily routine"
+            }
             aria-label="Task title"
             disabled={committing}
-            className="h-12 bg-background text-[15px] font-medium px-4 rounded-[12px] border-border focus-visible:ring-2 focus-visible:ring-ring focus-visible:border-primary"
+            className="h-12 bg-muted/40 text-[15px] font-medium px-4 rounded-[12px] border-border focus:bg-background focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0 focus-visible:border-foreground/50"
             autoFocus
           />
+
+          <div
+            className="flex flex-wrap gap-2"
+            role="group"
+            aria-label={role === "focus" ? "Focus ideas" : "Routine ideas"}
+          >
+            {presets.map((preset) => {
+              const isSelected = commitment.trim().toLowerCase() === preset.toLowerCase();
+              return (
+                <button
+                  key={`${role}-${preset}`}
+                  type="button"
+                  disabled={committing}
+                  onClick={() => {
+                    soundEngine.playTap();
+                    triggerHaptic("selection");
+                    setCommitment(preset);
+                  }}
+                  className={cn(
+                    "min-h-[44px] px-3.5 rounded-[12px] border text-[13px] font-medium transition-colors cursor-pointer active:scale-[0.98] whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-45 disabled:cursor-not-allowed",
+                    isSelected
+                      ? "border-foreground/50 bg-muted text-foreground font-semibold"
+                      : "border-border bg-muted/35 text-muted-foreground hover:text-foreground hover:bg-muted/60",
+                  )}
+                >
+                  {preset}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
-        {/* 2. SEGMENTED CONTROL */}
-        <div
-          className="grid grid-cols-2 gap-1 rounded-[12px] border border-border bg-muted p-1"
-          role="radiogroup"
-          aria-label="Task type"
-        >
-          {(["focus", "routine"] as const).map((optionRole) => {
-            const isSelected = role === optionRole;
-            const isAvailable = optionRole === "focus" ? focusAvailable : routineAvailable;
-            const disabledOption = committing || (!isAvailable && !isSelected);
-            const Icon = optionRole === "focus" ? Target : Repeat;
-            const title = optionRole === "focus" ? "Primary Focus" : "Routine";
-
-            return (
-              <button
-                key={optionRole}
-                type="button"
-                role="radio"
-                aria-checked={isSelected}
-                disabled={disabledOption}
-                onClick={() => handleRoleChange(optionRole)}
-                className={cn(
-                  "relative min-h-[44px] px-3 py-2 rounded-[12px] text-[13px] sm:text-[15px] font-medium tracking-tight transition-colors z-10 flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.98]",
-                  isSelected ? "text-foreground font-semibold" : "text-muted-foreground hover:text-foreground",
-                  disabledOption && "opacity-45 cursor-not-allowed",
-                )}
-              >
-                {isSelected && (
-                  <motion.div
-                    layoutId="newTaskRoleSegment"
-                    transition={TIS_SPRINGS.settle}
-                    className="absolute inset-0 rounded-[12px] bg-card border border-border z-[-1]"
-                  />
-                )}
-                <Icon className={cn("size-4 shrink-0", isSelected ? "text-kinetic-ink" : "text-muted-foreground")} aria-hidden="true" />
-                <span className="truncate">{title}</span>
-              </button>
-            );
-          })}
-        </div>
+        {/* 2. SEGMENTED CONTROL (Unified Pill Slider) */}
+        <SegmentedControl
+          kind="radiogroup"
+          layoutId="newTaskRoleSegment"
+          ariaLabel="Task type"
+          value={role}
+          onChange={handleRoleChange}
+          options={[
+            {
+              value: "focus",
+              label: "Focus",
+              icon: <Target className="size-4 shrink-0" aria-hidden="true" />,
+              disabled: committing || (!focusAvailable && role !== "focus"),
+            },
+            {
+              value: "routine",
+              label: "Routine",
+              icon: <Repeat className="size-4 shrink-0" aria-hidden="true" />,
+              disabled: committing || (!routineAvailable && role !== "routine"),
+            },
+          ]}
+        />
 
         {roleUnavailable && (
           <p className="text-[13px] font-medium text-muted-foreground px-1">
@@ -188,15 +233,15 @@ export function TodaysCommitment({
           </p>
         )}
 
-        {/* 3. GOAL LINK TOGGLE ROW */}
+        {/* 3. GOAL LINK TOGGLE ROW (30% neutral card surface, 10% accent inside checkbox only) */}
         {goalLabel && (
           <label
             htmlFor="linked-to-goal"
             className={cn(
               "flex items-center justify-between gap-2.5 px-3.5 py-2.5 min-h-[44px] rounded-[12px] border cursor-pointer transition-colors select-none",
               linkedToGoal
-                ? "border-primary/40 bg-primary/10"
-                : "border-border bg-muted/40 hover:bg-muted",
+                ? "border-foreground/35 bg-muted/60"
+                : "border-border bg-muted/35 hover:bg-muted/60",
             )}
           >
             <div className="flex items-center gap-2.5 min-w-0 flex-1">
@@ -212,144 +257,93 @@ export function TodaysCommitment({
               </span>
             </div>
             {linkedToGoal && (
-              <span className="text-[12px] font-mono font-semibold text-kinetic-ink shrink-0 tabular-nums">
-                Step #{completedGoalQuests + 1}/{horizonDays}
+              <span className="text-[12px] font-mono font-medium text-muted-foreground shrink-0 tabular-nums whitespace-nowrap">
+                Step {completedGoalQuests + 1}/{horizonDays}
               </span>
             )}
           </label>
         )}
 
-        {/* 4. COLLAPSIBLE SCHEDULE & PRIORITY */}
-        <div className="space-y-2">
-          <button
-            type="button"
-            onClick={() => setShowOptions((v) => !v)}
+        {/* 4. SCHEDULE — Magnetic slider for Routines; enclosed disclosure for Focus */}
+        {role === "routine" ? (
+          <CadenceSlider
+            cadence={cadence}
+            customDays={customDays}
             disabled={committing}
-            className="w-full flex items-center justify-between gap-2 px-1 py-1.5 text-[13px] transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-lg cursor-pointer"
-            aria-expanded={showOptions}
-          >
-            <span className="flex items-center gap-1.5 font-medium text-muted-foreground">
-              <Settings2 className="size-3.5" aria-hidden="true" />
-              <span>{priority} · {cadence}</span>
-            </span>
-            <span className="font-medium text-kinetic-ink whitespace-nowrap">
-              {showOptions ? "Done" : "Customize"}
-            </span>
-          </button>
-
-          <AnimatePresence initial={false}>
-            {showOptions && (
-              <motion.div
-                initial={{ opacity: 0, y: -6, scaleY: 0.96 }}
-                animate={{ opacity: 1, y: 0, scaleY: 1 }}
-                exit={{ opacity: 0, y: -6, scaleY: 0.96 }}
-                transition={TIS_SPRINGS.settle}
-                className="origin-top isolate"
-              >
-                <div className="pt-3 space-y-3.5 rounded-xl border border-border/70 recessed-track p-4 text-[13px] mt-2">
-                  <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center">
-                    <span className="w-16 font-medium text-muted-foreground shrink-0">Priority</span>
-                    <ToggleGroup
-                      type="single"
-                      value={priority}
-                      onValueChange={(val) => {
-                        if (val) setPriority(val as QuestPriority);
-                      }}
-                      disabled={committing}
-                      className="flex-wrap justify-start gap-1.5"
-                      aria-label="Priority"
-                    >
-                      {PRIORITIES.map((level) => (
-                        <ToggleGroupItem
-                          key={level}
-                          value={level}
-                          size="sm"
-                          className="min-h-[44px] px-3 text-[13px] rounded-[12px] data-[state=on]:bg-primary/15 data-[state=on]:text-kinetic-ink data-[state=on]:border-primary/40 font-medium active:scale-[0.98]"
-                        >
-                          {level}
-                        </ToggleGroupItem>
-                      ))}
-                    </ToggleGroup>
-                  </div>
-
-                  <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center">
-                    <span className="w-16 font-medium text-muted-foreground shrink-0">Cadence</span>
-                    <ToggleGroup
-                      type="single"
-                      value={cadence}
-                      onValueChange={(val) => {
-                        if (val) setCadence(val as CadencePreset);
-                      }}
-                      disabled={committing}
-                      className="flex-wrap justify-start gap-1.5"
-                      aria-label="Cadence"
-                    >
-                      {CADENCE_PRESETS.map((preset) => (
-                        <ToggleGroupItem
-                          key={preset}
-                          value={preset}
-                          size="sm"
-                          className="min-h-[44px] px-3 text-[13px] rounded-[12px] data-[state=on]:bg-primary/15 data-[state=on]:text-kinetic-ink data-[state=on]:border-primary/40 font-medium active:scale-[0.98]"
-                        >
-                          {preset}
-                        </ToggleGroupItem>
-                      ))}
-                    </ToggleGroup>
-                  </div>
-
-                  {cadence === "Custom" && (
-                    <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center">
-                      <span className="w-16 font-medium text-muted-foreground shrink-0">Days</span>
-                      <ToggleGroup
-                        type="multiple"
-                        value={customDays.map(String)}
-                        onValueChange={(vals) => setCustomDays(vals.map(Number).sort())}
-                        disabled={committing}
-                        className="flex-wrap justify-start gap-1.5"
-                        aria-label="Repeat on which days"
-                      >
-                        {DAY_LABELS.map((label, i) => (
-                          <ToggleGroupItem
-                            key={i}
-                            value={String(i)}
-                            size="sm"
-                            className="min-h-[44px] min-w-[44px] px-0 text-[13px] rounded-[12px] data-[state=on]:bg-primary/15 data-[state=on]:text-kinetic-ink data-[state=on]:border-primary/40 font-medium active:scale-[0.98]"
-                          >
-                            {label}
-                          </ToggleGroupItem>
-                        ))}
-                      </ToggleGroup>
-                    </div>
+            onChange={handleCadenceChange}
+          />
+        ) : (
+          <div className="space-y-3">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={committing}
+              onClick={() => setShowFocusSchedule((v) => !v)}
+              aria-expanded={showFocusSchedule}
+              className="w-full min-h-[44px] px-3.5 rounded-[12px] border border-border bg-muted/40 hover:bg-muted flex items-center justify-between text-[13px] font-medium text-foreground whitespace-nowrap"
+            >
+              <span className="flex items-center gap-2 truncate">
+                <Repeat className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                <span>{formatCadenceSummary(cadence, customDays)}</span>
+              </span>
+              <span className="inline-flex items-center gap-1 text-muted-foreground shrink-0">
+                <span>{showFocusSchedule ? "Done" : "Repeat"}</span>
+                <ChevronDown
+                  className={cn(
+                    "size-3.5 transition-transform duration-150",
+                    showFocusSchedule && "rotate-180",
                   )}
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
+                  aria-hidden="true"
+                />
+              </span>
+            </Button>
+
+            <AnimatePresence initial={false}>
+              {showFocusSchedule && (
+                <motion.div
+                  initial={{ opacity: 0, y: -6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={TIS_SPRINGS.settle}
+                >
+                  <CadenceSlider
+                    cadence={cadence}
+                    customDays={customDays}
+                    includeOnce
+                    hideHeader
+                    disabled={committing}
+                    onChange={handleCadenceChange}
+                  />
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+        )}
 
         {/* ACTION BUTTONS */}
-        <div className="pt-2 flex items-center gap-3">
+        <div className="pt-1 flex items-center gap-2.5">
           {onCancel && (
             <Button
               type="button"
               variant="outline"
               onClick={onCancel}
               disabled={committing}
-              className="min-h-[44px] px-5 py-2.5 font-medium tracking-tight rounded-[12px] text-[13px] sm:text-[15px] transition-colors duration-150 active:scale-[0.98]"
+              className="min-h-[44px] px-5 rounded-[12px] text-[14px] font-medium whitespace-nowrap"
             >
               Cancel
             </Button>
           )}
           <Button
             type="submit"
-            className="flex-1 min-h-[44px] px-5 py-2.5 font-medium tracking-tight rounded-[12px] text-[13px] sm:text-[15px] bg-primary hover:bg-primary-hover text-primary-foreground transition-colors duration-150 active:scale-[0.98]"
+            loading={committing}
+            className="flex-1 min-h-[44px] px-5 rounded-[12px] text-[14px] font-semibold bg-primary hover:bg-primary-hover text-primary-foreground whitespace-nowrap"
             disabled={committing || !commitment.trim() || cadenceInvalid || roleUnavailable}
           >
-            {committing ? "Saving…" : role === "focus" ? "Set Primary Focus" : "Add Routine"}
-            {!committing && <ArrowRight className="size-4 ml-1.5" aria-hidden="true" />}
+            {committing ? "Saving…" : role === "focus" ? "Set primary focus" : "Add routine"}
+            {!committing && <ArrowRight className="size-4 ml-1.5 shrink-0" aria-hidden="true" />}
           </Button>
         </div>
       </form>
-    </motion.section>
+    </Wrapper>
   );
 }

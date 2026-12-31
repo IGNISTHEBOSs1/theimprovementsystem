@@ -34,11 +34,17 @@ export interface WidgetSnapshotPayload {
   updatedAt: string;
 }
 
+export interface PendingWidgetCompletion {
+  id: string;
+  completedAt?: string;
+  dayKey?: string;
+}
+
 interface KineticWidgetNativePlugin {
   syncSnapshot(options: WidgetSnapshotPayload): Promise<void>;
-  getPendingCompletions(): Promise<{ ids?: string[] }>;
+  getPendingCompletions(): Promise<{ ids?: string[]; events?: PendingWidgetCompletion[] }>;
   ackPendingCompletions(options: { ids: string[] }): Promise<void>;
-  consumePendingCompletions(): Promise<{ ids?: string[] }>;
+  consumePendingCompletions(): Promise<{ ids?: string[]; events?: PendingWidgetCompletion[] }>;
   clearSnapshot(): Promise<void>;
 }
 
@@ -161,15 +167,29 @@ export async function syncWidgetSnapshot(payload: WidgetSnapshotPayload): Promis
   }
 }
 
-export async function getPendingWidgetCompletions(): Promise<string[]> {
+export async function getPendingWidgetCompletionEvents(): Promise<PendingWidgetCompletion[]> {
   if (!Capacitor.isNativePlatform() || Capacitor.getPlatform() !== "android") return [];
   try {
     const res = await KineticWidgetNative.getPendingCompletions();
-    return Array.isArray(res?.ids) ? res.ids.filter((id): id is string => typeof id === "string" && id.length > 0) : [];
+    if (Array.isArray(res?.events) && res.events.length > 0) {
+      return res.events.filter(
+        (evt): evt is PendingWidgetCompletion =>
+          Boolean(evt && typeof evt.id === "string" && evt.id.length > 0),
+      );
+    }
+    const ids = Array.isArray(res?.ids)
+      ? res.ids.filter((id): id is string => typeof id === "string" && id.length > 0)
+      : [];
+    return ids.map((id) => ({ id }));
   } catch (err) {
-    console.warn("[KineticWidget] getPendingCompletions skipped:", err);
+    console.warn("[KineticWidget] getPendingCompletionEvents skipped:", err);
     return [];
   }
+}
+
+export async function getPendingWidgetCompletions(): Promise<string[]> {
+  const events = await getPendingWidgetCompletionEvents();
+  return events.map((e) => e.id);
 }
 
 export async function ackPendingWidgetCompletions(ids: string[]): Promise<void> {

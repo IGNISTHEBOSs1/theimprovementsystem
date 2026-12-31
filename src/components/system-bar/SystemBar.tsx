@@ -88,10 +88,10 @@ export default function SystemBar({
             </div>
 
             <div className="min-w-0">
-              <div className="text-body-md font-display font-semibold text-foreground leading-tight truncate">
+              <div className="text-list-title font-display font-semibold text-foreground leading-tight truncate">
                 {username}
               </div>
-              <div className="text-xs font-mono font-medium text-muted-foreground mt-0.5">
+              <div className="text-tertiary font-mono font-medium text-muted-foreground mt-0.5">
                 Kinetic System
               </div>
             </div>
@@ -112,6 +112,7 @@ export default function SystemBar({
                 key={to}
                 to={to}
                 end={to === "/"}
+                data-tour={`nav-${label.toLowerCase()}`}
                 aria-current={active ? "page" : undefined}
                 onClick={() => {
                   if (!active) {
@@ -120,7 +121,7 @@ export default function SystemBar({
                   }
                 }}
                 className={cn(
-                  "relative flex items-center gap-3 pl-4 pr-3 py-2.5 rounded-lg text-sm transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.98] group",
+                  "relative flex items-center gap-3 pl-4 pr-3 py-2.5 rounded-lg text-list-title transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.98] group",
                   active
                     ? "text-foreground font-semibold"
                     : "text-foreground/75 hover:text-foreground hover:bg-accent/40 font-medium",
@@ -193,7 +194,7 @@ export default function SystemBar({
             }}
             className={({ isActive: active }) =>
               cn(
-                "w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.98]",
+                "w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-btn-sm font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.98]",
                 active
                   ? "bg-accent text-accent-foreground font-semibold"
                   : "text-muted-foreground hover:text-foreground hover:bg-accent/40"
@@ -211,7 +212,7 @@ export default function SystemBar({
               triggerHaptic("selection");
               window.dispatchEvent(new CustomEvent("kinetic:toggle-command-palette"));
             }}
-            className="w-full flex items-center justify-between whitespace-nowrap px-3 py-2 rounded-xl border border-border/70 bg-card/60 hover:bg-accent hover:text-accent-foreground text-[13px] text-muted-foreground transition-colors group cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.98]"
+            className="w-full flex items-center justify-between whitespace-nowrap px-3 py-2 rounded-xl border border-border/70 bg-card/60 hover:bg-accent hover:text-accent-foreground text-btn-sm text-muted-foreground transition-colors group cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.98]"
             title="Open Command Palette (⌘K / Ctrl+K)"
             aria-label="Open command palette"
           >
@@ -268,6 +269,7 @@ export default function SystemBar({
                 key={to}
                 to={to}
                 end={to === "/"}
+                data-tour={`nav-${label.toLowerCase()}`}
                 aria-current={active ? "page" : undefined}
                 onClick={() => {
                   if (!active) soundEngine.playNavigation();
@@ -344,7 +346,7 @@ export default function SystemBar({
 
                   <span
                     className={cn(
-                      "text-[11px] leading-none whitespace-nowrap max-w-full truncate transition-colors duration-150",
+                      "text-floor leading-none whitespace-nowrap max-w-full truncate transition-colors duration-150",
                       active
                         ? "text-foreground font-semibold"
                         : "text-muted-foreground font-medium group-hover:text-foreground",

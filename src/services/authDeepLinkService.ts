@@ -141,7 +141,6 @@ async function signInWithNativeGoogle(): Promise<{
       throw new Error("No Google ID token returned from native sign-in.");
     }
 
-    console.log("[NativeAuth] Exchanging Google ID token with Supabase (token length: " + idToken.length + ")...");
     let { data, error } = await supabase.auth.signInWithIdToken({
       provider: "google",
       token: idToken,
@@ -150,8 +149,7 @@ async function signInWithNativeGoogle(): Promise<{
 
     if (error) {
       console.warn(
-        "[NativeAuth] Supabase signInWithIdToken with nonce failed, attempting fallback exchange without nonce:",
-        error.message
+        "[NativeAuth] Supabase signInWithIdToken with nonce failed, attempting fallback exchange without nonce"
       );
       const fallbackResult = await supabase.auth.signInWithIdToken({
         provider: "google",
@@ -168,17 +166,21 @@ async function signInWithNativeGoogle(): Promise<{
       const retryResult = await supabase.auth.signInWithIdToken({
         provider: "google",
         token: idToken,
+        nonce: rawNonce,
       });
       data = retryResult.data;
       error = retryResult.error;
     }
 
-    if (error) {
-      console.error("[NativeAuth] Supabase signInWithIdToken error:", error.message, error);
-      throw error;
+    if (error || !data?.session) {
+      if (error) {
+        console.error("[NativeAuth] Supabase signInWithIdToken error.");
+        throw error;
+      }
+      throw new Error("Google native authentication did not establish a session.");
     }
 
-    console.log("[NativeAuth] Google native authentication succeeded for user:", data?.user?.email);
+    console.log("[NativeAuth] Google native authentication succeeded.");
     return { attempted: true, success: true };
   } catch (err) {
     if (isUserCancellation(err)) {
@@ -285,25 +287,23 @@ export async function setupAuthDeepLinkListener(callbacks?: {
 
   // Listener 2: Android deep link interception (com.kinetic.app://auth/callback)
   const appUrlOpenHandle = await App.addListener("appUrlOpen", async (event) => {
-    console.log("[OAuth] Intercepted deep link URL:", event.url);
+    const rawUrl = event.url || "";
+    const isAuthCallbackUrl =
+      rawUrl.startsWith(CUSTOM_OAUTH_CALLBACK_URL) ||
+      rawUrl.startsWith("com.kinetic.app://auth/callback") ||
+      rawUrl.startsWith("kinetic://auth/callback");
 
-    if (
-      event.url.startsWith(CUSTOM_OAUTH_CALLBACK_URL) ||
-      event.url.includes("com.kinetic.app://auth") ||
-      event.url.includes("kinetic://auth") ||
-      event.url.includes("auth/callback")
-    ) {
+    if (isAuthCallbackUrl) {
       try {
         // Immediately close the in-app browser modal sheet
         await Browser.close();
-      } catch (err) {
-        console.warn("[OAuth] Non-fatal Browser.close warning:", err);
+      } catch {
+        // Non-fatal if browser sheet was already closed
       } finally {
         activeBrowserDismissCallback = null;
       }
 
       try {
-        const rawUrl = event.url;
         // Parse search params and hash fragment
         let code: string | null = null;
         let accessToken: string | null = null;
@@ -348,31 +348,27 @@ export async function setupAuthDeepLinkListener(callbacks?: {
 
         // 1. PKCE flow: exchange authorization code for session
         if (code) {
-          console.log("[OAuth] Exchanging authorization code for Supabase session...");
           const { error } = await supabase.auth.exchangeCodeForSession(code);
           if (error) throw error;
-          console.log("[OAuth] Code exchange successful. Session active.");
           callbacks?.onSuccess?.();
           return;
         }
 
         // 2. Implicit grant: set session from tokens
         if (accessToken && refreshToken) {
-          console.log("[OAuth] Setting Supabase session from URL tokens...");
           const { error } = await supabase.auth.setSession({
             access_token: accessToken,
             refresh_token: refreshToken,
           });
           if (error) throw error;
-          console.log("[OAuth] Token session established.");
           callbacks?.onSuccess?.();
           return;
         }
 
-        console.warn("[OAuth] No authorization code or tokens found in callback URL:", rawUrl);
+        console.warn("[OAuth] No authorization code or tokens found in callback.");
       } catch (err) {
         const error = err instanceof Error ? err : new Error(String(err));
-        console.error("[OAuth] Callback processing error:", error.message);
+        console.error("[OAuth] Callback processing error.");
         callbacks?.onError?.(error);
       }
     }

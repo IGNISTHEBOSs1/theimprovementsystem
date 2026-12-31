@@ -19,6 +19,7 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
+import java.util.TimeZone;
 
 /**
  * Thread-safe shared state helper between Capacitor JS (KineticWidgetPlugin) and Android Home Screen Widgets.
@@ -27,6 +28,7 @@ public final class WidgetStorage {
     private static final String PREFS_NAME = "kinetic_widget_prefs";
     private static final String KEY_SNAPSHOT = "snapshot_json";
     private static final String KEY_PENDING_IDS = "pending_completed_ids";
+    private static final String KEY_PENDING_EVENTS = "pending_completed_events";
     public static final String ACTION_TOGGLE_TASK = "com.kinetic.app.WIDGET_ACTION_TOGGLE_TASK";
     public static final String EXTRA_TASK_ID = "task_id";
     private static final Object LOCK = new Object();
@@ -40,6 +42,12 @@ public final class WidgetStorage {
 
     public static String deviceTodayStr() {
         return new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
+    }
+
+    private static String utcNowIso() {
+        SimpleDateFormat fmt = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US);
+        fmt.setTimeZone(TimeZone.getTimeZone("UTC"));
+        return fmt.format(new Date());
     }
 
     public static boolean isSnapshotStaleForToday(JSONObject snapshot) {
@@ -90,7 +98,7 @@ public final class WidgetStorage {
     public static void clearSnapshot(Context context) {
         synchronized (LOCK) {
             SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-            prefs.edit().remove(KEY_SNAPSHOT).remove(KEY_PENDING_IDS).apply();
+            prefs.edit().remove(KEY_SNAPSHOT).remove(KEY_PENDING_IDS).remove(KEY_PENDING_EVENTS).apply();
         }
         broadcastRefreshAll(context);
     }
@@ -124,6 +132,7 @@ public final class WidgetStorage {
                 if (items == null) return;
 
                 List<String> pending = readPendingIdsList(prefs);
+                JSONObject pendingEvents = readPendingEventsObject(prefs);
                 boolean nowCompleted = false;
                 boolean found = false;
                 for (int i = 0; i < items.length(); i++) {
@@ -147,13 +156,24 @@ public final class WidgetStorage {
 
                 if (nowCompleted) {
                     if (!pending.contains(taskId)) pending.add(taskId);
+                    String tapDayKey = snapshot.optString("snapshotDate", "");
+                    if (tapDayKey == null || tapDayKey.isEmpty()) {
+                        tapDayKey = deviceTodayStr();
+                    }
+                    JSONObject evt = new JSONObject();
+                    evt.put("id", taskId);
+                    evt.put("completedAt", utcNowIso());
+                    evt.put("dayKey", tapDayKey);
+                    pendingEvents.put(taskId, evt);
                 } else {
                     pending.remove(taskId);
+                    pendingEvents.remove(taskId);
                 }
 
                 prefs.edit()
                         .putString(KEY_SNAPSHOT, snapshot.toString())
                         .putString(KEY_PENDING_IDS, new JSONArray(pending).toString())
+                        .putString(KEY_PENDING_EVENTS, pendingEvents.toString())
                         .apply();
             } catch (JSONException ignored) {
                 return;
@@ -169,18 +189,36 @@ public final class WidgetStorage {
         }
     }
 
+    public static JSONArray getPendingCompletionEvents(Context context) {
+        synchronized (LOCK) {
+            SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+            return buildPendingEventsArray(readPendingIdsList(prefs), readPendingEventsObject(prefs));
+        }
+    }
+
     public static void ackPendingCompletions(Context context, List<String> ackIds) {
         if (ackIds == null || ackIds.isEmpty()) return;
         synchronized (LOCK) {
             SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
             List<String> pending = readPendingIdsList(prefs);
-            if (pending.isEmpty()) return;
+            JSONObject pendingEvents = readPendingEventsObject(prefs);
+            if (pending.isEmpty() && pendingEvents.length() == 0) return;
             pending.removeAll(ackIds);
-            if (pending.isEmpty()) {
-                prefs.edit().remove(KEY_PENDING_IDS).apply();
-            } else {
-                prefs.edit().putString(KEY_PENDING_IDS, new JSONArray(pending).toString()).apply();
+            for (String id : ackIds) {
+                pendingEvents.remove(id);
             }
+            SharedPreferences.Editor editor = prefs.edit();
+            if (pending.isEmpty()) {
+                editor.remove(KEY_PENDING_IDS);
+            } else {
+                editor.putString(KEY_PENDING_IDS, new JSONArray(pending).toString());
+            }
+            if (pendingEvents.length() == 0) {
+                editor.remove(KEY_PENDING_EVENTS);
+            } else {
+                editor.putString(KEY_PENDING_EVENTS, pendingEvents.toString());
+            }
+            editor.apply();
         }
     }
 
@@ -188,9 +226,47 @@ public final class WidgetStorage {
         synchronized (LOCK) {
             SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
             List<String> pending = readPendingIdsList(prefs);
-            prefs.edit().remove(KEY_PENDING_IDS).apply();
+            prefs.edit().remove(KEY_PENDING_IDS).remove(KEY_PENDING_EVENTS).apply();
             return new JSONArray(pending);
         }
+    }
+
+    public static JSONArray consumePendingCompletionEvents(Context context) {
+        synchronized (LOCK) {
+            SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+            List<String> pending = readPendingIdsList(prefs);
+            JSONObject pendingEvents = readPendingEventsObject(prefs);
+            prefs.edit().remove(KEY_PENDING_IDS).remove(KEY_PENDING_EVENTS).apply();
+            return buildPendingEventsArray(pending, pendingEvents);
+        }
+    }
+
+    private static JSONObject readPendingEventsObject(SharedPreferences prefs) {
+        String raw = prefs.getString(KEY_PENDING_EVENTS, null);
+        if (raw == null || raw.isEmpty()) return new JSONObject();
+        try {
+            return new JSONObject(raw);
+        } catch (JSONException ignored) {
+            return new JSONObject();
+        }
+    }
+
+    private static JSONArray buildPendingEventsArray(List<String> pendingIds, JSONObject eventsObj) {
+        JSONArray result = new JSONArray();
+        for (String id : pendingIds) {
+            JSONObject evt = eventsObj.optJSONObject(id);
+            if (evt != null) {
+                result.put(evt);
+            } else {
+                try {
+                    JSONObject fallback = new JSONObject();
+                    fallback.put("id", id);
+                    result.put(fallback);
+                } catch (JSONException ignored) {
+                }
+            }
+        }
+        return result;
     }
 
     private static List<String> readPendingIdsList(SharedPreferences prefs) {

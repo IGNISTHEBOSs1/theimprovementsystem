@@ -6,8 +6,15 @@ import { DashboardDataProvider } from "@/providers/DashboardDataProvider";
 import { ViewportNavDiagnostic } from "@/components/diagnostics/ViewportNavDiagnostic";
 import { CommandPalette } from "@/components/shared/CommandPalette";
 import { useDashboardDataContext } from "@/providers/DashboardDataProvider";
-import { deriveGuidance } from "@/lib/guidance";
-import { deriveInsights } from "@/lib/insights";
+import { deriveGuideFeed } from "@/lib/guidance";
+import {
+  GUIDE_FEEDBACK_UPDATED_EVENT,
+  getActiveDismissalFilters,
+  readGuideFeedback,
+} from "@/lib/guideFeedback";
+import { loadSystemPreferences } from "@/lib/onboardingPreferences";
+import { resolveGoalHorizonDays, toLocalDateKey } from "@/lib/trajectory";
+import { getEffectiveEntitlements, getSubscriptionState } from "@/services/monetizationService";
 import {
   buildGuideSignalKey,
   buildTasksSignalKey,
@@ -62,19 +69,84 @@ function AppLayoutContent({
     completedFocusToday,
     lastMissedQuest,
     todayStr,
+    serverNowMs,
+    completions,
   } = useDashboardDataContext();
   const [seenRevision, setSeenRevision] = useState(0);
+  const [feedbackRevision, setFeedbackRevision] = useState(0);
+
+  useEffect(() => {
+    const bump = () => setFeedbackRevision((r) => r + 1);
+    window.addEventListener(GUIDE_FEEDBACK_UPDATED_EVENT, bump);
+    window.addEventListener("kinetic:preferences-updated", bump);
+    window.addEventListener("storage", bump);
+    return () => {
+      window.removeEventListener(GUIDE_FEEDBACK_UPDATED_EVENT, bump);
+      window.removeEventListener("kinetic:preferences-updated", bump);
+      window.removeEventListener("storage", bump);
+    };
+  }, []);
 
   const safeQuests = useMemo(
     () => (Array.isArray(state?.quests) ? state.quests.filter(Boolean) : []),
     [state?.quests],
   );
+  const safeCompletions = useMemo(
+    () => (Array.isArray(completions) ? completions.filter(Boolean) : []),
+    [completions],
+  );
   const guideSignalKey = useMemo(() => {
-    if (loading || safeQuests.length === 0) return "";
-    const guidance = deriveGuidance(safeQuests, profile?.timezone || "UTC");
-    const insights = deriveInsights(safeQuests);
-    return buildGuideSignalKey(guidance, insights);
-  }, [loading, safeQuests, profile?.timezone]);
+    if (loading || (safeQuests.length === 0 && safeCompletions.length === 0)) return "";
+    const tz = profile?.timezone || "UTC";
+    const effectiveNowMs = serverNowMs ?? Date.now();
+    const effectiveTodayStr = todayStr || toLocalDateKey(effectiveNowMs, tz);
+    const systemPrefs = loadSystemPreferences();
+    const entitlements = getEffectiveEntitlements(getSubscriptionState());
+    const activeHorizonDays = resolveGoalHorizonDays({
+      preferredHorizonDays: systemPrefs?.horizonDays,
+      entitlementHorizonDays: entitlements.horizonDays,
+      hasProAccess: entitlements.hasProAccess,
+    });
+    const goalStartDate =
+      profile?.primary_goal_start_date ||
+      systemPrefs?.goalStartDate ||
+      (profile?.created_at ? toLocalDateKey(profile.created_at, tz) : effectiveTodayStr) ||
+      null;
+    const feedback = readGuideFeedback(userId);
+    const dismissalFilters = getActiveDismissalFilters(feedback, effectiveNowMs);
+
+    const feed = deriveGuideFeed(safeQuests, tz, {
+      primaryGoal: profile?.primary_goal,
+      startDate: goalStartDate,
+      targetDate: profile?.primary_goal_target_date,
+      timeWindow: systemPrefs?.timeWindow,
+      horizonDays: activeHorizonDays,
+      timezone: tz,
+      todayStr: effectiveTodayStr,
+      nowMs: effectiveNowMs,
+      completions: safeCompletions,
+      pausePeriods: profile?.goal_pauses ?? undefined,
+      ignoredRanges: feedback.ignoredStretches,
+      dismissedIds: dismissalFilters.dismissedIds,
+      dismissedFingerprints: dismissalFilters.dismissedFingerprints,
+    });
+    return buildGuideSignalKey(feed.guidance, feed.insights, dismissalFilters);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    loading,
+    safeQuests,
+    safeCompletions,
+    profile?.timezone,
+    profile?.primary_goal,
+    profile?.primary_goal_start_date,
+    profile?.primary_goal_target_date,
+    profile?.created_at,
+    profile?.goal_pauses,
+    todayStr,
+    serverNowMs,
+    userId,
+    feedbackRevision,
+  ]);
 
   const tasksSignalKey = useMemo(
     () =>

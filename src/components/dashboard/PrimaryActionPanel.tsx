@@ -66,35 +66,21 @@ export function PrimaryActionPanel({
     <motion.section
       layout
       initial={shouldReduceMotion ? false : { opacity: 0, y: 12 }}
-      animate={
-        isComplete && !shouldReduceMotion
-          ? {
-              scale: 0.98,
-              y: -4,
-              opacity: 0,
-              transition: {
-                duration: 0.18,
-                ease: TIS_EASINGS.exitDecel,
-              },
-            }
-          : { scale: 1, opacity: 1, y: 0 }
-      }
+      animate={{ scale: 1, opacity: 1, y: 0 }}
       exit={
         shouldReduceMotion
           ? { opacity: 0 }
           : {
-              scale: 0.98,
-              y: -4,
               opacity: 0,
-              transition: { duration: 0.18, ease: TIS_EASINGS.exitDecel },
+              transition: { duration: 0.16, ease: TIS_EASINGS.exitDecel },
             }
       }
       transition={{
         layout: TIS_SPRINGS.settle,
       }}
       className={cn(
-        "relative isolate overflow-hidden rounded-[20px] glass-hero p-5 sm:p-7 transition-colors duration-150",
-        isComplete && "bg-primary/10 border-primary/40"
+        "relative isolate overflow-hidden rounded-[20px] glass-hero p-4 sm:p-6 transition-colors duration-150",
+        isComplete && "bg-primary/10 border-primary/50"
       )}
       aria-labelledby="focus-heading"
     >
@@ -102,7 +88,7 @@ export function PrimaryActionPanel({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-[12px] font-mono font-medium text-muted-foreground">
           <Lock className="size-3 shrink-0" aria-hidden="true" />
-          <span>Locked{quest.timeFrame ? ` · ${quest.timeFrame}` : ""}</span>
+          <span>{quest.timeFrame ? `Locked · ${quest.timeFrame}` : "Locked for today"}</span>
         </div>
         {onEdit && (
           <button
@@ -114,9 +100,11 @@ export function PrimaryActionPanel({
             disabled={completing}
             aria-label={`Edit focus "${quest.title}"`}
             title="Edit task"
-            className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] -my-2 -mr-2 rounded-[12px] text-muted-foreground hover:text-foreground transition-colors active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] -my-2 -mr-2 rounded-[12px] text-muted-foreground hover:text-foreground transition-colors active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group/btn"
           >
-            <Pencil className="size-4" aria-hidden="true" />
+            <span className="size-9 rounded-[10px] border border-border/70 bg-muted/40 group-hover/btn:bg-muted group-hover/btn:border-border flex items-center justify-center transition-colors">
+              <Pencil className="size-4" aria-hidden="true" />
+            </span>
           </button>
         )}
       </div>
@@ -125,10 +113,7 @@ export function PrimaryActionPanel({
         <div className="min-w-0 flex-1">
           <h2
             id="focus-heading"
-            className={cn(
-              "text-xl sm:text-2xl font-semibold tracking-tight text-foreground transition-colors line-clamp-3 break-words leading-snug",
-              completionStage !== "idle" && "line-through text-muted-foreground",
-            )}
+            className="text-xl sm:text-2xl font-semibold tracking-tight text-foreground transition-colors line-clamp-3 break-words leading-snug"
           >
             {quest.title}
           </h2>
@@ -138,7 +123,7 @@ export function PrimaryActionPanel({
               <Target className="size-3.5 text-primary shrink-0 mt-0.5" aria-hidden="true" />
               <p className="leading-relaxed break-words">
                 Step <strong className="text-foreground font-semibold font-mono">{completedGoalQuests + 1}</strong> of {horizonDays} toward{" "}
-                <strong className="text-foreground font-medium">{quest.goalName || "North Star"}</strong>
+                <strong className="text-foreground font-medium">{quest.goalName || "your goal"}</strong>
               </p>
             </div>
           ) : (
@@ -157,9 +142,6 @@ export function PrimaryActionPanel({
             stepNumber={completedGoalQuests + 1}
             totalSteps={horizonDays}
           />
-          <p className="text-[13px] text-muted-foreground text-center sm:text-right mt-1.5 sm:mt-1">
-            Slide to lock in milestone
-          </p>
         </div>
       </div>
     </motion.section>
@@ -541,7 +523,7 @@ export function SwipeToComplete({
         </span>
       </div>
 
-      {/* Threshold prompt ("Release to lock in") — smooth crossfade when crossing 65% */}
+      {/* Threshold prompt ("Release to complete") — smooth crossfade when crossing 65% */}
       <div
         className={cn(
           "pointer-events-none absolute inset-0 flex items-center justify-center pl-4 pr-12 select-none text-[15px] font-semibold text-kinetic-ink transition-[transform,opacity] duration-150 ease-out",
@@ -549,7 +531,7 @@ export function SwipeToComplete({
         )}
         aria-hidden={!thresholdMet || isDone}
       >
-        <span className="truncate">Release to lock in</span>
+        <span className="truncate">Release to complete</span>
       </div>
 
       {/* Final docked confirmation — smoothly reveals the exact moment puck reaches 100% */}

@@ -1,7 +1,7 @@
 /**
  * ThemeProvider.tsx
  * ─────────────────────────────────────────────────────────────────────────────
- * Manages theme (Monarch | Sage | Ocean | Ember | Legacy) and
+ * Manages theme (Monarch) and
  * mode (light | dark | system).
  *
  * Applies both by writing CSS custom properties to :root and setting

@@ -1,8 +1,25 @@
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { AnimatePresence } from "framer-motion";
-import { AlertCircle, CalendarClock, CheckSquare, Pause, Play, Plus, Repeat, Target } from "lucide-react";
+import * as DialogPrimitive from "@radix-ui/react-dialog";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import {
+  AlertCircle,
+  CalendarClock,
+  Check,
+  CheckSquare,
+  Loader2,
+  Pause,
+  Pencil,
+  Play,
+  Plus,
+  Repeat,
+  RotateCcw,
+  Target,
+  Trash2,
+  X,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { PageHeader } from "@/components/dashboard/PageHeader";
 import { PrimaryActionPanel } from "@/components/dashboard/PrimaryActionPanel";
 import { TodaysCommitment } from "@/components/quests/TodaysCommitment";
@@ -21,17 +38,30 @@ import {
 } from "@/components/ui/alert-dialog";
 import { useAuth } from "@/hooks/useAuth";
 import { useDashboardDataContext } from "@/providers/DashboardDataProvider";
-import { nextEligibleDayLabel, MAX_ROUTINE_SLOTS, type CadencePreset } from "@/hooks/useDashboardData";
+import {
+  MAX_FOCUS_SLOTS,
+  MAX_ROUTINE_SLOTS,
+  nextEligibleDayLabel,
+  type CadencePreset,
+} from "@/hooks/useDashboardData";
 import { getServerLocalDate, toServerLocalDate, type ServerLocalDate } from "@/lib/serverTime";
 import { soundEngine } from "@/hooks/useSoundEffects";
+import { triggerHaptic } from "@/lib/haptics";
 import { toast } from "@/hooks/use-toast";
-import { executeCompletionWithUndo } from "@/lib/completionUndoToast";
+import {
+  executeCompletionWithUndo,
+  showRescheduleUndoNotification,
+} from "@/lib/completionUndoToast";
+import { formatScheduleDayHuman } from "@/lib/schedulePresets";
+import { TIS_EASINGS, TIS_SPRINGS } from "@/lib/motion-tokens";
 import { cn } from "@/lib/utils";
 import { type Quest, type QuestPriority, type QuestRole, getQuestRole } from "@/types/quest";
 import { deriveGoalPace, deriveGoalStats, resolveGoalHorizonDays, toLocalDateKey } from "@/lib/trajectory";
 import { deriveGoalCompletionEvents } from "@/lib/completionsSync";
 import { loadSystemPreferences } from "@/lib/onboardingPreferences";
 import { getEffectiveEntitlements, getSubscriptionState } from "@/services/monetizationService";
+
+type TasksZone = "today" | "later";
 
 interface RecommitPrefill {
   title: string;
@@ -48,6 +78,7 @@ export default function Quests() {
     error,
     saving,
     todayStr,
+    todayWeekday,
     serverNowMs,
     completions,
     activeQuests,
@@ -55,6 +86,7 @@ export default function Quests() {
     completeQuest,
     undoCompletion,
     cancelQuest,
+    deleteSeries,
     updateQuest,
     commitToTodaysQuest,
     pauseSeries,
@@ -63,48 +95,78 @@ export default function Quests() {
     reload,
   } = useDashboardDataContext();
 
+  const shouldReduceMotion = useReducedMotion();
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  const [activeZone, setActiveZone] = useState<TasksZone>(() =>
+    location.hash === "#rescheduled" ? "later" : "today",
+  );
   const [commitError, setCommitError] = useState(false);
   const [completeError, setCompleteError] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [cancelError, setCancelError] = useState(false);
-  const [cancelTargetId, setCancelTargetId] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<
+    | { kind: "quest"; id: string; title: string; isSeries: boolean }
+    | { kind: "series"; seriesId: string; title: string }
+    | null
+  >(null);
   const [editingQuest, setEditingQuest] = useState<Quest | null>(null);
 
-  const location = useLocation();
-  const navigate = useNavigate();
   const locationState = location.state as { prefill?: RecommitPrefill; openNewCommitment?: boolean } | null;
   const [recommitPrefill, setRecommitPrefill] = useState<RecommitPrefill | undefined>(
     () => locationState?.prefill,
   );
   const [formTargetRole, setFormTargetRole] = useState<QuestRole | undefined>(recommitPrefill?.role);
-  const [showCommitForm, setShowCommitForm] = useState(Boolean(recommitPrefill || locationState?.openNewCommitment));
+  const [showCommitSheet, setShowCommitSheet] = useState(Boolean(recommitPrefill || locationState?.openNewCommitment));
 
   const focusQuest = activeQuests.find((q) => getQuestRole(q) === "focus");
   const routineQuests = activeQuests.filter((q) => getQuestRole(q) === "routine");
   const focusAvailable = !focusQuest && !completedFocusToday;
   const routineAvailable = routineQuests.length < MAX_ROUTINE_SLOTS;
   const canAddAny = focusAvailable || routineAvailable;
+  const maxTotalSlots = MAX_FOCUS_SLOTS + MAX_ROUTINE_SLOTS;
+  const usedSlots = (focusQuest || completedFocusToday ? 1 : 0) + routineQuests.length;
+
+  const openCreateSheet = (role?: QuestRole) => {
+    soundEngine.playTap();
+    triggerHaptic("selection");
+    setCommitError(false);
+    setRecommitPrefill(undefined);
+    setFormTargetRole(role ?? (focusAvailable ? "focus" : "routine"));
+    setShowCommitSheet(true);
+  };
+
+  const closeCreateSheet = () => {
+    setShowCommitSheet(false);
+    setCommitError(false);
+    setRecommitPrefill(undefined);
+  };
 
   // Dynamically respond to incoming navigation state
   useEffect(() => {
     const s = location.state as { prefill?: RecommitPrefill; openNewCommitment?: boolean } | null;
     if (s?.openNewCommitment || s?.prefill) {
+      setCommitError(false);
       if (s.prefill) {
         setRecommitPrefill(s.prefill);
         setFormTargetRole(s.prefill.role);
       } else {
+        setRecommitPrefill(undefined);
         setFormTargetRole(focusAvailable ? "focus" : "routine");
       }
-      setShowCommitForm(true);
+      setShowCommitSheet(true);
       navigate(location.pathname, { replace: true, state: null });
     }
   }, [location.state, navigate, location.pathname, focusAvailable]);
 
-  // Fast-path listener when user triggers commitment shortcut while already on /quests
+  // Fast-path listener when user triggers new-task shortcut while already on /quests
   useEffect(() => {
     const handleOpenCommitment = () => {
+      setCommitError(false);
+      setRecommitPrefill(undefined);
       setFormTargetRole(focusAvailable ? "focus" : "routine");
-      setShowCommitForm(true);
+      setShowCommitSheet(true);
     };
     window.addEventListener("kinetic:open-commitment", handleOpenCommitment);
     return () => window.removeEventListener("kinetic:open-commitment", handleOpenCommitment);
@@ -197,6 +259,18 @@ export default function Quests() {
         )
     : [];
 
+  const laterCount = rescheduledQuests.length + upcoming.length + pausedSeries.length;
+
+  useEffect(() => {
+    if (location.hash !== "#rescheduled") return;
+    setActiveZone("later");
+    if (loading) return;
+    const el = document.getElementById("rescheduled");
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }, [loading, location.hash, rescheduledQuests.length]);
+
   const handleCommit = async (
     commitment: string,
     linkedToGoal: boolean,
@@ -206,7 +280,6 @@ export default function Quests() {
     role: QuestRole,
   ) => {
     setCommitError(false);
-    setShowCommitForm(false);
     soundEngine.playConfirmation();
     const { error: commitErr } = await commitToTodaysQuest(
       commitment,
@@ -219,14 +292,17 @@ export default function Quests() {
     );
     if (commitErr) {
       setCommitError(true);
-      setShowCommitForm(true);
       soundEngine.playError();
       toast({
-        title: "Could not create commitment",
+        title: "Could not add task",
         description: commitErr instanceof Error ? commitErr.message : "That didn't go through. Please try again.",
         variant: "destructive",
       });
+      return;
     }
+    setRecommitPrefill(undefined);
+    setShowCommitSheet(false);
+    setActiveZone("today");
   };
 
   const handleComplete = async (questId: string) => {
@@ -246,27 +322,56 @@ export default function Quests() {
   };
 
   const handleCancel = (questId: string) => {
+    const quest = state.quests.find((q) => q.id === questId);
+    if (!quest) return;
     soundEngine.playTap();
-    setCancelTargetId(questId);
+    setDeleteTarget({
+      kind: "quest",
+      id: quest.id,
+      title: quest.title,
+      isSeries: Boolean(quest.seriesId),
+    });
+  };
+
+  const handleDeleteSeries = (seriesId: string, title: string) => {
+    soundEngine.playTap();
+    setDeleteTarget({ kind: "series", seriesId, title });
   };
 
   const handleConfirmCancel = async () => {
-    if (!cancelTargetId) return;
-    const id = cancelTargetId;
-    setCancelTargetId(null);
+    if (!deleteTarget) return;
+    const target = deleteTarget;
+    setDeleteTarget(null);
     setCancelError(false);
     setCancelling(true);
     soundEngine.playTap();
-    const { error: cancelErr } = await cancelQuest(id);
+    const { error: deleteErr } =
+      target.kind === "series"
+        ? await deleteSeries(target.seriesId)
+        : await cancelQuest(target.id);
     setCancelling(false);
-    if (cancelErr) {
+    if (deleteErr) {
       setCancelError(true);
       soundEngine.playError();
+      toast({
+        title: "Could not delete task",
+        description: deleteErr instanceof Error ? deleteErr.message : "Please try again.",
+        variant: "destructive",
+      });
+      return;
     }
+    toast({
+      title:
+        target.kind === "series" || target.isSeries
+          ? "Routine deleted"
+          : "Task deleted",
+      description: target.title,
+    });
   };
 
   const handleRescheduleRoutine = async (questId: string, targetDateStr?: string) => {
     soundEngine.playTap();
+    const targetQuest = state.quests.find((q) => q.id === questId);
     const { scheduledFor, error: resErr } = await rescheduleQuest(questId, targetDateStr);
     if (resErr) {
       soundEngine.playError();
@@ -275,12 +380,26 @@ export default function Quests() {
         description: resErr instanceof Error ? resErr.message : "Please try again.",
         variant: "destructive",
       });
+    } else if (scheduledFor) {
+      showRescheduleUndoNotification({
+        questTitle: targetQuest?.title,
+        destinationLabel: formatScheduleDayHuman(scheduledFor, activeDay),
+        onUndo: async () => {
+          if (!activeDay) return;
+          const undoRes = await rescheduleQuest(questId, activeDay);
+          if (undoRes?.error) {
+            toast({
+              title: "Could not move back to Today",
+              description: undoRes.error instanceof Error ? undoRes.error.message : "Please try again.",
+              variant: "destructive",
+            });
+          }
+        },
+      });
     } else {
       toast({
-        title: scheduledFor ? "Routine rescheduled" : "Moved back to Today",
-        description: scheduledFor
-          ? `Moved to ${scheduledFor}.`
-          : "Returned to today's active routines.",
+        title: "Moved back to Today",
+        description: "Returned to today's routines.",
       });
     }
   };
@@ -297,7 +416,7 @@ export default function Quests() {
     } else {
       toast({
         title: "Routine resumed",
-        description: "Daily schedule restored.",
+        description: "Back on your schedule.",
       });
     }
   };
@@ -314,7 +433,7 @@ export default function Quests() {
     } else {
       toast({
         title: "Routine paused",
-        description: "The recurring routine has been paused for this cycle.",
+        description: "Paused for now.",
       });
     }
   };
@@ -341,6 +460,7 @@ export default function Quests() {
       q.resolvedAt &&
       toLocalDateKey(q.resolvedAt, tz) === todayStr,
   ).length;
+
   const tasksHeading =
     loading || error
       ? "Tasks"
@@ -350,343 +470,510 @@ export default function Quests() {
           ? "All clear today"
           : "Nothing set yet";
 
+  // Dedicated COMPLETE zone (Today) — strictly completion & daily focus; never hosts creation forms
+  const completeZone = (
+    <section aria-label="Today's tasks" className="space-y-5 sm:space-y-7">
+      {/* 1. Primary Focus Slot */}
+      <div className="space-y-3">
+        <div className="flex items-center justify-between px-0.5">
+          <div className="flex items-center gap-2">
+            <Target className="size-4 text-primary shrink-0" aria-hidden="true" />
+            <h2 className="text-[14px] font-semibold tracking-tight text-foreground">
+              Focus
+            </h2>
+          </div>
+          <span className="text-[12px] font-mono font-medium text-muted-foreground tabular-nums">
+            {focusQuest ? "Active" : completedFocusToday ? "Done" : "Open"}
+          </span>
+        </div>
+
+        {focusQuest ? (
+          <PrimaryActionPanel
+            quest={focusQuest}
+            completing={saving}
+            onComplete={() => void handleComplete(focusQuest.id)}
+            onEdit={setEditingQuest}
+            onChooseQuest={() => openCreateSheet("focus")}
+            completedGoalQuests={goalStats.completed}
+            horizonDays={resolvedHorizonDays}
+          />
+        ) : completedFocusToday ? (
+          <div className="rounded-[20px] border border-primary/35 bg-primary/10 px-5 py-4 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="size-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center shrink-0">
+                <Check className="size-4 stroke-[2.75]" aria-hidden="true" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-[15px] font-semibold text-foreground truncate">
+                  {completedFocusToday.title}
+                </p>
+                <p className="text-[12px] text-muted-foreground mt-0.5">
+                  Done for today
+                </p>
+              </div>
+            </div>
+            <CheckSquare className="size-4 text-kinetic-ink shrink-0" aria-hidden="true" />
+          </div>
+        ) : (
+          <div className="rounded-[20px] border border-dashed border-border px-5 py-5 flex items-center gap-3">
+            <div className="size-8 rounded-full bg-muted text-muted-foreground flex items-center justify-center shrink-0">
+              <Target className="size-4" aria-hidden="true" />
+            </div>
+            <p className="text-[14px] font-medium text-muted-foreground">
+              No focus set for today
+            </p>
+          </div>
+        )}
+      </div>
+
+      {/* 2. Daily Routines */}
+      <div className="space-y-3">
+        <div className="flex items-center justify-between px-0.5">
+          <div className="flex items-center gap-2">
+            <Repeat className="size-4 text-muted-foreground shrink-0" aria-hidden="true" />
+            <h2 className="text-[14px] font-semibold tracking-tight text-foreground">
+              Routines
+            </h2>
+          </div>
+          <span className="text-[12px] font-mono font-medium text-muted-foreground tabular-nums">
+            {routineQuests.length} of {MAX_ROUTINE_SLOTS}
+          </span>
+        </div>
+
+        {routineQuests.length > 0 ? (
+          <ul className="divide-y divide-border/60 border-t border-b border-border/60">
+            <AnimatePresence mode="popLayout" initial={false}>
+              {routineQuests.map((quest) => (
+                <QuestCard
+                  key={quest.id}
+                  quest={quest}
+                  completing={saving}
+                  onComplete={handleComplete}
+                  onEdit={setEditingQuest}
+                  onReschedule={(id) => void handleRescheduleRoutine(id)}
+                  onCancel={handleCancel}
+                  cancelling={cancelling}
+                  onPauseSeries={handlePauseSeries}
+                  grouped
+                />
+              ))}
+            </AnimatePresence>
+          </ul>
+        ) : (
+          <div className="border-t border-b border-border/60 py-5 px-1">
+            <p className="text-[14px] text-muted-foreground">
+              No routines due today
+            </p>
+          </div>
+        )}
+      </div>
+
+      {/* 3. Passive Daily Slot Meter (no competing create button) */}
+      <CapacityMeter
+        activeFocusCount={focusQuest || completedFocusToday ? 1 : 0}
+        activeRoutineCount={routineQuests.length}
+        canAdd={canAddAny}
+        className="border-b-0 pb-0 pt-1"
+      />
+
+      {completeError && (
+        <p className="text-[13px] text-destructive" role="alert">
+          That didn’t go through. You can try again.
+        </p>
+      )}
+      {cancelError && (
+        <p className="text-[13px] text-destructive" role="alert">
+          That didn’t go through. You can try again.
+        </p>
+      )}
+    </section>
+  );
+
+  // Dedicated UPCOMING zone (Later) — rescheduled, upcoming repeating, and paused routines
+  const laterZone = (
+    <section aria-label="Upcoming and paused routines" className="space-y-7">
+      {laterCount === 0 ? (
+        <div className="rounded-[20px] border border-dashed border-border px-5 py-8 text-center">
+          <CalendarClock className="size-5 text-muted-foreground mx-auto mb-2.5" aria-hidden="true" />
+          <p className="text-[15px] font-medium text-foreground">
+            Nothing scheduled ahead
+          </p>
+          <p className="text-[13px] text-muted-foreground mt-1">
+            Moved and repeating routines show up here.
+          </p>
+        </div>
+      ) : (
+        <>
+          {rescheduledQuests.length > 0 && (
+            <div id="rescheduled" className="space-y-2.5">
+              <div className="flex items-center justify-between px-0.5">
+                <h2 className="text-[14px] font-semibold tracking-tight text-foreground flex items-center gap-2">
+                  <CalendarClock className="size-4 text-muted-foreground shrink-0" aria-hidden="true" />
+                  <span>Rescheduled</span>
+                </h2>
+                <span className="text-[12px] font-mono text-muted-foreground tabular-nums">
+                  {rescheduledQuests.length}
+                </span>
+              </div>
+
+              <ul className="divide-y divide-border/60 border-t border-b border-border/60">
+                {rescheduledQuests.map((quest) => (
+                  <li
+                    key={quest.id}
+                    className="flex items-center justify-between gap-2 py-3 text-[13px]"
+                  >
+                    <div className="min-w-0 flex-1 pr-1">
+                      <span className="font-medium text-foreground line-clamp-1 break-words text-[14px] block">
+                        {quest.title}
+                      </span>
+                      <span className="text-[12px] font-mono text-muted-foreground">
+                        {formatScheduleDayHuman(quest.scheduledFor, activeDay)}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1 shrink-0">
+                      {activeDay && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          disabled={saving || !routineAvailable}
+                          onClick={() => void handleRescheduleRoutine(quest.id, activeDay)}
+                          className="min-h-[44px] px-3.5 text-[13px] rounded-[12px] gap-1.5 shrink-0"
+                          title={routineAvailable ? "Move back to Today" : "Today's 5 routine slots are full"}
+                        >
+                          <RotateCcw className="size-3.5 shrink-0" aria-hidden="true" />
+                          <span>Today</span>
+                        </Button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          soundEngine.playTap();
+                          setEditingQuest(quest);
+                        }}
+                        disabled={saving}
+                        aria-label={`Edit rescheduled task "${quest.title}"`}
+                        title="Edit task"
+                        className="size-11 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-[12px] text-muted-foreground hover:text-foreground active:scale-[0.98] transition-colors cursor-pointer disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group/btn"
+                      >
+                        <span className="size-9 rounded-[10px] border border-border/70 bg-muted/40 group-hover/btn:bg-muted group-hover/btn:border-border flex items-center justify-center transition-colors">
+                          <Pencil className="size-4" aria-hidden="true" />
+                        </span>
+                      </button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {upcoming.length > 0 && serverLocal && (
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between px-0.5">
+                <h2 className="text-[14px] font-semibold tracking-tight text-foreground flex items-center gap-2">
+                  <Repeat className="size-4 text-muted-foreground shrink-0" aria-hidden="true" />
+                  <span>Upcoming</span>
+                </h2>
+                <span className="text-[12px] font-mono text-muted-foreground tabular-nums">
+                  {upcoming.length}
+                </span>
+              </div>
+
+              <ul className="divide-y divide-border/60 border-t border-b border-border/60">
+                {upcoming.map((quest) => {
+                  const day = nextEligibleDayLabel(quest.recurrenceDays ?? [], serverLocal.weekday);
+                  const dayLabel = day === "tomorrow" ? "Tomorrow" : day === "soon" ? "Soon" : day;
+
+                  return (
+                    <li
+                      key={quest.seriesId}
+                      className="flex items-center justify-between gap-3 py-3 text-[13px]"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <span className="font-medium text-foreground line-clamp-1 break-words text-[14px] block">
+                          {quest.title}
+                        </span>
+                        <span className="font-mono text-[12px] text-muted-foreground">
+                          {dayLabel}
+                        </span>
+                      </div>
+
+                      {quest.seriesId && (
+                        <div className="flex items-center gap-1 shrink-0">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => void handlePauseSeries(quest.seriesId!)}
+                            className="min-h-[44px] px-3.5 text-[13px] text-foreground gap-1.5 active:scale-[0.98] rounded-[12px] shrink-0"
+                            title="Pause routine"
+                          >
+                            <Pause className="size-3.5 shrink-0" aria-hidden="true" />
+                            <span>Pause</span>
+                          </Button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteSeries(quest.seriesId!, quest.title)}
+                            disabled={saving || cancelling}
+                            aria-label={`Delete routine "${quest.title}"`}
+                            title="Delete routine"
+                            className="size-11 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-[12px] text-muted-foreground hover:text-destructive active:scale-[0.98] transition-colors cursor-pointer disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group/btn"
+                          >
+                            <span className="size-9 rounded-[10px] border border-border/70 bg-muted/40 group-hover/btn:bg-destructive/10 group-hover/btn:border-destructive/40 flex items-center justify-center transition-colors">
+                              <Trash2 className="size-4" aria-hidden="true" />
+                            </span>
+                          </button>
+                        </div>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
+
+          {pausedSeries.length > 0 && (
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between px-0.5">
+                <h2 className="text-[14px] font-semibold tracking-tight text-foreground">
+                  Paused
+                </h2>
+                <span className="text-[12px] font-mono text-muted-foreground tabular-nums">
+                  {pausedSeries.length}
+                </span>
+              </div>
+
+              <ul className="divide-y divide-border/60 border-t border-b border-border/60">
+                {pausedSeries.map((quest) => (
+                  <li
+                    key={quest.seriesId}
+                    className="flex items-center justify-between gap-3 py-3 text-[13px]"
+                  >
+                    <span className="font-medium text-muted-foreground line-clamp-1 break-words text-[14px]">
+                      {quest.title}
+                    </span>
+                    {quest.seriesId && (
+                      <div className="flex items-center gap-1 shrink-0">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          disabled={saving}
+                          onClick={() => void handleResumeSeries(quest.seriesId!)}
+                          className="min-h-[44px] px-3.5 text-[13px] gap-1.5 rounded-[12px] shrink-0 active:scale-[0.98]"
+                        >
+                          <Play className="size-3.5 shrink-0" aria-hidden="true" />
+                          <span>Resume</span>
+                        </Button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteSeries(quest.seriesId!, quest.title)}
+                          disabled={saving || cancelling}
+                          aria-label={`Delete routine "${quest.title}"`}
+                          title="Delete routine"
+                          className="size-11 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-[12px] text-muted-foreground hover:text-destructive active:scale-[0.98] transition-colors cursor-pointer disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group/btn"
+                        >
+                          <span className="size-9 rounded-[10px] border border-border/70 bg-muted/40 group-hover/btn:bg-destructive/10 group-hover/btn:border-destructive/40 flex items-center justify-center transition-colors">
+                            <Trash2 className="size-4" aria-hidden="true" />
+                          </span>
+                        </button>
+                      </div>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </>
+      )}
+    </section>
+  );
+
   return (
-    <div className="max-w-[1120px] mx-auto w-full px-5 sm:px-6 lg:px-8 pt-4 pb-8 sm:py-8">
+    <div className="max-w-[1120px] mx-auto w-full px-5 sm:px-6 lg:px-8 pt-4 pb-28 sm:pt-8 md:pb-24">
       <PageHeader title={tasksHeading} />
 
-      <div className="mt-6 space-y-6">
+      <div className="-mt-3 space-y-6">
         {loading ? (
-          <div className="space-y-4" aria-label="Loading tasks">
-            <div className="h-24 animate-pulse rounded-[20px] bg-muted" />
-            <div className="h-24 animate-pulse rounded-[20px] bg-muted" />
+          <div
+            className="min-h-[54dvh] flex items-center justify-center"
+            role="status"
+            aria-busy="true"
+            aria-label="Loading tasks"
+          >
+            <Loader2 className="size-6 animate-spin text-muted-foreground" aria-hidden="true" />
+            <span className="sr-only">Loading tasks</span>
           </div>
         ) : error ? (
           <section className="rounded-[20px] border border-border bg-card p-6" aria-label="Tasks unavailable">
-            <p className="text-label text-muted-foreground">Your tasks</p>
-            <h2 className="mt-2 text-lg font-semibold text-foreground">We couldn’t load your tasks.</h2>
-            <p className="mt-2 text-body-md text-muted-foreground">This is usually temporary. You can try again now.</p>
-            <Button size="lg" className="mt-4" onClick={() => void reload()}>
-              Try again
+            <h2 className="text-lg font-semibold text-foreground">We couldn’t load your tasks.</h2>
+            <p className="mt-2 text-[14px] text-muted-foreground">This is usually temporary. You can try again now.</p>
+            <Button size="lg" className="mt-4 min-h-[44px] gap-2" onClick={() => void reload()}>
+              <RotateCcw className="size-4 shrink-0" aria-hidden="true" />
+              <span>Try again</span>
             </Button>
           </section>
         ) : (
           <>
-            {/* NEW COMMITMENT FORM (When toggled open) */}
-            {showCommitForm && (
-              <div>
-                <TodaysCommitment
-                  committing={saving}
-                  onCommit={handleCommit}
-                  onCancel={() => setShowCommitForm(false)}
-                  goalLabel={profile?.primary_goal ?? undefined}
-                  initialRole={formTargetRole}
-                  initialValues={recommitPrefill}
-                  completedGoalQuests={goalStats.completed}
-                  horizonDays={resolvedHorizonDays}
-                  focusAvailable={focusAvailable}
-                  routineAvailable={routineAvailable}
-                />
-                {commitError && (
-                  <div
-                    role="alert"
-                    className="mt-3 rounded-[12px] border border-border bg-muted/60 px-3.5 py-2.5 flex items-center gap-2 text-[13px] font-medium text-foreground"
-                  >
-                    <AlertCircle className="size-4 shrink-0" aria-hidden="true" />
-                    <span>That didn’t go through. You can try again.</span>
-                  </div>
-                )}
-              </div>
-            )}
+            {/* Mobile spatial switcher: Complete (Today) vs Upcoming (Later) — unified pill slider */}
+            <SegmentedControl
+              layoutId="tasksZoneSegment"
+              ariaLabel="Task sections"
+              value={activeZone}
+              onChange={(next) => {
+                if (activeZone !== next) {
+                  soundEngine.playTap();
+                  triggerHaptic("selection");
+                  setActiveZone(next);
+                }
+              }}
+              className="lg:hidden"
+              options={[
+                { value: "today", label: "Today", count: activeQuests.length },
+                { value: "later", label: "Later", count: laterCount },
+              ]}
+            />
 
-            {/* ── Capacity Status & Quick Add (Consolidated from Flutter Obsidian Kinetic Spec) ── */}
-            {!showCommitForm && (
-              <CapacityMeter
-                activeFocusCount={focusQuest || completedFocusToday ? 1 : 0}
-                activeRoutineCount={routineQuests.length}
-                canAdd={canAddAny}
-                onAddPressed={() => {
-                  setFormTargetRole(focusAvailable ? "focus" : "routine");
-                  setShowCommitForm(true);
-                }}
-              />
-            )}
+            {/* Mobile: One dedicated zone on screen at a time (smooth horizontal glide) */}
+            <div className="lg:hidden overflow-x-clip">
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.div
+                  key={activeZone}
+                  role="tabpanel"
+                  aria-label={activeZone === "today" ? "Today" : "Later"}
+                  initial={
+                    shouldReduceMotion
+                      ? false
+                      : { opacity: 0, x: activeZone === "today" ? -16 : 16 }
+                  }
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={
+                    shouldReduceMotion
+                      ? { opacity: 0 }
+                      : { opacity: 0, x: activeZone === "today" ? -12 : 12 }
+                  }
+                  transition={{ duration: 0.16, ease: TIS_EASINGS.exitDecel }}
+                >
+                  {activeZone === "today" ? completeZone : laterZone}
+                </motion.div>
+              </AnimatePresence>
+            </div>
 
-            {/* ── BALANCED DESKTOP WORKSPACE (Active Quests + Upcoming Schedule) ── */}
-            <div className="lg:grid lg:grid-cols-12 lg:gap-6 lg:items-start space-y-6 lg:space-y-0">
-              {/* Left Column: Today's Active Quests (Focus + Routines) */}
-              <div className={cn("space-y-6", (upcoming.length > 0 || rescheduledQuests.length > 0 || pausedSeries.length > 0) ? "lg:col-span-7" : "lg:col-span-12")}>
-                {/* ── SECTION 1: PRIMARY FOCUS (THE DOMINANT SLOT) ── */}
-                {(focusQuest || completedFocusToday) && (
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between px-1">
-                      <div className="flex items-center gap-2">
-                        <Target className="size-4 text-primary" aria-hidden="true" />
-                        <h2 className="text-[13px] font-sans font-semibold text-foreground">
-                          Primary Focus
-                        </h2>
-                      </div>
-                      <span className="text-[13px] font-sans font-medium text-muted-foreground">
-                        {focusQuest ? "Active" : "Done"}
-                      </span>
-                    </div>
-
-                    {focusQuest ? (
-                      <PrimaryActionPanel
-                        quest={focusQuest}
-                        completing={saving}
-                        onComplete={() => void handleComplete(focusQuest.id)}
-                        onEdit={setEditingQuest}
-                        onChooseQuest={() => {
-                          setFormTargetRole("focus");
-                          setShowCommitForm(true);
-                        }}
-                        completedGoalQuests={goalStats.completed}
-                        horizonDays={resolvedHorizonDays}
-                      />
-                    ) : (
-                      <div className="milled-slab rounded-[20px] border border-primary/30 bg-primary/[0.04] p-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left transition-colors">
-                        <div className="flex items-center gap-3 min-w-0">
-                          <div className="size-8 rounded-[12px] bg-primary/10 text-kinetic-ink border border-primary/25 flex items-center justify-center shrink-0">
-                            <CheckSquare className="size-4" aria-hidden="true" />
-                          </div>
-                          <div className="min-w-0 text-left">
-                            <p className="text-[15px] font-semibold text-foreground truncate">
-                              {completedFocusToday.title}
-                            </p>
-                            <p className="text-[13px] text-muted-foreground mt-0.5">
-                              Today&apos;s primary focus commitment is fulfilled.
-                            </p>
-                          </div>
-                        </div>
-                        <span className="text-[12px] font-mono font-semibold px-2.5 py-1 rounded-[12px] border border-primary/30 bg-primary/10 text-kinetic-ink shrink-0">
-                          ✓ Done for Today
-                        </span>
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {/* ── SECTION 2: SUPPORTING ROUTINES (MAX 5 SLOTS) ── */}
-                <div className="space-y-3 pt-2">
-                  <div className="flex items-center justify-between px-1">
-                    <div className="flex items-center gap-2">
-                      <Repeat className="size-4 text-muted-foreground" aria-hidden="true" />
-                      <h2 className="text-[13px] font-sans font-semibold text-foreground">
-                        Supporting Routines
-                      </h2>
-                    </div>
-                    <span className="text-xs font-mono font-medium text-muted-foreground">
-                      {routineQuests.length} of {MAX_ROUTINE_SLOTS} active
+            {/* Desktop: Permanent two-column spatial split (Complete left | Later right) */}
+            <div className="hidden lg:grid lg:grid-cols-12 lg:gap-8 lg:items-start">
+              <div className="lg:col-span-7">{completeZone}</div>
+              <div className="lg:col-span-5 lg:border-l lg:border-border/60 lg:pl-8">
+                <div className="mb-4 flex items-center justify-between">
+                  <span className="text-[13px] font-mono font-medium text-muted-foreground">
+                    Later
+                  </span>
+                  {laterCount > 0 && (
+                    <span className="text-[12px] font-mono text-muted-foreground tabular-nums">
+                      {laterCount} scheduled
                     </span>
-                  </div>
-
-                  {routineQuests.length > 0 ? (
-                    <ul className="divide-y divide-border/50 border-t border-b border-border/50">
-                      <AnimatePresence mode="popLayout" initial={false}>
-                        {routineQuests.map((quest) => (
-                          <QuestCard
-                            key={quest.id}
-                            quest={quest}
-                            completing={saving}
-                            onComplete={handleComplete}
-                            onEdit={setEditingQuest}
-                            onReschedule={(id) => void handleRescheduleRoutine(id)}
-                            onCancel={handleCancel}
-                            cancelling={cancelling}
-                            onPauseSeries={handlePauseSeries}
-                            grouped
-                          />
-                        ))}
-                      </AnimatePresence>
-                    </ul>
-                  ) : null}
-
-                  {/* Open Routine Slot Dashed Row if < MAX_ROUTINE_SLOTS routines */}
-                  {routineQuests.length < MAX_ROUTINE_SLOTS && (
-                    <div className="rounded-[20px] border border-dashed border-border px-4 py-3 flex items-center justify-between gap-4">
-                      <div className="flex items-center gap-3 min-w-0 flex-1">
-                        <div className="size-7 rounded-full border border-border/70 bg-muted/30 text-muted-foreground flex items-center justify-center shrink-0">
-                          <Plus className="size-3.5" aria-hidden="true" />
-                        </div>
-                        <div className="min-w-0">
-                          <p className="text-[13px] sm:text-sm font-medium text-foreground truncate">
-                            Add routine ({routineQuests.length + 1} of {MAX_ROUTINE_SLOTS})
-                          </p>
-                        </div>
-                      </div>
-                      {!showCommitForm && (
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => {
-                            setFormTargetRole("routine");
-                            setShowCommitForm(true);
-                          }}
-                          className="rounded-full px-3.5 h-9 text-[13px] shrink-0 font-medium active:scale-[0.98]"
-                        >
-                          <Plus className="size-3 mr-1" />
-                          Add Routine
-                        </Button>
-                      )}
-                    </div>
                   )}
                 </div>
-
-                {/* Error notifications */}
-                {completeError && (
-                  <p className="text-body-sm text-destructive" role="alert">
-                    That didn’t go through. You can try again.
-                  </p>
-                )}
-                {cancelError && (
-                  <p className="text-body-sm text-destructive" role="alert">
-                    That didn’t go through. You can try again.
-                  </p>
-                )}
+                {laterZone}
               </div>
-
-              {/* Right Column: Scheduled, Rescheduled & Paused Routines */}
-              {(upcoming.length > 0 || rescheduledQuests.length > 0 || pausedSeries.length > 0) && (
-                <div className="lg:col-span-5 pt-2 lg:pt-0 lg:border-l lg:border-border/50 lg:pl-6 space-y-6">
-                  {rescheduledQuests.length > 0 && (
-                    <div>
-                      <div className="flex items-center justify-between mb-2">
-                        <h3 className="text-[13px] font-sans font-semibold text-muted-foreground flex items-center gap-1.5">
-                          <CalendarClock className="size-3.5" aria-hidden="true" />
-                          <span>Rescheduled Routines</span>
-                        </h3>
-                        <span className="text-xs font-mono text-muted-foreground tabular-nums">
-                          {rescheduledQuests.length} deferred
-                        </span>
-                      </div>
-
-                      <ul className="divide-y divide-border/50 border-t border-b border-border/50">
-                        {rescheduledQuests.map((quest) => (
-                          <li
-                            key={quest.id}
-                            className="flex items-center justify-between gap-3 py-3 text-[13px]"
-                          >
-                            <div className="min-w-0 flex-1">
-                              <span className="font-medium text-foreground line-clamp-1 break-words text-[13px] sm:text-sm block">
-                                {quest.title}
-                              </span>
-                              <span className="text-[12px] font-mono text-muted-foreground">
-                                For {quest.scheduledFor}
-                              </span>
-                            </div>
-                            {activeDay && (
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                disabled={saving || !routineAvailable}
-                                onClick={() => void handleRescheduleRoutine(quest.id, activeDay)}
-                                className="h-8 px-2.5 text-[13px] rounded-full shrink-0"
-                                title={routineAvailable ? "Move back to Today" : "Today's 5 routine slots are full"}
-                              >
-                                Move to Today
-                              </Button>
-                            )}
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-
-                  {upcoming.length > 0 && serverLocal && (
-                    <div>
-                      <div className="flex items-center justify-between mb-2">
-                        <h3 className="text-[13px] font-sans font-semibold text-muted-foreground">
-                          Upcoming Routines
-                        </h3>
-                        <span className="text-xs font-mono text-muted-foreground tabular-nums">
-                          {upcoming.length} scheduled
-                        </span>
-                      </div>
-
-                      <ul className="divide-y divide-border/50 border-t border-b border-border/50">
-                        {upcoming.map((quest) => {
-                          const day = nextEligibleDayLabel(quest.recurrenceDays ?? [], serverLocal.weekday);
-                          const dayLabel = day === "tomorrow" ? "Tomorrow" : day === "soon" ? "Soon" : `Next: ${day}`;
-
-                          return (
-                            <li
-                              key={quest.seriesId}
-                              className="flex items-center justify-between gap-3 py-3 text-[13px]"
-                            >
-                              <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                                <Repeat className="size-3.5 text-muted-foreground shrink-0" aria-hidden="true" />
-                                <span className="font-medium text-foreground line-clamp-1 break-words text-[13px] sm:text-sm">
-                                  {quest.title}
-                                </span>
-                              </div>
-
-                              <div className="flex items-center gap-2 shrink-0 text-muted-foreground">
-                                <span className="font-mono text-[12px] bg-muted/50 px-2.5 py-0.5 rounded-full text-foreground/80">
-                                  {dayLabel}
-                                </span>
-                                {quest.seriesId && (
-                                  <Button
-                                    size="sm"
-                                    variant="ghost"
-                                    onClick={() => void handlePauseSeries(quest.seriesId!)}
-                                    className="h-8 px-2 text-[13px] text-muted-foreground hover:text-foreground gap-1 active:scale-95 rounded-full"
-                                    title="Pause routine"
-                                  >
-                                    <Pause className="size-3" />
-                                    <span className="hidden sm:inline">Pause</span>
-                                  </Button>
-                                )}
-                              </div>
-                            </li>
-                          );
-                        })}
-                      </ul>
-                    </div>
-                  )}
-
-                  {pausedSeries.length > 0 && (
-                    <div>
-                      <div className="flex items-center justify-between mb-2">
-                        <h3 className="text-[13px] font-sans font-semibold text-muted-foreground">
-                          Paused Routines
-                        </h3>
-                        <span className="text-xs font-mono text-muted-foreground tabular-nums">
-                          {pausedSeries.length} paused
-                        </span>
-                      </div>
-
-                      <ul className="divide-y divide-border/50 border-t border-b border-border/50">
-                        {pausedSeries.map((quest) => (
-                          <li
-                            key={quest.seriesId}
-                            className="flex items-center justify-between gap-3 py-3 text-[13px]"
-                          >
-                            <span className="font-medium text-muted-foreground line-clamp-1 break-words text-[13px] sm:text-sm">
-                              {quest.title}
-                            </span>
-                            {quest.seriesId && (
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                disabled={saving}
-                                onClick={() => void handleResumeSeries(quest.seriesId!)}
-                                className="h-8 px-2.5 text-[13px] gap-1 rounded-full shrink-0"
-                              >
-                                <Play className="size-3" />
-                                <span>Resume</span>
-                              </Button>
-                            )}
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-                </div>
-              )}
             </div>
           </>
         )}
       </div>
+
+      {/* Dedicated CREATE Zone — Fixed bottom-right thumb anchor (never stacked above/below completing) */}
+      {!loading && !error && (
+        <div
+          className="fixed right-5 z-30 md:right-6 md:bottom-6 bottom-[calc(86px+env(safe-area-inset-bottom,0px))]"
+          data-prevent-swipe
+        >
+          <Button
+            type="button"
+            disabled={!canAddAny}
+            onClick={() => openCreateSheet()}
+            aria-label={canAddAny ? "Create new task" : `All ${maxTotalSlots} daily slots are full`}
+            className={cn(
+              "min-h-[48px] h-12 rounded-full px-5 gap-2 text-[15px] font-semibold tracking-tight transition-transform duration-150 active:scale-[0.98]",
+              canAddAny
+                ? "bg-primary hover:bg-primary-hover text-primary-foreground shadow-elevated cursor-pointer"
+                : "bg-muted text-muted-foreground border border-border opacity-100 cursor-not-allowed",
+            )}
+          >
+            {canAddAny ? (
+              <>
+                <Plus className="size-4.5 stroke-[2.5]" aria-hidden="true" />
+                <span>New</span>
+              </>
+            ) : (
+              <span className="font-mono text-[13px] tabular-nums">
+                {usedSlots}/{maxTotalSlots} full
+              </span>
+            )}
+          </Button>
+        </div>
+      )}
+
+      {/* Dedicated CREATE Surface — Bottom sheet on mobile, right-anchored side sheet on desktop */}
+      <DialogPrimitive.Root
+        open={showCommitSheet}
+        onOpenChange={(open) => {
+          if (!open && !saving) closeCreateSheet();
+        }}
+      >
+        <DialogPrimitive.Portal>
+          <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-background/80 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0" />
+          <DialogPrimitive.Content
+            aria-labelledby="todays-commitment-heading"
+            className={cn(
+              "fixed z-50 bg-card border-border overflow-y-auto overscroll-contain focus:outline-none",
+              "inset-x-0 bottom-0 max-h-[90dvh] rounded-t-[24px] border-t px-5 pt-3 pb-[calc(20px+env(safe-area-inset-bottom,0px))]",
+              "md:inset-y-0 md:right-0 md:left-auto md:w-[440px] md:max-h-none md:rounded-l-[24px] md:rounded-tr-none md:border-l md:border-t-0 md:p-6",
+              "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:duration-200 data-[state=closed]:duration-150",
+              "data-[state=open]:slide-in-from-bottom data-[state=closed]:slide-out-to-bottom",
+              "md:data-[state=open]:slide-in-from-right md:data-[state=closed]:slide-out-to-right",
+            )}
+          >
+            <DialogPrimitive.Title className="sr-only">New task</DialogPrimitive.Title>
+            <DialogPrimitive.Description className="sr-only">
+              Add today&apos;s focus or a daily routine.
+            </DialogPrimitive.Description>
+
+            {/* Mobile drag-handle visual cue */}
+            <div className="md:hidden flex justify-center pb-3" aria-hidden="true">
+              <span className="h-1 w-9 rounded-full bg-muted-foreground/30" />
+            </div>
+
+            {/* Naked dismiss X (Apple HIG aligned, 44x44 tap target, no box) */}
+            <DialogPrimitive.Close
+              disabled={saving}
+              aria-label="Close new task sheet"
+              className="absolute right-3 top-5 md:right-4 md:top-4 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-muted-foreground hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none cursor-pointer"
+            >
+              <X className="size-5" aria-hidden="true" />
+            </DialogPrimitive.Close>
+
+            <TodaysCommitment
+              embedded
+              committing={saving}
+              onCommit={handleCommit}
+              onCancel={closeCreateSheet}
+              goalLabel={profile?.primary_goal ?? undefined}
+              initialRole={formTargetRole}
+              initialValues={recommitPrefill}
+              completedGoalQuests={goalStats.completed}
+              horizonDays={resolvedHorizonDays}
+              focusAvailable={focusAvailable}
+              routineAvailable={routineAvailable}
+            />
+
+            {commitError && (
+              <div
+                role="alert"
+                className="mt-4 rounded-[12px] border border-border bg-muted/60 px-3.5 py-2.5 flex items-center gap-2 text-[13px] font-medium text-foreground"
+              >
+                <AlertCircle className="size-4 shrink-0" aria-hidden="true" />
+                <span>That didn’t go through. You can try again.</span>
+              </div>
+            )}
+          </DialogPrimitive.Content>
+        </DialogPrimitive.Portal>
+      </DialogPrimitive.Root>
 
       {/* Edit Task Dialog */}
       <EditTaskDialog
@@ -696,30 +983,39 @@ export default function Quests() {
         goalLabel={profile?.primary_goal ?? undefined}
         focusAvailable={focusAvailable}
         routineAvailable={routineAvailable}
-        todayWeekday={serverLocal?.weekday}
+        todayWeekday={todayWeekday ?? serverLocal?.weekday}
         todayStr={activeDay}
         onOpenChange={(open) => {
           if (!open) setEditingQuest(null);
         }}
         onSave={handleSaveEdit}
+        onDelete={(quest) => handleCancel(quest.id)}
       />
 
       {/* Confirmation Dialog */}
-      <AlertDialog open={Boolean(cancelTargetId)} onOpenChange={(open) => { if (!open) setCancelTargetId(null); }}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete task?</AlertDialogTitle>
+      <AlertDialog open={Boolean(deleteTarget)} onOpenChange={(open) => { if (!open) setDeleteTarget(null); }}>
+        <AlertDialogContent className="w-[calc(100%-2rem)] max-w-sm rounded-[20px] p-5 sm:p-6">
+          <AlertDialogHeader className="text-left space-y-1.5">
+            <AlertDialogTitle>
+              {deleteTarget && (deleteTarget.kind === "series" || deleteTarget.isSeries)
+                ? "Delete routine?"
+                : "Delete task?"}
+            </AlertDialogTitle>
             <AlertDialogDescription>
-              Are you sure you want to remove this task? This action cannot be undone.
+              {deleteTarget && (deleteTarget.kind === "series" || deleteTarget.isSeries)
+                ? `Remove "${deleteTarget.title}" and stop future repeats? Past completions stay in your record.`
+                : deleteTarget
+                  ? `Remove "${deleteTarget.title}"? This can’t be undone.`
+                  : "Remove this task? This can’t be undone."}
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Keep task</AlertDialogCancel>
+          <AlertDialogFooter className="grid grid-cols-2 gap-2.5">
+            <AlertDialogCancel className="min-h-[44px] rounded-[12px] whitespace-nowrap">Keep</AlertDialogCancel>
             <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              className="min-h-[44px] rounded-[12px] bg-destructive text-destructive-foreground hover:bg-destructive/90 whitespace-nowrap"
               onClick={() => void handleConfirmCancel()}
             >
-              Delete task
+              Delete
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

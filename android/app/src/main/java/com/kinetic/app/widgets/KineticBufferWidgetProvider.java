@@ -50,10 +50,7 @@ public class KineticBufferWidgetProvider extends AppWidgetProvider {
     public void onReceive(Context context, Intent intent) {
         super.onReceive(context, intent);
         String action = intent != null ? intent.getAction() : null;
-        if (WidgetStorage.ACTION_TOGGLE_TASK.equals(action)) {
-            String taskId = intent.getStringExtra(WidgetStorage.EXTRA_TASK_ID);
-            WidgetStorage.toggleTaskCompletion(context, taskId);
-        } else if (Intent.ACTION_DATE_CHANGED.equals(action)
+        if (Intent.ACTION_DATE_CHANGED.equals(action)
                 || Intent.ACTION_TIME_CHANGED.equals(action)
                 || Intent.ACTION_TIMEZONE_CHANGED.equals(action)) {
             WidgetStorage.broadcastRefreshAll(context);
@@ -187,7 +184,7 @@ public class KineticBufferWidgetProvider extends AppWidgetProvider {
                     R.id.widget_focus_toggle,
                     WidgetStorage.buildTogglePendingIntent(
                             context,
-                            KineticBufferWidgetProvider.class,
+                            KineticWidgetToggleReceiver.class,
                             focusId,
                             2000 + Math.abs(focusId.hashCode() % 10000)
                     )

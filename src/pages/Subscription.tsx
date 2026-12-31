@@ -2,10 +2,13 @@ import { useState } from "react";
 import { useNavigate, useSearchParams, Link } from "react-router-dom";
 import {
   ArrowLeft,
+  ArrowRight,
   Check,
+  ChevronDown,
   Download,
   Infinity as InfinityIcon,
   ShieldCheck,
+  X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -36,6 +39,7 @@ import {
 } from "@/services/monetizationService";
 import { useAuth } from "@/hooks/useAuth";
 import { loadSystemPreferences } from "@/lib/onboardingPreferences";
+import { resolveTimezoneLocation } from "@/lib/timezoneLookup";
 
 const CANCEL_REASONS = [
   "Too expensive right now",
@@ -93,12 +97,7 @@ export default function Subscription() {
   const [searchParams] = useSearchParams();
   const fromOnboarding = searchParams.get("from") === "onboarding";
   const { profile } = useAuth();
-  const pricingCountry =
-    profile?.timezone === "Asia/Kolkata" || profile?.timezone === "Asia/Calcutta"
-      ? "IN"
-      : profile?.timezone
-        ? undefined
-        : "US";
+  const pricingCountry = resolveTimezoneLocation(profile?.timezone || undefined).countryCode || undefined;
   const pricingData: PricingTierData = getPricingByCountry(pricingCountry);
 
   const [subState, setSubState] = useState<SubscriptionState>(() => getSubscriptionState());
@@ -117,7 +116,7 @@ export default function Subscription() {
   const isLifetime = subState.tier === "lifetime_sovereign";
 
   const handleConfirmCancel = () => {
-    triggerHaptic("warning");
+    triggerHaptic("medium");
     const next = cancelSubscription(cancelReason);
     setSubState(next);
     setCancelOpen(false);
@@ -174,7 +173,7 @@ export default function Subscription() {
           >
             <ArrowLeft className="size-5" aria-hidden="true" />
           </button>
-          <h1 className="text-[20px] font-bold tracking-tight text-foreground">
+          <h1 className="text-centered-title font-semibold text-foreground">
             {hasActivePlan ? "Your plan" : "Plans"}
           </h1>
         </div>
@@ -187,10 +186,10 @@ export default function Subscription() {
             <div className="rounded-[20px] border border-border bg-card p-5 sm:p-6 space-y-5">
               <div className="flex items-start justify-between gap-3">
                 <div className="space-y-1">
-                  <h2 className="text-2xl font-bold tracking-tight text-foreground">
+                  <h2 className="text-page-title font-bold text-foreground">
                     {activePlan.name}
                   </h2>
-                  <p className="text-[14px] font-mono text-muted-foreground tabular-nums">
+                  <p className="text-primary-desc font-mono text-muted-foreground tabular-nums">
                     {activePlan.price} {activePlan.cadence}
                   </p>
                 </div>
@@ -274,7 +273,7 @@ export default function Subscription() {
                   type="button"
                   variant="outline"
                   onClick={handleExport}
-                  className="min-h-[48px] rounded-full px-5 text-[14px] font-medium gap-2"
+                  className="min-h-[48px] rounded-[12px] px-5 text-[14px] font-medium gap-2"
                 >
                   <Download className="size-4" aria-hidden="true" />
                   <span>Export data</span>
@@ -285,9 +284,10 @@ export default function Subscription() {
                     type="button"
                     variant="outline"
                     onClick={() => setCancelOpen(true)}
-                    className="min-h-[48px] rounded-full px-5 text-[14px] font-medium text-destructive border-destructive/40 hover:bg-destructive/10 sm:ml-auto"
+                    className="min-h-[48px] rounded-[12px] px-5 text-[14px] font-medium gap-1.5 text-destructive border-destructive/40 hover:bg-destructive/10 sm:ml-auto"
                   >
-                    Cancel plan
+                    <X className="size-4 shrink-0" aria-hidden="true" />
+                    <span>Cancel plan</span>
                   </Button>
                 )}
               </div>
@@ -296,11 +296,16 @@ export default function Subscription() {
             <div className="flex justify-center">
               <Button
                 type="button"
-                variant="ghost"
+                variant="outline"
                 onClick={() => setShowOtherPlans((v) => !v)}
-                className="min-h-[44px] rounded-full px-5 text-[14px] text-muted-foreground hover:text-foreground"
+                aria-expanded={showOtherPlans}
+                className="min-h-[44px] rounded-[12px] px-5 text-[14px] font-medium gap-1.5 text-foreground"
               >
-                {showOtherPlans ? "Hide other plans" : "Compare other plans"}
+                <span>{showOtherPlans ? "Hide other plans" : "Compare other plans"}</span>
+                <ChevronDown
+                  className={`size-4 text-muted-foreground transition-transform duration-150 ${showOtherPlans ? "rotate-180" : ""}`}
+                  aria-hidden="true"
+                />
               </Button>
             </div>
           </section>
@@ -364,7 +369,7 @@ export default function Subscription() {
                   </li>
                   <li className="flex items-start gap-2.5">
                     <Check className="size-4 text-kinetic-ink shrink-0 mt-0.5" aria-hidden="true" />
-                    <span>Pause mode for travel or sick days (up to 90 days/yr)</span>
+                    <span>Planned: goal-level pause windows (up to 90 days/yr)</span>
                   </li>
                   <li className="flex items-start gap-2.5">
                     <Check className="size-4 text-kinetic-ink shrink-0 mt-0.5" aria-hidden="true" />
@@ -376,11 +381,14 @@ export default function Subscription() {
                   <Button
                     type="button"
                     disabled={!BILLING_LIVE}
-                    className="w-full min-h-[48px] rounded-full text-[14px] font-semibold"
+                    className="w-full min-h-[48px] rounded-[12px] text-[14px] font-semibold gap-2"
                   >
-                    {BILLING_LIVE
-                      ? `Start ${pricingData.annual.name} (${pricingData.annual.displayPrice}/yr)`
-                      : "Free during early access"}
+                    <span>
+                      {BILLING_LIVE
+                        ? `Start ${pricingData.annual.name} (${pricingData.annual.displayPrice}/yr)`
+                        : "Free during early access"}
+                    </span>
+                    {BILLING_LIVE && <ArrowRight className="size-4 shrink-0" aria-hidden="true" />}
                   </Button>
                   <p className="text-[12px] text-center text-muted-foreground">
                     {pricingData.annual.billedNote}
@@ -416,11 +424,11 @@ export default function Subscription() {
                   </li>
                   <li className="flex items-start gap-2.5">
                     <Check className="size-4 text-kinetic-ink shrink-0 mt-0.5" aria-hidden="true" />
-                    <span>Full Guide suggestions &amp; cloud sync</span>
+                    <span>Full Guide suggestions &amp; one-tap shifts</span>
                   </li>
                   <li className="flex items-start gap-2.5">
                     <Check className="size-4 text-kinetic-ink shrink-0 mt-0.5" aria-hidden="true" />
-                    <span>1 pause window per year (up to 14 days)</span>
+                    <span>Planned: 1 goal-level pause window/yr (up to 14 days)</span>
                   </li>
                 </ul>
 
@@ -429,11 +437,14 @@ export default function Subscription() {
                     type="button"
                     disabled={!BILLING_LIVE}
                     variant="outline"
-                    className="w-full min-h-[48px] rounded-full text-[14px] font-semibold"
+                    className="w-full min-h-[48px] rounded-[12px] text-[14px] font-semibold gap-2"
                   >
-                    {BILLING_LIVE
-                      ? `Start ${pricingData.monthly.name} (${pricingData.monthly.displayPrice}/mo)`
-                      : "Free during early access"}
+                    <span>
+                      {BILLING_LIVE
+                        ? `Start ${pricingData.monthly.name} (${pricingData.monthly.displayPrice}/mo)`
+                        : "Free during early access"}
+                    </span>
+                    {BILLING_LIVE && <ArrowRight className="size-4 shrink-0" aria-hidden="true" />}
                   </Button>
                   <p className="text-[12px] text-center text-muted-foreground">
                     {pricingData.monthly.billedNote}
@@ -471,11 +482,14 @@ export default function Subscription() {
                   type="button"
                   disabled={!BILLING_LIVE}
                   variant="outline"
-                  className="w-full min-h-[48px] rounded-full text-[14px] font-medium"
+                  className="w-full min-h-[48px] rounded-[12px] text-[14px] font-medium gap-2"
                 >
-                  {BILLING_LIVE
-                    ? `Buy Lifetime (${pricingData.lifetime.displayPrice})`
-                    : "Available at launch"}
+                  <span>
+                    {BILLING_LIVE
+                      ? `Buy Lifetime (${pricingData.lifetime.displayPrice})`
+                      : "Available at launch"}
+                  </span>
+                  {BILLING_LIVE && <ArrowRight className="size-4 shrink-0" aria-hidden="true" />}
                 </Button>
               </div>
             </section>
@@ -503,11 +517,15 @@ export default function Subscription() {
                   </span>
                 </div>
                 <div className="px-5 py-3.5 flex items-center justify-between gap-4">
+                  <span className="text-foreground">Cloud sync</span>
+                  <span className="text-muted-foreground font-mono text-[12px]">Free &amp; Pro</span>
+                </div>
+                <div className="px-5 py-3.5 flex items-center justify-between gap-4">
                   <span className="text-foreground">JSON data export</span>
                   <span className="text-muted-foreground font-mono text-[12px]">Free &amp; Pro</span>
                 </div>
                 <div className="px-5 py-3.5 flex items-center justify-between gap-4">
-                  <span className="text-foreground">Pause mode &amp; Guide shifts</span>
+                  <span className="text-foreground">Guide shifts &amp; forecast scrub</span>
                   <span className="text-kinetic-ink font-mono text-[12px] font-semibold">Pro</span>
                 </div>
               </div>
@@ -528,9 +546,9 @@ export default function Subscription() {
 
       {/* Cancel Confirmation Dialog */}
       <AlertDialog open={cancelOpen} onOpenChange={setCancelOpen}>
-        <AlertDialogContent className="max-w-sm rounded-[20px] border border-border bg-card p-5 space-y-4">
+        <AlertDialogContent className="w-[calc(100%-2rem)] max-w-sm rounded-[20px] border border-border bg-card p-5 sm:p-6 space-y-4">
           <AlertDialogHeader className="text-left space-y-1.5">
-            <AlertDialogTitle className="text-[18px] font-semibold text-foreground">
+            <AlertDialogTitle className="text-[17px] font-semibold text-foreground">
               Cancel your plan?
             </AlertDialogTitle>
             <AlertDialogDescription className="text-[13px] text-muted-foreground leading-relaxed">
@@ -538,32 +556,37 @@ export default function Subscription() {
             </AlertDialogDescription>
           </AlertDialogHeader>
 
-          <div className="space-y-2">
-            {CANCEL_REASONS.map((reason) => (
-              <button
-                key={reason}
-                type="button"
-                onClick={() => setCancelReason(reason)}
-                className={`w-full min-h-[44px] px-4 rounded-[12px] text-left text-[13px] border transition-colors cursor-pointer ${
-                  cancelReason === reason
-                    ? "border-primary bg-primary/10 text-foreground font-medium"
-                    : "border-border bg-background text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                {reason}
-              </button>
-            ))}
+          <div className="space-y-2" role="radiogroup" aria-label="Cancellation reason">
+            {CANCEL_REASONS.map((reason) => {
+              const selected = cancelReason === reason;
+              return (
+                <button
+                  key={reason}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  onClick={() => setCancelReason(reason)}
+                  className={`w-full min-h-[44px] px-3.5 py-2 rounded-[12px] text-left text-[13px] border transition-colors cursor-pointer whitespace-nowrap truncate ${
+                    selected
+                      ? "border-foreground/50 bg-muted text-foreground font-semibold"
+                      : "border-border bg-muted/30 text-muted-foreground hover:text-foreground hover:bg-muted/60"
+                  }`}
+                >
+                  {reason}
+                </button>
+              );
+            })}
           </div>
 
-          <AlertDialogFooter className="flex-row gap-2 sm:justify-end">
-            <AlertDialogCancel className="flex-1 min-h-[44px] rounded-full m-0">
+          <AlertDialogFooter className="grid grid-cols-2 gap-2.5">
+            <AlertDialogCancel className="min-h-[44px] rounded-[12px] whitespace-nowrap">
               Keep plan
             </AlertDialogCancel>
             <AlertDialogAction
               onClick={handleConfirmCancel}
-              className="flex-1 min-h-[44px] rounded-full bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              className="min-h-[44px] rounded-[12px] bg-destructive text-destructive-foreground hover:bg-destructive/90 whitespace-nowrap"
             >
-              Confirm cancel
+              Cancel plan
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

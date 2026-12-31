@@ -9,17 +9,18 @@ const Toaster = ({ ...props }: ToasterProps) => {
   return (
     <Sonner
       theme={theme as ToasterProps["theme"]}
+      position="top-center"
       className="toaster group"
-      offset={{ bottom: "24px", left: "16px", right: "16px" }}
+      offset={{ top: "16px", left: "16px", right: "16px" }}
       mobileOffset={{
-        bottom: "calc(80px + env(safe-area-inset-bottom, 0px))",
+        top: "calc(12px + env(safe-area-inset-top, 0px))",
         left: "16px",
         right: "16px",
       }}
       toastOptions={{
         classNames: {
           toast:
-            "group toast data-[styled=true]:bg-card data-[styled=true]:text-foreground data-[styled=true]:border data-[styled=true]:border-border data-[styled=true]:rounded-[20px] data-[styled=true]:shadow-none data-[styled=false]:bg-transparent data-[styled=false]:border-0 data-[styled=false]:p-0 data-[styled=false]:shadow-none data-[styled=false]:w-full data-[styled=false]:flex data-[styled=false]:justify-center",
+            "group toast data-[styled=true]:bg-card data-[styled=true]:text-foreground data-[styled=true]:border data-[styled=true]:border-border data-[styled=true]:rounded-[20px] data-[styled=true]:shadow-elevated data-[styled=false]:bg-transparent data-[styled=false]:border-0 data-[styled=false]:p-0 data-[styled=false]:shadow-none data-[styled=false]:w-full data-[styled=false]:flex data-[styled=false]:justify-center",
           description: "group-[.toast]:text-muted-foreground",
           actionButton:
             "group-[.toast]:bg-primary group-[.toast]:text-primary-foreground group-[.toast]:rounded-[12px] group-[.toast]:font-semibold",

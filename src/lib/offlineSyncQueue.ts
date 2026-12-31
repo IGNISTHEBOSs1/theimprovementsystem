@@ -149,6 +149,9 @@ export function applySingleMutationLocally(
           if (mutation.updates.recurrenceDays === null) {
             delete next.recurrenceDays;
           }
+          if (mutation.updates.seriesId === null) {
+            delete next.seriesId;
+          }
           if (mutation.updates.scheduledFor === null) {
             delete next.scheduledFor;
           }
@@ -238,7 +241,7 @@ export async function executeOrQueueQuestMutation(
   userId: string,
   mutation: QuestMutationPayload,
 ): Promise<{ queued: boolean; quests: Quest[] | null }> {
-  if (!userId || userId === "dev-mock-user") {
+  if (!userId || (import.meta.env.DEV && userId === "dev-mock-user")) {
     return { queued: false, quests: null };
   }
 
@@ -273,7 +276,7 @@ export async function flushOfflineQuestQueue(
   userId: string,
   storage: StorageLike = getDefaultStorage(),
 ): Promise<{ syncedCount: number; remainingCount: number; quests: Quest[] | null }> {
-  if (!userId || userId === "dev-mock-user") {
+  if (!userId || (import.meta.env.DEV && userId === "dev-mock-user")) {
     return { syncedCount: 0, remainingCount: 0, quests: null };
   }
   if (typeof navigator !== "undefined" && navigator.onLine === false) {

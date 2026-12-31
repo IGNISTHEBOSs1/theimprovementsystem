@@ -1,6 +1,6 @@
 import { useState, useMemo } from "react";
 import { Link } from "react-router-dom";
-import { ArrowLeft, Check, X, Search, Target } from "lucide-react";
+import { ArrowLeft, Check, Loader2, RotateCcw, Search, Target, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -142,17 +142,21 @@ export default function QuestHistory() {
         >
           <ArrowLeft className="size-5" aria-hidden="true" />
         </Link>
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-[1.15] tabular-nums">
+        <h1 className="text-page-title font-bold text-foreground tabular-nums">
           {!loading && !error && completedCount > 0 ? `${completedCount} completed` : "History"}
         </h1>
       </header>
 
       <div className="mt-8">
         {loading ? (
-          <div className="space-y-4" aria-label="Loading task history">
-            <div className="h-16 animate-pulse rounded-[20px] bg-muted" />
-            <div className="h-16 animate-pulse rounded-[20px] bg-muted" />
-            <div className="h-16 animate-pulse rounded-[20px] bg-muted" />
+          <div
+            className="min-h-[54dvh] flex items-center justify-center"
+            role="status"
+            aria-busy="true"
+            aria-label="Loading task history"
+          >
+            <Loader2 className="size-6 animate-spin text-muted-foreground" aria-hidden="true" />
+            <span className="sr-only">Loading task history</span>
           </div>
         ) : error ? (
           <section
@@ -166,8 +170,9 @@ export default function QuestHistory() {
             <p className="mt-2 text-body-md text-muted-foreground">
               This is usually temporary. You can try again now.
             </p>
-            <Button size="lg" className="mt-4" onClick={() => void reload()}>
-              Try again
+            <Button size="lg" className="mt-4 gap-2" onClick={() => void reload()}>
+              <RotateCcw className="size-4" aria-hidden="true" />
+              <span>Try again</span>
             </Button>
           </section>
         ) : resolved.length === 0 ? (
@@ -188,10 +193,10 @@ export default function QuestHistory() {
                   </div>
                   <div className="min-w-0">
                     <h3 className="text-base sm:text-lg font-semibold tracking-tight text-foreground tabular-nums">
-                      {completionRate}% All-Time Follow-Through Rate
+                      {completionRate}% overall completion
                     </h3>
                     <p className="text-xs text-muted-foreground mt-0.5 font-mono tabular-nums">
-                      {completedCount} completed / {failedCount} unlogged (buffered) / {resolved.length} total tasks
+                      {completedCount} completed · {failedCount} missed · {resolved.length} total
                     </p>
                   </div>
                 </div>
@@ -207,7 +212,7 @@ export default function QuestHistory() {
                         : "border-border bg-muted text-muted-foreground"
                     )}
                   >
-                    {completionRate >= 80 ? "✓ Strong Momentum" : completionRate >= 60 ? "Steady Rhythm" : "Rebuilding Flow"}
+                    {completionRate >= 80 ? "Strong pace" : completionRate >= 60 ? "Steady pace" : "Building momentum"}
                   </span>
                 </div>
               </div>
@@ -235,24 +240,15 @@ export default function QuestHistory() {
                 onValueChange={(val) => setActiveTab(val as "all" | "completed" | "failed")}
                 className="w-full sm:w-auto"
               >
-                <TabsList className="grid w-full grid-cols-3 sm:w-auto p-1 rounded-[12px] milled-slab">
-                  <TabsTrigger
-                    value="all"
-                    className="text-[13px] font-medium rounded-[12px] text-muted-foreground hover:text-foreground data-[state=active]:bg-background data-[state=active]:text-foreground transition-colors active:scale-[0.98]"
-                  >
+                <TabsList className="grid w-full grid-cols-3 sm:w-auto">
+                  <TabsTrigger value="all">
                     All ({resolved.length})
                   </TabsTrigger>
-                  <TabsTrigger
-                    value="completed"
-                    className="text-[13px] font-medium rounded-[12px] text-muted-foreground hover:text-foreground data-[state=active]:bg-background data-[state=active]:text-foreground transition-colors active:scale-[0.98]"
-                  >
+                  <TabsTrigger value="completed">
                     Completed ({completedCount})
                   </TabsTrigger>
-                  <TabsTrigger
-                    value="failed"
-                    className="text-[13px] font-medium rounded-[12px] text-muted-foreground hover:text-foreground data-[state=active]:bg-background data-[state=active]:text-foreground transition-colors active:scale-[0.98]"
-                  >
-                    Unlogged ({failedCount})
+                  <TabsTrigger value="failed">
+                    Missed ({failedCount})
                   </TabsTrigger>
                 </TabsList>
               </Tabs>
@@ -283,18 +279,19 @@ export default function QuestHistory() {
                 </ul>
               </div>
             ) : (
-              <div className="milled-slab rounded-xl p-8 text-center">
+              <div className="milled-slab rounded-[20px] p-8 text-center">
                 <p className="text-body-sm text-muted-foreground">
                   No tasks match {search ? `"${search}"` : "this filter"}.
                 </p>
                 {search && (
                   <Button
-                    variant="ghost"
+                    variant="outline"
                     size="sm"
-                    className="mt-2 text-[13px] text-primary active:scale-95"
+                    className="mt-3 gap-1.5 rounded-[12px] text-[13px]"
                     onClick={() => setSearch("")}
                   >
-                    Clear search
+                    <X className="size-3.5" aria-hidden="true" />
+                    <span>Clear search</span>
                   </Button>
                 )}
               </div>

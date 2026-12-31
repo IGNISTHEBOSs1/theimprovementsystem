@@ -132,7 +132,7 @@ export class DevErrorBoundary extends Component<Props, State> {
             </svg>
           </div>
 
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">
+          <h1 className="text-page-title font-bold text-foreground">
             {isChunk ? "System Update Available" : "Something went wrong"}
           </h1>
 
@@ -141,22 +141,6 @@ export class DevErrorBoundary extends Component<Props, State> {
               ? "A fresh deployment of Kinetic is ready. Reloading will sync the latest assets."
               : "An unexpected condition occurred. Reloading the system will restore your session."}
           </p>
-
-          {this.state.error?.message && (
-            <details className="mt-4 text-left">
-              <summary className="text-xs text-muted-foreground hover:text-foreground cursor-pointer text-center select-none font-mono">
-                Diagnostic Details
-              </summary>
-              <div className="mt-2 p-3 rounded-[12px] bg-muted/60 border border-border text-xs font-mono text-foreground break-all select-text">
-                <p className="font-semibold text-foreground">{this.state.error.message}</p>
-                {this.state.error.stack && (
-                  <pre className="mt-1 text-[10px] text-muted-foreground max-h-36 overflow-y-auto whitespace-pre-wrap">
-                    {this.state.error.stack}
-                  </pre>
-                )}
-              </div>
-            </details>
-          )}
 
           <div className="mt-6 flex flex-col sm:flex-row items-center justify-center gap-3">
             <button

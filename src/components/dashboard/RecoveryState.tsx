@@ -38,11 +38,11 @@ export function RecoveryState({ onChooseQuest, lastMissedQuest, onRecommit }: Re
       <h2 id="recovery-heading" className="text-lg font-bold text-foreground">You can begin again from here.</h2>
       {lastMissedQuest ? (
         <p className="mt-1 max-w-2xl text-[13px] sm:text-sm leading-relaxed text-muted-foreground hanging-quote">
-          &ldquo;{lastMissedQuest.title}&rdquo; was unresolved. There is no streak penalty — try it again now, or anchor today with a new focus.
+          &ldquo;{lastMissedQuest.title}&rdquo; didn&apos;t get finished. Missing a day won&apos;t reset your goal — try it again now, or pick something smaller for today.
         </p>
       ) : (
         <p className="mt-1 max-w-2xl text-[13px] sm:text-sm leading-relaxed text-muted-foreground">
-          There is no need to catch up all at once. Choose one focus task within your buffer margin, and momentum will follow.
+          There is no need to catch up all at once. Choose one small focus task today and rebuild your rhythm.
         </p>
       )}
       <div className="mt-4 flex flex-wrap items-center gap-3">
@@ -55,8 +55,13 @@ export function RecoveryState({ onChooseQuest, lastMissedQuest, onRecommit }: Re
             <RotateCcw className="size-3.5 mr-1.5" aria-hidden="true" /> Recommit to task
           </Button>
         )}
-        <Button variant="ghost" className="min-h-[44px] px-3 rounded-[12px] text-[13px] font-semibold text-primary hover:bg-primary/10 active:scale-[0.98] whitespace-nowrap" onClick={onChooseQuest}>
-          Set new focus <ArrowRight className="size-3.5 ml-1.5" aria-hidden="true" />
+        <Button
+          variant={canRecommit ? "outline" : "default"}
+          className="min-h-[44px] px-4 rounded-[12px] text-[13px] font-semibold gap-1.5 active:scale-[0.98] whitespace-nowrap"
+          onClick={onChooseQuest}
+        >
+          <span>Set new focus</span>
+          <ArrowRight className="size-3.5" aria-hidden="true" />
         </Button>
       </div>
     </motion.section>

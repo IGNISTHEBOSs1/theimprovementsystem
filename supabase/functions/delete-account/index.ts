@@ -97,7 +97,11 @@ Deno.serve(async (req: Request) => {
     p_block_seconds: 3600,
   });
 
-  if (!rlError && Array.isArray(rlRows) && rlRows[0] && rlRows[0].allowed === false) {
+  if (rlError) {
+    return jsonResponse({ error: "Unable to verify deletion rate limit" }, 500);
+  }
+
+  if (Array.isArray(rlRows) && rlRows[0] && rlRows[0].allowed === false) {
     const retryAfter = Number(rlRows[0].retry_after_seconds ?? 60);
     return jsonResponse(
       { error: "Too many account deletion requests. Please try again later." },
@@ -107,6 +111,15 @@ Deno.serve(async (req: Request) => {
   }
 
   // 1. Delete user-owned database rows first
+  const { error: compErr } = await adminClient
+    .from("completions")
+    .delete()
+    .eq("user_id", user.id);
+
+  if (compErr) {
+    return jsonResponse({ error: "Failed to delete completion history" }, 500);
+  }
+
   const { error: gameErr } = await adminClient
     .from("game_state")
     .delete()

@@ -41,16 +41,18 @@ const AccountDeletion = lazyWithRetry(() => import("./pages/legal/AccountDeletio
 
 const queryClient = new QueryClient();
 
-import { AtomDemo, CockpitRouteSkeleton } from "@/components/ui/loading-screen";
+import { CockpitRouteSkeleton, LoadingScreen } from "@/components/ui/loading-screen";
 
-// Atom-based loading indicator — sleek, responsive, and aligned with Kinetic precision aesthetic (frameless)
+// Atom-based boot & route suspense indicator paired with live system progress steps
 function CenteredSpinner() {
   return (
-    <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-3 text-foreground select-none">
-      <div className="flex items-center justify-center">
-        <AtomDemo />
-      </div>
-    </div>
+    <LoadingScreen
+      steps={[
+        "Checking session",
+        "Loading goal",
+        "Opening Home",
+      ]}
+    />
   );
 }
 
@@ -105,7 +107,7 @@ const OnboardingRoute = () => {
   const { user, profile } = useAuth();
   return (
     <DashboardDataProvider userId={user?.id} timezone={profile?.timezone}>
-      <FirstLaunchState name={profile?.username || "Operator"} />
+      <FirstLaunchState name={profile?.username || ""} />
     </DashboardDataProvider>
   );
 };

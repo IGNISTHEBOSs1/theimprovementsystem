@@ -24,10 +24,23 @@ export default {
         mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
       },
       fontSize: {
-        label: ['12px', { lineHeight: '1.35' }],
-        body: ['15px', { lineHeight: '1.5' }],
-        title: ['20px', { lineHeight: '1.25' }],
-        hero: ['40px', { lineHeight: '1.05' }],
+        // Canonical Mobile Typography Scale (AGENTS.md §6) — fluid rem/clamp with unitless line-heights
+        'page-title': ['clamp(1.5rem, 1.32rem + 0.8vw, 1.75rem)', { lineHeight: '1.18', letterSpacing: '-0.02em' }],
+        'impact-title': ['clamp(1.75rem, 1.45rem + 1.35vw, 2.125rem)', { lineHeight: '1.12', letterSpacing: '-0.025em' }],
+        'centered-title': ['clamp(0.9375rem, 0.9rem + 0.2vw, 1.0625rem)', { lineHeight: '1.25', letterSpacing: '-0.015em' }],
+        'primary-body': ['clamp(0.9375rem, 0.9rem + 0.15vw, 1rem)', { lineHeight: '1.5' }],
+        'primary-desc': ['0.8125rem', { lineHeight: '1.45' }],
+        'list-title': ['0.9375rem', { lineHeight: '1.35' }],
+        'list-desc': ['0.78125rem', { lineHeight: '1.4' }],
+        tertiary: ['0.75rem', { lineHeight: '1.35' }],
+        floor: ['0.6875rem', { lineHeight: '1.2' }],
+        cta: ['clamp(0.9375rem, 0.9rem + 0.15vw, 1rem)', { lineHeight: '1.25', letterSpacing: '-0.01em' }],
+        'btn-sm': ['0.84375rem', { lineHeight: '1.25', letterSpacing: '-0.005em' }],
+        // Backwards-compatible aliases aligned to Section 6
+        label: ['0.75rem', { lineHeight: '1.35' }],
+        body: ['0.9375rem', { lineHeight: '1.5' }],
+        title: ['clamp(1.5rem, 1.32rem + 0.8vw, 1.75rem)', { lineHeight: '1.18', letterSpacing: '-0.02em' }],
+        hero: ['clamp(1.75rem, 1.45rem + 1.35vw, 2.125rem)', { lineHeight: '1.12', letterSpacing: '-0.025em' }],
       },
       transitionTimingFunction: {
         productive: 'cubic-bezier(0.2, 0, 0, 1)',

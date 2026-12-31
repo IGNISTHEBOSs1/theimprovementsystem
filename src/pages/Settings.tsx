@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import {
   AlertTriangle,
   ArrowLeft,
+  Check,
   CheckCircle2,
   ChevronRight,
   Clock,
@@ -12,9 +13,12 @@ import {
   Monitor,
   Moon,
   Palette,
+  Play,
   RefreshCw,
+  RotateCcw,
   ShieldCheck,
   Sun,
+  Trash2,
   User,
   Volume2,
 } from "lucide-react";
@@ -301,7 +305,7 @@ export default function Settings() {
         >
           <ArrowLeft className="size-5" aria-hidden="true" />
         </Link>
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-[1.15]">
+        <h1 className="text-page-title font-bold text-foreground">
           Settings
         </h1>
       </header>
@@ -309,7 +313,7 @@ export default function Settings() {
       <div className="space-y-8">
         {/* ── 1. Schedule (highest impact: governs daily reset & pace math) ── */}
         <section className="space-y-3" aria-labelledby="schedule-heading">
-          <h2 id="schedule-heading" className="text-[16px] font-semibold tracking-tight text-foreground px-1">
+          <h2 id="schedule-heading" className="text-centered-title font-semibold text-foreground px-1">
             Schedule
           </h2>
           <div className="apple-grouped-card divide-y divide-border">
@@ -319,10 +323,10 @@ export default function Settings() {
                   <Clock className="size-4" aria-hidden="true" />
                 </div>
                 <div className="min-w-0">
-                  <span className="text-[15px] font-medium text-foreground block">
+                  <span className="text-list-title font-medium text-foreground block">
                     Daily reset timezone
                   </span>
-                  <p className="text-[13px] text-muted-foreground font-mono truncate">
+                  <p className="text-list-desc text-muted-foreground font-mono truncate">
                     {detectedTz}
                   </p>
                 </div>
@@ -335,13 +339,13 @@ export default function Settings() {
                   size="sm"
                   onClick={() => void handleSyncDetectedTimezone()}
                   disabled={tzSaving}
-                  className="min-h-[44px] px-4 text-[13px] font-medium gap-2 self-start sm:self-auto rounded-full whitespace-nowrap"
+                  className="min-h-[44px] px-4 text-btn-sm font-medium gap-2 self-start sm:self-auto rounded-[12px] whitespace-nowrap"
                 >
                   <RefreshCw className={`size-3.5 ${tzSaving ? "animate-spin" : ""}`} aria-hidden="true" />
                   <span>Use device zone</span>
                 </Button>
               ) : (
-                <span className="text-[13px] text-kinetic-ink font-medium inline-flex items-center gap-1.5 self-start sm:self-auto px-3 py-1 rounded-full bg-primary/10">
+                <span className="text-btn-sm text-kinetic-ink font-medium inline-flex items-center gap-1.5 self-start sm:self-auto px-3 py-1 rounded-[12px] bg-primary/10">
                   <CheckCircle2 className="size-3.5" aria-hidden="true" />
                   <span>Synced</span>
                 </span>
@@ -366,10 +370,12 @@ export default function Settings() {
                 </div>
                 <Button
                   type="submit"
-                  className="min-h-[44px] px-6 shrink-0 font-semibold text-[14px] bg-primary hover:bg-primary-hover text-primary-foreground rounded-full"
+                  loading={tzSaving}
+                  className="min-h-[44px] px-5 shrink-0 font-semibold text-btn-sm gap-1.5 bg-primary hover:bg-primary-hover text-primary-foreground rounded-[12px]"
                   disabled={tzSaving || !timezone}
                 >
-                  {tzSaving ? "Saving…" : "Save"}
+                  {!tzSaving && <Check className="size-4 shrink-0" aria-hidden="true" />}
+                  <span>{tzSaving ? "Saving…" : "Save"}</span>
                 </Button>
               </form>
 
@@ -391,7 +397,7 @@ export default function Settings() {
 
         {/* ── 2. Display & Sound (daily ergonomics) ── */}
         <section className="space-y-3" aria-labelledby="display-heading">
-          <h2 id="display-heading" className="text-[16px] font-semibold tracking-tight text-foreground px-1">
+          <h2 id="display-heading" className="text-centered-title font-semibold text-foreground px-1">
             Display
           </h2>
           <div className="apple-grouped-card divide-y divide-border">
@@ -400,7 +406,7 @@ export default function Settings() {
                 <div className="apple-icon-badge bg-muted border border-border text-foreground">
                   <Palette className="size-4" aria-hidden="true" />
                 </div>
-                <span className="text-[15px] font-medium text-foreground">
+                <span className="text-list-title font-medium text-foreground">
                   Theme
                 </span>
               </div>
@@ -436,7 +442,7 @@ export default function Settings() {
                   <Volume2 className="size-4" aria-hidden="true" />
                 </div>
                 <label htmlFor="sound-toggle" className="cursor-pointer">
-                  <span className="text-[15px] font-medium text-foreground block">
+                  <span className="text-list-title font-medium text-foreground block">
                     Sound effects
                   </span>
                 </label>
@@ -449,9 +455,10 @@ export default function Settings() {
                   size="sm"
                   onClick={() => playSuccess()}
                   disabled={!soundEnabled}
-                  className="px-4 text-[13px] font-medium rounded-full whitespace-nowrap"
+                  className="px-3.5 text-btn-sm font-medium gap-1.5 rounded-[12px] whitespace-nowrap"
                 >
-                  Tone
+                  <Play className="size-3.5 shrink-0" aria-hidden="true" />
+                  <span>Tone</span>
                 </Button>
                 <Button
                   type="button"
@@ -459,9 +466,10 @@ export default function Settings() {
                   size="sm"
                   onClick={() => playButtonPress()}
                   disabled={!soundEnabled}
-                  className="px-4 text-[13px] font-medium rounded-full whitespace-nowrap"
+                  className="px-3.5 text-btn-sm font-medium gap-1.5 rounded-[12px] whitespace-nowrap"
                 >
-                  Click
+                  <Volume2 className="size-3.5 shrink-0" aria-hidden="true" />
+                  <span>Click</span>
                 </Button>
                 <Switch
                   id="sound-toggle"
@@ -475,7 +483,7 @@ export default function Settings() {
 
         {/* ── 3. Account & Plan ── */}
         <section className="space-y-3" aria-labelledby="account-heading">
-          <h2 id="account-heading" className="text-[16px] font-semibold tracking-tight text-foreground px-1">
+          <h2 id="account-heading" className="text-centered-title font-semibold text-foreground px-1">
             Account
           </h2>
           <div className="apple-grouped-card divide-y divide-border">
@@ -485,11 +493,11 @@ export default function Settings() {
                   <User className="size-4" aria-hidden="true" />
                 </div>
                 <div className="min-w-0">
-                  <span className="text-[15px] font-medium text-foreground block truncate">
+                  <span className="text-list-title font-medium text-foreground block truncate">
                     {user?.email || profile?.username || "Signed in"}
                   </span>
                   {profile?.created_at && (
-                    <p className="text-[13px] text-muted-foreground">
+                    <p className="text-list-desc text-muted-foreground">
                       Member since {new Date(profile.created_at).toLocaleDateString()}
                     </p>
                   )}
@@ -498,11 +506,12 @@ export default function Settings() {
 
               <Button
                 variant="outline"
-                className="min-h-[44px] px-5 text-[13px] font-medium gap-2 shrink-0 rounded-full self-start sm:self-auto whitespace-nowrap"
+                loading={signingOut}
+                className="min-h-[44px] px-5 text-btn-sm font-medium gap-2 shrink-0 rounded-[12px] self-start sm:self-auto whitespace-nowrap"
                 onClick={() => void handleSignOut()}
                 disabled={signingOut}
               >
-                <LogOut className="size-4" aria-hidden="true" />
+                {!signingOut && <LogOut className="size-4" aria-hidden="true" />}
                 <span>{signingOut ? "Signing out…" : "Sign out"}</span>
               </Button>
             </div>
@@ -553,11 +562,12 @@ export default function Settings() {
                 type="button"
                 variant="outline"
                 size="sm"
+                loading={exporting}
                 onClick={handleExportVault}
                 disabled={exporting}
-                className="min-h-[44px] px-5 text-[13px] font-medium gap-2 shrink-0 rounded-full self-start sm:self-auto whitespace-nowrap"
+                className="min-h-[44px] px-5 text-[13px] font-medium gap-2 shrink-0 rounded-[12px] self-start sm:self-auto whitespace-nowrap"
               >
-                <Download className="size-3.5" aria-hidden="true" />
+                {!exporting && <Download className="size-3.5" aria-hidden="true" />}
                 <span>{exporting ? "Exporting…" : "Export"}</span>
               </Button>
             </div>
@@ -638,11 +648,13 @@ export default function Settings() {
 
               <Button
                 variant="destructive"
-                className="min-h-[44px] px-5 shrink-0 font-medium text-[13px] rounded-full self-start sm:self-auto whitespace-nowrap"
+                loading={resetting}
+                className="min-h-[44px] px-4 shrink-0 font-medium text-[13px] gap-1.5 rounded-[12px] self-start sm:self-auto whitespace-nowrap"
                 onClick={() => setResetDialogOpen(true)}
                 disabled={resetting}
               >
-                {resetting ? "Resetting…" : "Reset progress"}
+                {!resetting && <RotateCcw className="size-3.5 shrink-0" aria-hidden="true" />}
+                <span>{resetting ? "Resetting…" : "Reset progress"}</span>
               </Button>
             </div>
 
@@ -668,11 +680,13 @@ export default function Settings() {
               </div>
 
               <Button
-                className="min-h-[44px] px-5 shrink-0 bg-destructive text-destructive-foreground hover:bg-destructive/90 font-semibold text-[13px] rounded-full self-start sm:self-auto whitespace-nowrap shadow-none"
+                loading={deleting}
+                className="min-h-[44px] px-4 shrink-0 bg-destructive text-destructive-foreground hover:bg-destructive/90 font-semibold text-[13px] gap-1.5 rounded-[12px] self-start sm:self-auto whitespace-nowrap shadow-none"
                 onClick={() => setDeleteDialogOpen(true)}
                 disabled={deleting}
               >
-                {deleting ? "Deleting…" : "Delete account"}
+                {!deleting && <Trash2 className="size-3.5 shrink-0" aria-hidden="true" />}
+                <span>{deleting ? "Deleting…" : "Delete account"}</span>
               </Button>
             </div>
           </div>
@@ -709,20 +723,22 @@ export default function Settings() {
 
       {/* Reset Progress Alert Dialog */}
       <AlertDialog open={resetDialogOpen} onOpenChange={setResetDialogOpen}>
-        <AlertDialogContent className="max-w-md">
-          <AlertDialogHeader>
+        <AlertDialogContent className="w-[calc(100%-2rem)] max-w-sm rounded-[20px] p-5 sm:p-6">
+          <AlertDialogHeader className="text-left space-y-1.5">
             <div className="flex items-center gap-2 text-destructive">
-              <AlertTriangle className="size-5 shrink-0" aria-hidden="true" />
+              <AlertTriangle className="size-4 shrink-0" aria-hidden="true" />
               <AlertDialogTitle>Reset progress?</AlertDialogTitle>
             </div>
-            <AlertDialogDescription className="text-[14px]">
+            <AlertDialogDescription className="text-[13px] leading-relaxed">
               Your login and goal stay intact. Active and past tasks will be cleared. This cannot be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter className="mt-4 gap-2">
-            <AlertDialogCancel className="min-h-[44px] rounded-full text-[14px]">Keep progress</AlertDialogCancel>
+          <AlertDialogFooter className="mt-2 grid grid-cols-2 gap-2.5">
+            <AlertDialogCancel className="min-h-[44px] rounded-[12px] text-[13px] whitespace-nowrap">
+              Keep data
+            </AlertDialogCancel>
             <AlertDialogAction
-              className="min-h-[44px] rounded-full bg-destructive text-destructive-foreground hover:bg-destructive/90 text-[14px] font-semibold"
+              className="min-h-[44px] rounded-[12px] bg-destructive text-destructive-foreground hover:bg-destructive/90 text-[13px] font-semibold whitespace-nowrap"
               onClick={() => void executeReset()}
             >
               Reset progress
@@ -733,20 +749,22 @@ export default function Settings() {
 
       {/* Delete Account Alert Dialog */}
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-        <AlertDialogContent className="max-w-md">
-          <AlertDialogHeader>
+        <AlertDialogContent className="w-[calc(100%-2rem)] max-w-sm rounded-[20px] p-5 sm:p-6">
+          <AlertDialogHeader className="text-left space-y-1.5">
             <div className="flex items-center gap-2 text-destructive">
-              <AlertTriangle className="size-5 shrink-0" aria-hidden="true" />
+              <AlertTriangle className="size-4 shrink-0" aria-hidden="true" />
               <AlertDialogTitle>Delete account?</AlertDialogTitle>
             </div>
-            <AlertDialogDescription className="text-[14px]">
+            <AlertDialogDescription className="text-[13px] leading-relaxed">
               This permanently removes your login, profile, goal, and task history, and signs you out immediately. This cannot be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter className="mt-4 gap-2">
-            <AlertDialogCancel className="min-h-[44px] rounded-full text-[14px]">Cancel</AlertDialogCancel>
+          <AlertDialogFooter className="mt-2 grid grid-cols-2 gap-2.5">
+            <AlertDialogCancel className="min-h-[44px] rounded-[12px] text-[13px] whitespace-nowrap">
+              Cancel
+            </AlertDialogCancel>
             <AlertDialogAction
-              className="min-h-[44px] rounded-full bg-destructive text-destructive-foreground hover:bg-destructive/90 text-[14px] font-semibold"
+              className="min-h-[44px] rounded-[12px] bg-destructive text-destructive-foreground hover:bg-destructive/90 text-[13px] font-semibold whitespace-nowrap"
               onClick={() => void executeDelete()}
             >
               Delete account

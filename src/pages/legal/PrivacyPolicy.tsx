@@ -27,10 +27,13 @@ export default function PrivacyPolicy() {
             <strong className="text-foreground">Authentication Account (Supabase Auth):</strong> Your email address, salted/hashed password (if using email signup), or OAuth identity token if you choose Google Sign-In.
           </li>
           <li>
-            <strong className="text-foreground">Profile Table (<code>public.profiles</code>):</strong> User ID, display name (<code>username</code>), your 90-day focus text (<code>primary_goal</code>), optional target date (<code>primary_goal_target_date</code>), local IANA timezone (<code>timezone</code>), onboarding flag (<code>has_completed_first_launch</code>), and timestamps.
+            <strong className="text-foreground">Profile Table (<code>public.profiles</code>):</strong> User ID, display name (<code>username</code>), your active focus text (<code>primary_goal</code>, 30/60/90-day goal), optional start and target dates (<code>primary_goal_start_date</code>, <code>primary_goal_target_date</code>), goal pause ranges (<code>goal_pauses</code>), local IANA timezone (<code>timezone</code>), onboarding flag (<code>has_completed_first_launch</code>), and timestamps.
           </li>
           <li>
-            <strong className="text-foreground">Commitments Ledger (<code>public.game_state</code>):</strong> The titles, priority labels, role (focus vs. routine), completion status, schedule days, and completion timestamps of your tasks and routines inside the <code>quests</code> array.
+            <strong className="text-foreground">Commitments Ledger (<code>public.game_state</code> &amp; <code>public.completions</code>):</strong> The titles, priority labels, role (focus vs. routine), and schedule days inside <code>quests</code>, plus an append-only completion log (<code>quest_id</code>, <code>day_key</code>, <code>units</code>, timestamps, and undo status).
+          </li>
+          <li>
+            <strong className="text-foreground">Plan Status (<code>public.user_entitlements</code>):</strong> Your plan tier, preview/trial status, and start/end timestamps (server-owned).
           </li>
         </ul>
       </section>
@@ -74,7 +77,7 @@ export default function PrivacyPolicy() {
       <section className="space-y-2">
         <h2 className="text-base font-semibold text-foreground">5. Retention, Export &amp; Account Deletion</h2>
         <p>
-          You can download your entire synced JSON profile and full commitment history at any time in <strong>Settings &rarr; Export Data</strong>. You can permanently delete your account—removing your database rows (<code>profiles</code>, <code>game_state</code>), your Supabase authentication user record, and device storage—at any time via{" "}
+          You can download your entire synced JSON profile and full commitment history at any time in <strong>Settings &rarr; Export Data</strong>. You can permanently delete your account—removing your database rows (<code>profiles</code>, <code>game_state</code>, <code>completions</code>, <code>user_entitlements</code>), your Supabase authentication user record, and device storage—at any time via{" "}
           <Link to="/account-deletion" className="text-foreground underline underline-offset-2 font-medium">
             Account Deletion
           </Link>{" "}
@@ -100,7 +103,7 @@ export default function PrivacyPolicy() {
       <section className="space-y-2">
         <h2 className="text-base font-semibold text-foreground">7. Open-Source Attribution</h2>
         <p className="text-muted-foreground">
-          Kinetic uses open-source libraries and typography distributed under permissive licenses, including <strong>SIL OFL 1.1</strong> (Inter, JetBrains Mono), <strong>Remix Icon License 1.0</strong> / <strong>ISC</strong> (lucide-react), <strong>MPL-2.0</strong>, and <strong>MIT</strong> packages. World map outline coordinates (<code>globeData.json</code>) are generated from <strong>Natural Earth 110m</strong> (Public Domain) and bundled locally for decorative onboarding visualization.
+          Kinetic uses open-source libraries and typography distributed under permissive licenses, including <strong>SIL OFL 1.1</strong> (Inter, JetBrains Mono), <strong>Remix Icon License 1.0</strong> / <strong>ISC</strong> (lucide-react), <strong>MPL-2.0</strong>, and <strong>MIT</strong> packages.
         </p>
       </section>
     </LegalPageLayout>

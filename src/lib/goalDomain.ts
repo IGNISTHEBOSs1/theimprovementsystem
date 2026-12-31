@@ -140,6 +140,49 @@ const DOMAIN_KEYWORDS: Record<Exclude<GoalDomain, "general">, string[]> = {
   ],
 };
 
+const TAILORED_FOCUS_SUGGESTIONS: Record<GoalDomain, string[]> = {
+  academics: [
+    "Study core chapter (45m)",
+    "Solve 1 practice problem set",
+    "Make 20 recall flashcards",
+  ],
+  athletics: [
+    "Run 2 km easy pace",
+    "25m endurance session",
+    "20m mobility and stride work",
+  ],
+  engineering: [
+    "Build and test 1 core piece",
+    "45m uninterrupted build block",
+    "Fix the top open blocker",
+  ],
+  intellectual: [
+    "Read 20 quiet pages",
+    "Write 5 key chapter notes",
+    "25m focused reading block",
+  ],
+  financial: [
+    "Audit this week's spending",
+    "Move savings before spending",
+    "Cancel 1 unused expense",
+  ],
+  career: [
+    "Finish 1 high-impact task",
+    "Send 2 warm outreach notes",
+    "45m portfolio or prep block",
+  ],
+  health: [
+    "20m outdoor brisk walk",
+    "10m quiet breathing reset",
+    "Set screens off 45m pre-bed",
+  ],
+  general: [
+    "Finish today's main step",
+    "45m focused work block",
+    "Map the next 3 concrete steps",
+  ],
+};
+
 const TAILORED_ROUTINES: Record<GoalDomain, string[]> = {
   academics: [
     "45m phone-free study sprint",
@@ -308,6 +351,70 @@ export function classifyGoalDomain(text: string, fallbackCategory?: string): Goa
   if (normalizedCat === "health") return "health";
 
   return "general";
+}
+
+/**
+ * Returns tailored daily Focus step suggestions matching the user's goal text or domain.
+ */
+export function getFocusSuggestionsForGoal(goal: string, fallbackCategory?: string): string[] {
+  const domain = classifyGoalDomain(goal, fallbackCategory);
+  return TAILORED_FOCUS_SUGGESTIONS[domain] ?? TAILORED_FOCUS_SUGGESTIONS.general;
+}
+
+const NEW_TASK_FOCUS_PRESETS: Record<"fitness" | "study" | "work" | "reading" | "default", string[]> = {
+  fitness: ["30m run", "Strength session", "Mobility flow", "Hit step goal"],
+  study: ["Review 1 chapter", "20 practice questions", "Summarize notes", "Timed mock drill"],
+  work: ["Ship 1 feature", "Fix top bug", "Draft spec", "Deep work · 45m"],
+  reading: ["Read 20 pages", "Write 5 takeaways", "Study 1 lesson", "Finish 1 chapter"],
+  default: ["30m deep work", "Finish 1 key step", "Clear 1 blocker", "Plan next milestone"],
+};
+
+const NEW_TASK_ROUTINE_PRESETS = [
+  "10m walk",
+  "Read 10 pages",
+  "Stretch 5m",
+  "Plan tomorrow",
+];
+
+/**
+ * Returns 4 tap-to-fill preset chips for the blank "New Task" input.
+ */
+export function getTaskPresetsForGoal(
+  role: "focus" | "routine",
+  goal?: string | null,
+  fallbackCategory?: string,
+): string[] {
+  if (role === "routine") {
+    return NEW_TASK_ROUTINE_PRESETS;
+  }
+  const domain = classifyGoalDomain(goal ?? "", fallbackCategory);
+  if (domain === "athletics" || domain === "health") return NEW_TASK_FOCUS_PRESETS.fitness;
+  if (domain === "academics") return NEW_TASK_FOCUS_PRESETS.study;
+  if (domain === "engineering" || domain === "career") return NEW_TASK_FOCUS_PRESETS.work;
+  if (domain === "intellectual") return NEW_TASK_FOCUS_PRESETS.reading;
+  return NEW_TASK_FOCUS_PRESETS.default;
+}
+
+const STARTER_ROUTINES_BY_DOMAIN: Record<GoalDomain, string[]> = {
+  athletics: ["10m warm-up walk", "Log run", "Stretch calves"],
+  academics: ["15m recall review", "Log study block", "Prep tomorrow's notes"],
+  engineering: ["15m deep work", "Ship 1 small commit", "Plan tomorrow's top task"],
+  intellectual: ["Read 10 pages", "Write 3 takeaways", "Review highlights"],
+  financial: ["Log today's spend", "Check budget", "Skip 1 impulse buy"],
+  career: ["15m focused block", "Send 1 follow-up", "Plan tomorrow's #1"],
+  health: ["10m walk", "Drink 2L water", "Stretch 5m"],
+  general: ["10m walk", "Read 10 pages", "Plan tomorrow"],
+};
+
+/**
+ * Returns 3 goal-matched 1-tap starter routines for an empty Day-0 Routines card.
+ */
+export function getStarterRoutinesForGoal(
+  goal?: string | null,
+  fallbackCategory?: string,
+): string[] {
+  const domain = classifyGoalDomain(goal ?? "", fallbackCategory);
+  return STARTER_ROUTINES_BY_DOMAIN[domain] ?? STARTER_ROUTINES_BY_DOMAIN.general;
 }
 
 /**

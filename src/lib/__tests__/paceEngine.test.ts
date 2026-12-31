@@ -131,13 +131,13 @@ describe("Phase A Pace Engine — Logic Tests a-n", () => {
     }
   });
 
-  it("d) miss 3 days, then 3 units in one day -> deficit 0, buffer 9/9", () => {
+  it("d) miss 3 days, even with multiple tasks on Day 4 -> counts 1 day step for Day 4, buffer drains by 3 to 6/9", () => {
     const events: CompletionEvent[] = [1, 2, 3].map((idx) => ({
       questId: `catchup-${idx}`,
       dayKey: "2026-01-04",
       units: 1,
     }));
-    const now = new Date("2026-01-04T20:00:00Z"); // expectedClosed = 3 (Jan 1..3), done = 3
+    const now = new Date("2026-01-04T20:00:00Z"); // expectedClosed = 3 (Jan 1..3 missed), today completed = 1
 
     const res = computeGoalPace({
       startDate: START,
@@ -148,9 +148,10 @@ describe("Phase A Pace Engine — Logic Tests a-n", () => {
     });
 
     assert.ok(res);
-    assert.equal(res.failedGoalQuests, 0);
-    assert.equal(res.bufferDaysRemaining, 9);
-    assert.equal(res.usingBuffer, false);
+    assert.equal(res.completedGoalQuests, 1);
+    assert.equal(res.failedGoalQuests, 3);
+    assert.equal(res.bufferDaysRemaining, 6);
+    assert.equal(res.usingBuffer, true);
   });
 
   it("e) no target date -> same persisted targetDate on day 1 and day 30; elapsedDays 1 vs 30", () => {
@@ -273,8 +274,8 @@ describe("Phase A Pace Engine — Logic Tests a-n", () => {
     assert.equal(day2Late.usingBuffer, false);
   });
 
-  it("j) 5 tasks in one day -> counts as 3 (DAILY_UNIT_CAP)", () => {
-    assert.equal(DAILY_UNIT_CAP, 3);
+  it("j) 5 tasks in one day -> counts as 1 day step (DAILY_UNIT_CAP = 1) so routines cannot mask missed days", () => {
+    assert.equal(DAILY_UNIT_CAP, 1);
     const events: CompletionEvent[] = [1, 2, 3, 4, 5].map((i) => ({
       questId: `task-${i}`,
       dayKey: START,
@@ -284,11 +285,12 @@ describe("Phase A Pace Engine — Logic Tests a-n", () => {
       targetDate: TARGET_90,
       timezone: TZ,
       completionEvents: events,
-      now: new Date("2026-01-02T12:00:00Z"),
+      now: new Date("2026-01-03T12:00:00Z"), // Jan 1 completed, Jan 2 missed
     });
 
     assert.ok(res);
-    assert.equal(res.completedGoalQuests, 3);
+    assert.equal(res.completedGoalQuests, 1);
+    assert.equal(res.bufferDaysRemaining, 8); // Miss Day 2 drains buffer 9 -> 8
   });
 
   it("k) same completion event delivered 3 times -> counts once", () => {
@@ -339,10 +341,11 @@ describe("Phase A Pace Engine — Logic Tests a-n", () => {
   });
 
   it("n) undo within 5 seconds -> completion removed, buffer and finish date restored", () => {
-    const now = new Date("2026-01-13T12:00:00Z");
+    const now = new Date("2026-01-13T12:00:00Z"); // Jan 1..Jan 12 closed (12 days)
+    // 2 completed days (Jan 10, Jan 11) -> 10 missed -> buffer 0, overflow 1 (+1d)
     const baseEvents: CompletionEvent[] = [
-      { questId: "c1", dayKey: "2026-01-12" },
-      { questId: "c2", dayKey: "2026-01-12" },
+      { questId: "c1", dayKey: "2026-01-10" },
+      { questId: "c2", dayKey: "2026-01-11" },
     ];
     const before = computeGoalPace({
       startDate: START,
@@ -351,6 +354,7 @@ describe("Phase A Pace Engine — Logic Tests a-n", () => {
       completionEvents: baseEvents,
       now,
     });
+    // Add completion for Jan 12 -> 3 completed days -> 9 missed -> buffer 0, overflow 0
     const withNewCompletion = computeGoalPace({
       startDate: START,
       targetDate: TARGET_90,
@@ -370,6 +374,7 @@ describe("Phase A Pace Engine — Logic Tests a-n", () => {
     });
 
     assert.ok(before && withNewCompletion && afterUndo);
+    assert.equal(before.horizonExtensionDays, 1);
     assert.equal(withNewCompletion.horizonExtensionDays, 0);
     assert.equal(withNewCompletion.targetDateFormatted, formatDateKey(TARGET_90));
     assert.deepEqual(afterUndo, before);

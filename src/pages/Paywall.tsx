@@ -8,27 +8,34 @@ import { optIntoFreeTier } from "@/services/monetizationService";
 import { PaywallView } from "@/components/paywall";
 import { useAuth } from "@/hooks/useAuth";
 import { useAndroidBackNavigation } from "@/hooks/useAndroidBackNavigation";
+import { resolveTimezoneLocation } from "@/lib/timezoneLookup";
 
-function loadFallbackOnboardingState(): OnboardingState {
+function loadFallbackOnboardingState(profileTimezone?: string | null): OnboardingState {
+  const detected = resolveTimezoneLocation(profileTimezone || undefined);
   try {
     const raw = localStorage.getItem("kinetic_pending_onboarding");
     if (raw) {
       const parsed = JSON.parse(raw);
       if (parsed && typeof parsed === "object") {
+        const parsedTz =
+          typeof parsed.timezone === "string" && parsed.timezone.trim()
+            ? parsed.timezone.trim()
+            : detected.timezone;
+        const resolved = resolveTimezoneLocation(parsedTz);
         return {
           failureReason: parsed.failureReason ?? null,
-          country: parsed.country ?? "United States",
-          countryCode: parsed.countryCode ?? "US",
-          timezone: parsed.timezone ?? "UTC",
-          utcOffset: parsed.utcOffset ?? "UTC",
-          coordinates: parsed.coordinates ?? [38.89, -77.03],
+          country: parsed.country || resolved.country,
+          countryCode: parsed.countryCode || resolved.countryCode,
+          timezone: resolved.timezone,
+          utcOffset: parsed.utcOffset || resolved.utcOffset,
+          coordinates: parsed.coordinates ?? resolved.coordinates,
           primaryGoal: parsed.primaryGoal ?? "",
           goalCategory: parsed.goalCategory ?? "custom",
           supportingRoutines: Array.isArray(parsed.supportingRoutines) ? parsed.supportingRoutines : [],
           timeWindow: parsed.timeWindow ?? "dawn",
           contextualTrigger: parsed.contextualTrigger ?? "",
-          horizonDays: parsed.horizonDays ?? 90,
-          bufferDays: parsed.bufferDays ?? 9,
+          horizonDays: parsed.horizonDays === 90 ? 90 : 30,
+          bufferDays: parsed.horizonDays === 90 ? 9 : 3,
         };
       }
     }
@@ -38,18 +45,18 @@ function loadFallbackOnboardingState(): OnboardingState {
 
   return {
     failureReason: null,
-    country: "United States",
-    countryCode: "US",
-    timezone: "UTC",
-    utcOffset: "UTC",
-    coordinates: [38.89, -77.03],
+    country: detected.country,
+    countryCode: detected.countryCode,
+    timezone: detected.timezone,
+    utcOffset: detected.utcOffset,
+    coordinates: detected.coordinates,
     primaryGoal: "",
     goalCategory: "custom",
     supportingRoutines: [],
     timeWindow: "dawn",
     contextualTrigger: "",
-    horizonDays: 90,
-    bufferDays: 9,
+    horizonDays: 30,
+    bufferDays: 3,
   };
 }
 
@@ -61,10 +68,10 @@ export default function Paywall() {
   const { user, profile } = useAuth();
 
   const onboardingState = useMemo<OnboardingState>(() => {
-    const saved = loadFallbackOnboardingState();
+    const saved = loadFallbackOnboardingState(profile?.timezone);
     return {
       ...saved,
-      primaryGoal: saved.primaryGoal || profile?.primary_goal || "Complete my 90-day focus",
+      primaryGoal: saved.primaryGoal || profile?.primary_goal || "Finish my goal",
       timezone: saved.timezone || profile?.timezone || "UTC",
     };
   }, [profile?.primary_goal, profile?.timezone]);
@@ -86,7 +93,7 @@ export default function Paywall() {
   const handleBack = () => {
     triggerHaptic.light();
     if (fromOnboarding && !user) {
-      navigate("/onboarding?step=6", { replace: true });
+      navigate("/onboarding", { replace: true });
     } else if (user) {
       navigate("/", { replace: true });
     } else {
@@ -97,7 +104,7 @@ export default function Paywall() {
   return (
     <div className="min-h-[100dvh] w-full bg-background text-foreground flex flex-col overflow-y-auto overflow-x-clip pt-[calc(env(safe-area-inset-top,0px)+12px)] pb-[calc(env(safe-area-inset-bottom,0px)+28px)] px-5 sm:px-6 lg:px-8">
       <div className="w-full max-w-4xl mx-auto flex-1 flex flex-col">
-        <div className="min-h-11 flex items-center justify-between mb-3 sm:mb-5">
+        <div className="min-h-11 flex items-center justify-start mb-4 sm:mb-6">
           <button
             type="button"
             onClick={handleBack}
@@ -106,10 +113,6 @@ export default function Paywall() {
           >
             <ArrowLeft className="h-5 w-5 stroke-[2]" />
           </button>
-
-          <span className="text-[13px] font-medium text-kinetic-ink">
-            {fromOnboarding ? "Setup Ready · Early Access" : "Early Access"}
-          </span>
         </div>
 
         <div className="flex-1 flex flex-col justify-center py-2">

@@ -32,8 +32,10 @@ public class KineticWidgetPlugin extends Plugin {
     @PluginMethod
     public void getPendingCompletions(PluginCall call) {
         JSONArray ids = WidgetStorage.getPendingCompletions(getContext());
+        JSONArray events = WidgetStorage.getPendingCompletionEvents(getContext());
         JSObject result = new JSObject();
         result.put("ids", ids);
+        result.put("events", events);
         call.resolve(result);
     }
 
@@ -55,9 +57,18 @@ public class KineticWidgetPlugin extends Plugin {
 
     @PluginMethod
     public void consumePendingCompletions(PluginCall call) {
-        JSONArray ids = WidgetStorage.consumePendingCompletions(getContext());
+        JSONArray events = WidgetStorage.consumePendingCompletionEvents(getContext());
+        JSONArray ids = new JSONArray();
+        for (int i = 0; i < events.length(); i++) {
+            org.json.JSONObject evt = events.optJSONObject(i);
+            if (evt != null) {
+                String id = evt.optString("id", "");
+                if (!id.isEmpty()) ids.put(id);
+            }
+        }
         JSObject result = new JSObject();
         result.put("ids", ids);
+        result.put("events", events);
         call.resolve(result);
     }
 

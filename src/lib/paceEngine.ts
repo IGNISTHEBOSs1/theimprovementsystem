@@ -1,6 +1,6 @@
 import type { Quest } from "@/types/quest";
 
-export const DAILY_UNIT_CAP = 3;
+export const DAILY_UNIT_CAP = 1;
 export const MIN_HORIZON_DAYS = 1;
 export const MAX_HORIZON_DAYS = 365;
 export const TRAJECTORY_BUFFER_RATIO = 0.1;
@@ -290,14 +290,18 @@ export function computeGoalPace(input: GoalPaceEngineInput): GoalPaceResult | nu
   }
 
   // 2. Deduplicate completion events by (questId, dayKey), ignore cancelled rows,
-  // and cap daily units at DAILY_UNIT_CAP (3).
+  // and collapse goal-linked completions to at most 1 completed day-step per calendar day
+  // so multi-routine setups never inflate goal progress or mask missed days.
   const seenKeys = new Set<string>();
-  const unitsByDay = new Map<string, number>();
+  const completedDayKeys = new Set<string>();
   const rawEvents = Array.isArray(input.completionEvents) ? input.completionEvents : [];
 
   for (const event of rawEvents) {
     if (!event || !event.questId) continue;
     if (event.cancelledAt !== undefined && event.cancelledAt !== null && event.cancelledAt !== "") {
+      continue;
+    }
+    if (typeof event.units === "number" && event.units <= 0) {
       continue;
     }
 
@@ -319,27 +323,33 @@ export function computeGoalPace(input: GoalPaceEngineInput): GoalPaceResult | nu
     const dedupeKey = `${event.questId}::${eventDayKey}`;
     if (seenKeys.has(dedupeKey)) continue;
     seenKeys.add(dedupeKey);
-
-    const units =
-      typeof event.units === "number" && Number.isFinite(event.units) && event.units > 0
-        ? event.units
-        : 1;
-    const prev = unitsByDay.get(eventDayKey) ?? 0;
-    unitsByDay.set(eventDayKey, Math.min(DAILY_UNIT_CAP, prev + units));
+    completedDayKeys.add(eventDayKey);
   }
 
-  let done = 0;
+  let closedDaysCompleted = 0;
+  let todayCompleted = 0;
   let recentGoalCompleted = 0;
   const recentWindowStart = addDaysToDateKey(todayKey, -6);
-  for (const [dayKey, dayUnits] of unitsByDay.entries()) {
-    done += dayUnits;
+
+  for (const dayKey of completedDayKeys) {
+    if (dayKey < todayKey) {
+      if (!isDatePaused(dayKey, pausePeriods)) {
+        closedDaysCompleted += 1;
+      }
+    } else if (dayKey === todayKey) {
+      todayCompleted = 1;
+    }
     if (dayKey >= recentWindowStart && dayKey <= todayKey) {
-      recentGoalCompleted += dayUnits;
+      recentGoalCompleted += 1;
     }
   }
 
-  // 3. Automatic buffer accounting (no failed marks; extra units repay deficit)
-  const deficit = Math.max(0, expectedClosed - done);
+  const done = closedDaysCompleted + todayCompleted;
+
+  // 3. Calendar-day buffer accounting: every unpaused past day with 0 completions
+  // drains 1 extra day from the buffer bank cleanly (completing today's regular
+  // step never erases yesterday's miss).
+  const deficit = Math.max(0, expectedClosed - closedDaysCompleted);
   const surplus = Math.max(0, done - (expectedClosed + 1));
   const bufferUsed = Math.min(deficit, B);
   const bufferDaysRemaining = B - bufferUsed;
@@ -376,10 +386,11 @@ export function computeGoalPace(input: GoalPaceEngineInput): GoalPaceResult | nu
 
   const isOnTrack = done >= H || (overflow === 0 && !horizonPassed);
 
-  // 6. Projected finish: date last remaining unit lands at 1 unit/day starting today
+  // 6. Projected finish: date last remaining step lands at 1 step/day starting today
   const rawProjectedKey =
     remainingGoalQuests === 0 ? todayKey : addDaysToDateKey(todayKey, remainingGoalQuests);
-  const isEarlyArrival = diffCalendarDays(rawProjectedKey, targetKey) > 0;
+  const isEarlyArrival =
+    deficit === 0 && diffCalendarDays(rawProjectedKey, targetKey) > 1;
 
   const displayedFinishKey =
     remainingGoalQuests === 0

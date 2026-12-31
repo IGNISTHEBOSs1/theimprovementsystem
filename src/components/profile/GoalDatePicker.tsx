@@ -111,7 +111,7 @@ export function GoalDatePicker({
 
   return (
     <div className="space-y-3">
-      {/* Quick preset pills */}
+      {/* Quick preset buttons */}
       <div className="flex flex-wrap gap-2">
         {PRESETS.map(({ days, label }) => {
           const presetKey = addDaysToDateKey(todayStr, days);
@@ -123,7 +123,7 @@ export function GoalDatePicker({
               disabled={disabled}
               onClick={() => handleSelectPreset(days)}
               className={cn(
-                "min-h-[44px] px-4 rounded-full font-mono text-[13px] font-medium transition-colors active:scale-[0.98] cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50",
+                "min-h-[44px] px-4 rounded-[12px] font-mono text-[13px] font-medium transition-colors active:scale-[0.98] cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50",
                 selected
                   ? "bg-primary text-primary-foreground"
                   : "bg-muted text-foreground border border-border hover:bg-accent",
@@ -143,7 +143,7 @@ export function GoalDatePicker({
             disabled={disabled || !canGoPrev}
             onClick={handlePrevMonth}
             aria-label="Previous month"
-            className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition-colors disabled:opacity-30 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-[12px] border border-border/70 bg-muted/40 text-foreground hover:bg-muted transition-colors disabled:opacity-30 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <ChevronLeft className="size-4" aria-hidden="true" />
           </button>
@@ -157,7 +157,7 @@ export function GoalDatePicker({
             disabled={disabled}
             onClick={handleNextMonth}
             aria-label="Next month"
-            className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition-colors disabled:opacity-30 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-[12px] border border-border/70 bg-muted/40 text-foreground hover:bg-muted transition-colors disabled:opacity-30 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <ChevronRight className="size-4" aria-hidden="true" />
           </button>
@@ -167,7 +167,7 @@ export function GoalDatePicker({
           {WEEKDAYS.map((label, idx) => (
             <span
               key={idx}
-              className="text-center text-[11px] font-mono font-medium text-muted-foreground pb-1"
+              className="text-center text-floor font-mono font-medium text-muted-foreground pb-1"
               aria-hidden="true"
             >
               {label}

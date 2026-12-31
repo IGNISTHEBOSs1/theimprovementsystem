@@ -72,15 +72,16 @@ point of asking.
 ## 4. Kinetic Visual Language & Brand Invariants
 
 - **Centralized Token Architecture (`src/tokens/colors.ts`)**: Every color in CSS, Tailwind (`tailwind.config.ts`), `ThemeProvider`, Canvas, and SVGs MUST originate from [src/tokens/colors.ts](file:///c:/Users/user/Documents/My%20stuff/theimprovementsystem/src/tokens/colors.ts). Hardcoded hex codes, `rgba(...)` literals, and arbitrary Tailwind palette classes (`emerald-*`, `blue-*`, `red-*`, `amber-*`, `rose-*`) are prohibited in components and stylesheets.
-- **Woodsmoke + Softened Neon Tangerine System (90% / 10%)**:
-  - Primary surface scale (`90%` of viewport): **Woodsmoke** (`50: #fafafa`, `100: #f4f5f5`, `200: #e5e6e7`, `300: #d5d6d7`, `400: #a3a5a8`, `500: #737679`, `600: #54575a`, `700: #404245`, `800: #282929`, `900: #181a1b`, `950: #0e0f10`), defaulting to Dark mode (`#0e0f10` canvas, `#181a1b` cards, `#282929` elevated controls, `#404245` hairline borders).
-  - Accent (`10%` of viewport): **Softened Neon Tangerine** (`#FF7B47`). Filled `#FF7B47` controls MUST use `#0e0f10` (`woodsmoke-950`) text (`7.09:1` contrast — never white text on `#FF7B47`). Light mode uses `woodsmoke-50` (`#fafafa`) canvas, crisp white cards, `woodsmoke-600` (`#54575a`) secondary text, and accessible darkened tangerine ink (`#B83D0E`) for light-background text/buttons (`>= 4.5:1`).
-  - Typography (`Inter` UI + `JetBrains Mono` `tabular-nums` numerals; sizes `12`, `15`, `20`, `40`), radii (`12px` controls, `20px` cards), hairline borders (no drop shadows except the slide card), disabled buttons use flat neutral `bg-muted text-muted-foreground` (never a pale tint of the accent), `px-5` (`20px`) shared left/right mobile margins, `min-h-[44px]` touch targets, and `active:scale-[0.98]`.
+- **Woodsmoke + Neon Emerald System (90% / 10%)**:
+  - Primary surface scale (`90%` of viewport): **Woodsmoke** (`50: #fafbfc`, `100: #f4f5f5`, `200: #e5e6e7`, `300: #d5d6d7`, `400: #a3a3a3`, `500: #737373`, `600: #54575a`, `700: #262626`, `800: #1f1f1f`, `900: #161616`, `950: #0a0a0a`), defaulting to Dark mode (`#0a0a0a` canvas, `#161616` cards, `#1f1f1f` elevated controls, `#262626` hairline borders, `#121212` bottom navigation).
+  - Accent (`10%` of viewport): **Neon Emerald** (`#34D399` dark / `#047857` light ink / `#059669` light non-text fill). Filled `#34D399` controls MUST use `#0a0a0a` (`woodsmoke-950`) text (`10.30:1` contrast — never white text on `#34D399`). Light mode uses `#fafbfc` canvas, pure white cards, `#54575a` secondary text, and `#047857` darkened emerald ink (`>= 4.5:1`).
+  - Danger indicators: **Crimson** (`#F87171` dark / `#B91C1C` light).
+  - Typography (`Inter` UI + `JetBrains Mono` `tabular-nums` numerals; scale defined in Section 6 below), radii (`12px` controls, `20px` cards), hairline borders, disabled buttons use flat neutral `bg-muted text-muted-foreground` (never a pale tint of the accent), `px-5` (`20px`) shared left/right mobile margins, `min-h-[44px]` touch targets, and `active:scale-[0.98]`.
 - **Intentional Minimalism & 3-Second Clarity**: Strip noise, never character. The app must communicate its purpose in under 3 seconds using 6th-grade clarity (except core branding terms):
-  1. 90% Woodsmoke Dark (`#0e0f10`) + 10% Softened Neon Tangerine (`#FF7B47`) contrast.
+  1. 90% Woodsmoke Dark (`#0a0a0a`) + 10% Neon Emerald (`#34D399`) contrast.
   2. The signature ±10% mathematical buffer cone.
   3. Strict constraint: 1 Primary Focus + up to 5 Routines.
-  4. Hybrid Storage: unencrypted device cache for UI preferences + HTTPS/TLS Supabase sync with per-user RLS.
+  4. Hybrid Storage: unencrypted device cache for UI preferences/offline queues + HTTPS/TLS Supabase sync with per-user RLS.
 - **No RPG Gamification**: Never introduce hunter ranks, XP bars, or fantasy game tropes. Frame user growth as deterministic personal trajectory and quiet mathematical velocity.
 - **No Streak Counters or Attendance Gamification**: Never introduce streak counters, streak badges, flame meters, or streak-preservation pressure ("extend your streak", "streak preserved", "don't break the chain"). Kinetic does not treat unbroken daily attendance as proof of progress. Daily practice is honored only to the extent that it genuinely serves a chosen Goal. Progress is measured strictly through deterministic trajectory velocity (within the ±10% buffer), commitment follow-through rates, and verified cumulative execution proof.
 - **Side-by-Side Comparative Clarity**: When contrasting Kinetic with conventional streak apps, use clean side-by-side matrices with responsive segmented controls, never ambiguous sliders.
@@ -120,5 +121,69 @@ The following rules are non-negotiable architectural mandates born from direct p
 7. **Product & Visual Evaluation Beyond Compiler Passes**:
    - Automated checks (`npx tsc`, `npm test`, `vite build`) only verify syntax, types, and math. They pass with green checkmarks even if the screen is cluttered with jargon, bad layout boxes, or unclickable text links.
    - A passing compiler pass is the bare minimum prerequisite, NOT proof of design quality. Always evaluate the product visually, ergonomically, and behaviorally before considering any task complete.
+
+8. **Minimum Boxes & Cards — Icon Boxes Count (More Cards ≠ Premium)**:
+   - Use the **fewest possible boxes and cards** on every screen. Every bordered container, filled rectangle, `bg-card`/`milled-slab`/`apple-grouped-card`/`kinetic-specular-box`, tinted pill, and **boxed icon** (`apple-icon-badge`, `rounded-[10px]` / `rounded-xl` / `rounded-lg` wrappers behind glyphs) **counts as a box**.
+   - **Default to canvas + rhythm**: Separate content with generous whitespace, typography contrast/weight, alignment, and single hairline dividers (`border-t` / `border-b` / `divide-y`) before reaching for a card.
+   - **Bare icons by default**: Place icons directly on the surface (`size-4 text-muted-foreground` / `text-foreground`). Never wrap icons in decorative bordered or filled mini-boxes (`apple-icon-badge`, `rounded-xl bg-muted border`). Only real stateful completion circles/toggles or interactive controls earn an enclosing shape.
+   - **No nested boxes (max depth = 1)**: Never put cards, bordered icon badges, or tinted sub-boxes inside an already bordered card unless the inner element is an actual form input, action button, or data visualization that cannot work without a boundary.
+   - **Only 4 valid reasons to add a box**:
+     1. A **floating layer** sitting over the page (dialog, alert dialog, bottom sheet, dropdown popover, toast, floating banner).
+     2. A **tactile control or input** (button, text input/textarea, segmented control, checkbox/switch, calendar/chart scrub tooltip).
+     3. **Clear peer comparison or single grouped surface** that cannot read cleanly with dividers alone (e.g., side-by-side plan options, the single daily Focus action card, or one grouped list — never nested).
+     4. A **high-severity interrupt** (destructive Danger Zone, inline error alert).
+   - **Deletion test before coding**: Before adding any box class or icon wrapper, ask: *"If I remove this box and keep only spacing or a hairline divider, is this actually harder to understand or tap?"* If no, remove it.
+
+## 6. Mobile Typography Scale & Sizing Rules (Canonical)
+
+Anchor scale: ~1.15–1.25× mobile progression around 14–17px UI copy, 10–12px floor, separated by contrast and weight (not size alone). On web/Capacitor, treat `pt` as CSS `px`.
+
+| Role | Size | Weight | Notes / Rule |
+| :--- | :--- | :--- | :--- |
+| **Large Page Title** | `24–28px` (reserve `34px` for standout impact) | Medium–Bold (`500–700`) | Avoid titles that feel overwhelming or forgettable. Diagram range: `24–34px`. |
+| **Centered / Collapsed Title** | `14–17px` (`17px` prominent, `14–15px` refined) | Medium–Semibold (`500–600`) | Used for scrolled/collapsed state after a large header; keep consistent across screens. |
+| **Primary Text** | `14–18px` | Regular–Medium (`400–500`) | Body copy, menu items, form labels, modals. Descriptive text directly beneath: `12–14px` with lighter contrast (`muted-foreground`). Never make everything the same size and weight. |
+| **List View Items** | Title `14–15px` / Description `12–13px` | Title Regular–Medium (`400–500`) / Desc Regular (`400`) | Descriptions use slightly lighter contrast. Tighten list sizes/weights to fix cluttered settings/history screens. (Slide callout range: `13–15px` left / `14–15px` right.) |
+| **Tertiary Text** | `11–13px` | Regular–Medium (`400–500`) | Footnotes, captions, timestamps in a muted tone. Pull back so primary content breathes. |
+| **Minimum Text Size (Floor)** | `10–12px` | Regular (`400`) | Hard floor (e.g., tab bar labels). Never go smaller; prioritize dark contrast and weight stability. |
+| **Secondary / Short Button Text** | `13–14px` | Medium–Bold (`500–700`) | Short actions (`Edit`, `Follow`, `Select`). Visual pill can be compact (e.g., `32px` tall). |
+| **Main CTA Text** | `15–17px` | Medium–Bold (`500–700`) | Generous padding, high contrast, clarity first. |
+
+### Resolved Rule Precedence
+- **Touch targets win over visual pill compactness**: Where compact secondary buttons (`32px` tall, `13–14px` text) conflict with the `44×44px` minimum, **always keep the interactive hit area `≥ 44×44px`** (using invisible hit-area expansion around compact visual pills, matching Apple HIG / WCAG and Section 4).
+- **Use tight body defaults**: Default to `24–28px` for page titles (not `34px` unless it's a hero/impact moment) and `12–13px` for list descriptions.
+
+## 7. Animation, Waiting States & Labor Illusion Standards
+
+Full reference catalog extracted from the user's animation & UX dataset: [docs/animation-ux-knowledge.md](file:///c:/Users/user/Documents/My%20stuff/theimprovementsystem/docs/animation-ux-knowledge.md) (paired with `charles-ux-animation`).
+
+- **No Dead Spinners or Silent Waits (Labor Illusion)**: On entry, after-login, and genuinely slow operations (boot, initial route/data fetch, onboarding commit, login/signup/reset, OTA update check/download, account reset/delete), pair the animated indicator with a cardless progressive **step checklist** (`WaitChecklist`) directly on the background — never wrapped in an extra card ("more cards ≠ Premium") — with short, one-glance step labels so the user always sees active system progress. Do not show step checklists on small, everyday mutations (toggles, quick saves, modal submits).
+- **Immediate Tenth-Second Feedback (`<= 100ms`)**: Every interactive button/control reacts on the frame of press (`active:scale-[0.97]`, `150ms` ease-out) and transitions cleanly into its pending/busy state without horizontal width jumps (`grid-area: 1/1` swaps or animated status tray).
+- **Directional & Physical Discipline**: `ease-out` for enter/exit, `ease-in-out` for on-screen movement/expansion, linear only for continuous time/spinners, SVG path-draw checkmarks (`pathLength` `0 -> 1`), `3px` blur cross-fades for state icon swaps, `tabular-nums` for rolling digits, `will-change: transform` when guarding against 1px raster jitter, and `@media (hover: hover)` for hover effects. Spinners/progress stay visibly active under `prefers-reduced-motion` so waits never look frozen.
+
+## 8. Mobile Ergonomics, Copy & Visual Verification Invariants
+
+1. **100% Mobile-First & Thumb-Reach Priority**:
+   - Kinetic is a mobile-first Capacitor app, not a desktop web service. Prioritize one-handed mobile ergonomics (`360px`–`390px` viewports) over desktop layouts.
+   - Keep primary daily actions (e.g., Slide-to-Complete) in natural lower thumb reach, detached below the hero dial with clear spacing above bottom navigation.
+
+2. **Zero Eyebrow Text & Clean Personalized Headings**:
+   - Never render uppercase/tracked eyebrow labels above headings in the app or landing page.
+   - Lead sub-pages with meaningful data or personalized headings rather than generic page-name labels. On Home, keep `{greeting}{namePart} · Day {elapsedDays}` strictly above the hero with zero accent color, zero boxes, and zero second line (omit name when empty—never `"there"` or `"Operator"`; omit `· Day X` when no active goal).
+
+3. **Plain Language & Banned Legacy Copy**:
+   - Use 6th-grade plain language everywhere: `"Home"` (not `"Today"`), `"Guide"` (not `"Mentor"`), `"Task"` / `"Focus"` / `"Routine"` (never `"Quest"`), and never use shaming status labels like `"behind"`, `"Buffer Active"`, `"Recovery Margin"`, or `"90-Day Horizon"`.
+   - Never reintroduce eliminated legacy claims anywhere in code, copy, or tests: no `"2 routines limit"` (always 1 Focus + up to 5 Routines), no `"7 day trial"`, no `"$79.99/yr"`, and no `"encrypted local-first storage"`.
+   - Answer user pace/progress questions through visual UI & data around the graph rather than literal Q&A prose cards. In Guide, pair non-obvious insights with room-for-error caveats and 5/7/14-day experiments.
+
+4. **Canonical Screen & Component Behaviors**:
+   - **Home Hero & Slide**: Dial shows days completed vs. days remaining (not missed/buffer days), reacts when all daily tasks are done, and has no edit icon (editing lives on Tasks). Slide-to-complete shows a checkmark *only after* completion, not before. Task-completion degradation UI stays on Home only.
+   - **Pace & 28-Day Record**: Extra-days buffer visibly drains on missed days. Pace graph focuses on the smooth inner trajectory (no cluttered axis ticks), keeping `"On pace"` visually inside the safe zone. 28-day record uses closely arranged soft-cornered squares shaded by completion lightness (no dots, no `"1 routine"` badges, no faint circular outline).
+   - **Tasks, Profile & Plan**: Separate Create, Complete, and Upcoming into distinct zones; use magnetic slider presets for priority/recurrence. Profile stores local avatars inside app-managed storage and puts Sign Out at the bottom. Plan shows offers only when inactive, and details/cancel controls when active. Notifications drawer items must not have oversized attached boxes.
+
+5. **Mandatory Screenshot Verification**:
+   - Never treat `tsc`, unit tests, or `vite build` as sufficient proof for UI work. After any UI change, capture real browser screenshots (`390×844` / `360×800`, dark & light) and inspect them directly with `read_file` before reporting completion.
+
+
 
 

@@ -6,9 +6,14 @@ import { setupAuthDeepLinkListener } from '@/services/authDeepLinkService';
 import { isCapacitorNative } from '@/services/otaUpdateService';
 import { purgeAllAppStorage } from '@/lib/onboardingPreferences';
 import { clearUserVaultCache } from '@/lib/localVault';
+import { clearOfflineQuestQueue } from '@/lib/offlineSyncQueue';
+import { cancelScheduledCompletionFlush } from '@/lib/completionsSync';
+import { removeLocalProfilePhoto } from '@/lib/localProfilePhoto';
 import { addDaysToDateKey, toLocalDateKey, type PausePeriod } from '@/lib/paceEngine';
 import { clearWidgetSnapshot } from '@/services/widgetBridge';
 import { syncServerEntitlements } from '@/services/monetizationService';
+import { clearGuideFeedback } from '@/lib/guideFeedback';
+import { clearNavSignals } from '@/lib/navSignals';
 import {
   AuthRateLimitAction,
   checkServerAuthRateLimit,
@@ -125,10 +130,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         .maybeSingle();
       if (lastFetchedUserId.current !== userId) return;
       if (!error && data) {
-        setProfile(data as Profile);
+        setProfile(data as unknown as Profile);
         setProfileError(false);
         setProfileLoading(false);
-        if ((data as Profile).timezone === null) {
+        if ((data as unknown as Profile).timezone === null) {
           const detected = detectDeviceTimezone();
           void supabase
             .from('profiles')
@@ -416,57 +421,38 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // was not reliably happening. Fixed to write only the live column.
   const resetGameProgress = async () => {
     if (!user) return;
+    cancelScheduledCompletionFlush();
     const { error } = await (supabase.rpc as unknown as (
       fn: string,
       args: Record<string, unknown>,
     ) => Promise<{ error: Error | null }>)('apply_quest_mutation', { p_op: 'reset' });
     if (error) throw error;
+    clearOfflineQuestQueue(user.id);
+    clearGuideFeedback(user.id);
+    clearNavSignals(user.id);
     await clearUserVaultCache(user.id);
   };
 
-  // Founder Decision (Profile controls chunk): previously signed the user
-  // out without deleting anything — misleading if ever exposed as
-  // "Delete account." Now actually deletes the two rows this app owns
-  // and can delete under the user's own RLS policy (profiles, game_state)
-  // before signing out.
-  //
-  // Known, disclosed limitation: this does NOT remove the underlying
-  // Supabase Auth user (the `auth.users` row / login credentials).
-  // Deleting an Auth user requires the Supabase Admin API with a
-  // service-role key, which must run server-side (e.g. an edge
-  // function) — it cannot be called from this public browser client
-  // without exposing that key. Building that edge function is a new
-  // piece of backend infrastructure, not a Profile-page implementation
-  // detail, and isn't invented here without explicit authorization. The
-  // person's data (goal, Quest history, evidence) is fully and actually
-  // removed; their login credentials are not. This is stated plainly in
-  // the UI copy, not hidden.
-  // Founder Decision (Reliability chunk): root-cause fix for a silent
-  // persistence failure. This function previously never checked either
-  // delete's `error`, so a failed game_state/profiles delete (RLS
-  // denial, network error, anything) was indistinguishable from success
-  // — the caller's try/catch (Settings.tsx's handleDelete) could never
-  // actually catch anything, so the UI always proceeded to sign the user
-  // out and navigate away as if their data had been removed, even when
-  // it hadn't. Now throws on either failure, before signOut, so the
-  // existing try/catch does what it already looked like it did.
   const deleteAccount = async () => {
     if (!user) return;
-    // Call the JWT-verified delete-account Edge Function to purge DB rows AND auth.users record
+    cancelScheduledCompletionFlush();
     const { data, error: fnError } = await supabase.functions.invoke('delete-account', {
       method: 'POST',
     });
     if (fnError || !data?.deleted) {
-      // Fallback: delete user-owned table rows directly if edge invocation fails
-      const { error: gameStateDeleteError } = await supabase.from('game_state').delete().eq('user_id', user.id);
-      if (gameStateDeleteError) throw gameStateDeleteError;
-      const { error: profileDeleteError } = await supabase.from('profiles').delete().eq('user_id', user.id);
-      if (profileDeleteError) throw profileDeleteError;
+      throw fnError instanceof Error
+        ? fnError
+        : new Error('Account deletion could not be completed. Please try again.');
     }
 
-    // Clear all Kinetic, legacy, and Supabase keys from localStorage, sessionStorage, and Capacitor vault
+    // Clear all Kinetic, legacy, and Supabase keys from localStorage, sessionStorage,
+    // Capacitor vault, in-memory sync queue, and local device avatar storage.
+    clearOfflineQuestQueue(user.id);
+    clearGuideFeedback(user.id);
+    clearNavSignals(user.id);
     purgeAllAppStorage();
     await clearUserVaultCache(user.id);
+    await removeLocalProfilePhoto(user.id).catch(() => undefined);
     void clearWidgetSnapshot();
 
     await supabase.auth.signOut({ scope: 'local' }).catch(() => {});

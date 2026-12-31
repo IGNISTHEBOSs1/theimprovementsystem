@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { CalendarClock, Check, Loader2, Pencil, Plus } from "lucide-react";
+import { ArrowRight, CalendarClock, Check, ChevronRight, Loader2, Pencil, Plus } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { AnimatedCheckmark } from "@/components/ui/wait-checklist";
 import { cn } from "@/lib/utils";
 import { type Quest } from "@/types/quest";
 import { MAX_ROUTINE_SLOTS } from "@/hooks/useDashboardData";
@@ -12,10 +13,13 @@ import { TIS_SPRINGS } from "@/lib/motion-tokens";
 interface DashboardRoutinesCardProps {
   activeRoutines: Quest[];
   completedRoutinesToday: Quest[];
+  deferredCount?: number;
+  starterRoutines?: string[];
   completing: boolean;
   onComplete: (questId: string) => void;
   onEdit: (quest: Quest) => void;
   onReschedule: (questId: string) => void;
+  onQuickAddRoutine?: (title: string) => void;
 }
 
 interface RoutineRowProps {
@@ -98,6 +102,8 @@ function ActiveRoutineRow({
           >
             {completing && !marking ? (
               <Loader2 className="size-3.5 animate-spin text-muted-foreground" aria-hidden="true" />
+            ) : marking ? (
+              <AnimatedCheckmark className="size-3.5" strokeWidth={2.75} />
             ) : (
               <Check className="size-3.5 stroke-[2.75]" aria-hidden="true" />
             )}
@@ -106,15 +112,15 @@ function ActiveRoutineRow({
 
         <p
           className={cn(
-            "min-w-0 flex-1 text-[15px] font-medium text-foreground leading-[1.4]",
-            marking && "text-muted-foreground",
+            "min-w-0 flex-1 text-list-title font-medium text-foreground break-words transition-all duration-150",
+            marking && "line-through text-muted-foreground opacity-60",
           )}
         >
           {quest.title}
         </p>
       </div>
 
-      <div className="flex items-center gap-0 shrink-0">
+      <div className="flex items-center gap-0.5 shrink-0">
         <button
           type="button"
           onClick={() => {
@@ -124,9 +130,11 @@ function ActiveRoutineRow({
           disabled={completing || marking}
           aria-label={`Reschedule "${quest.title}" to tomorrow`}
           title="Move to tomorrow"
-          className="size-11 flex items-center justify-center rounded-full text-muted-foreground hover:text-foreground hover:bg-muted active:scale-[0.98] transition-colors cursor-pointer disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="size-11 flex items-center justify-center rounded-[12px] text-muted-foreground hover:text-foreground active:scale-[0.97] transition-colors cursor-pointer disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group/btn"
         >
-          <CalendarClock className="size-4" aria-hidden="true" />
+          <span className="size-9 rounded-[10px] border border-border/70 bg-muted/40 group-hover/btn:bg-muted group-hover/btn:border-border flex items-center justify-center transition-colors">
+            <CalendarClock className="size-4" aria-hidden="true" />
+          </span>
         </button>
         <button
           type="button"
@@ -137,9 +145,11 @@ function ActiveRoutineRow({
           disabled={completing || marking}
           aria-label={`Edit routine "${quest.title}"`}
           title="Edit routine"
-          className="size-11 flex items-center justify-center rounded-full text-muted-foreground hover:text-foreground hover:bg-muted active:scale-[0.98] transition-colors cursor-pointer disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="size-11 flex items-center justify-center rounded-[12px] text-muted-foreground hover:text-foreground active:scale-[0.97] transition-colors cursor-pointer disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group/btn"
         >
-          <Pencil className="size-4" aria-hidden="true" />
+          <span className="size-9 rounded-[10px] border border-border/70 bg-muted/40 group-hover/btn:bg-muted group-hover/btn:border-border flex items-center justify-center transition-colors">
+            <Pencil className="size-4" aria-hidden="true" />
+          </span>
         </button>
       </div>
     </motion.li>
@@ -182,7 +192,7 @@ function CompletedRoutineRow({
           <Check className="size-3.5 stroke-[2.75]" aria-hidden="true" />
         </span>
       </span>
-      <p className="text-[15px] font-medium text-muted-foreground leading-[1.4] min-w-0">
+      <p className="text-list-title font-medium text-muted-foreground/75 line-through min-w-0 break-words">
         {quest.title}
       </p>
     </motion.li>
@@ -196,11 +206,15 @@ function CompletedRoutineRow({
 export function DashboardRoutinesCard({
   activeRoutines,
   completedRoutinesToday,
+  deferredCount = 0,
+  starterRoutines = [],
   completing,
   onComplete,
   onEdit,
   onReschedule,
+  onQuickAddRoutine,
 }: DashboardRoutinesCardProps) {
+  const [addingStarter, setAddingStarter] = useState<string | null>(null);
   const doneCount = completedRoutinesToday.length;
   const totalCount = activeRoutines.length + doneCount;
   const openSlots = Math.max(0, MAX_ROUTINE_SLOTS - activeRoutines.length);
@@ -216,7 +230,8 @@ export function DashboardRoutinesCard({
   return (
     <section
       aria-labelledby="dashboard-routines-heading"
-      className="min-w-0"
+      data-tour="routines-section"
+      className="min-w-0 rounded-[20px]"
     >
       <div className="flex items-center justify-between gap-4">
         <h2
@@ -275,7 +290,7 @@ export function DashboardRoutinesCard({
               </div>
               <span
                 className={cn(
-                  "font-mono text-[13px] tabular-nums whitespace-nowrap transition-colors duration-200",
+                  "font-mono text-tertiary tabular-nums whitespace-nowrap transition-colors duration-200",
                   allDone ? "text-foreground font-medium" : "text-muted-foreground",
                 )}
               >
@@ -286,9 +301,10 @@ export function DashboardRoutinesCard({
 
           <Link
             to="/quests"
-            className="inline-flex items-center justify-center min-h-[44px] px-5 rounded-full border border-border bg-card text-[14px] font-medium text-foreground hover:bg-muted transition-colors active:scale-[0.98] whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 rounded-[12px] border border-border bg-card text-btn-sm font-medium text-foreground hover:bg-muted transition-colors active:scale-[0.98] whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            Manage
+            <span>Manage</span>
+            <ArrowRight className="size-3.5 text-muted-foreground shrink-0" aria-hidden="true" />
           </Link>
         </div>
       </div>
@@ -323,7 +339,7 @@ export function DashboardRoutinesCard({
           {showAddNode && (
             <Link
               to="/quests"
-              className="relative py-2 min-h-[44px] w-full flex items-center gap-1 text-[14px] font-medium text-muted-foreground hover:text-foreground active:scale-[0.98] transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-full group"
+              className="relative py-2 pr-2 min-h-[44px] w-full flex items-center gap-1 text-btn-sm font-medium text-muted-foreground hover:text-foreground active:scale-[0.98] transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-[12px] group"
             >
               <span
                 aria-hidden="true"
@@ -335,17 +351,77 @@ export function DashboardRoutinesCard({
                 </span>
               </span>
               <span>Add routine</span>
+              <ChevronRight className="size-4 ml-auto text-muted-foreground group-hover:text-foreground transition-colors" aria-hidden="true" />
             </Link>
           )}
         </div>
-      ) : (
+      ) : deferredCount > 0 ? (
         <div className="mt-4 flex items-center justify-between gap-4">
-          <p className="text-[15px] text-muted-foreground">No routines today.</p>
+          <p className="text-primary-body text-muted-foreground">
+            {deferredCount} moved to later.
+          </p>
           <Link
-            to="/quests"
-            className="inline-flex items-center min-h-[44px] px-5 rounded-full bg-primary hover:bg-primary-hover text-[14px] font-semibold text-primary-foreground shrink-0 active:scale-[0.98] whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            to="/quests#rescheduled"
+            className="inline-flex items-center gap-1.5 min-h-[44px] px-4 rounded-[12px] bg-primary hover:bg-primary-hover text-btn-sm font-semibold text-primary-foreground shrink-0 active:scale-[0.98] whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            Add
+            <span>View</span>
+            <ArrowRight className="size-3.5 shrink-0" aria-hidden="true" />
+          </Link>
+        </div>
+      ) : (
+        <div className="mt-4 space-y-3">
+          {starterRoutines.length > 0 && onQuickAddRoutine ? (
+            <>
+              <div className="flex flex-wrap gap-2" role="group" aria-label="Starter routines">
+                {starterRoutines.slice(0, 3).map((title) => {
+                  const isAdding = addingStarter === title;
+                  return (
+                    <button
+                      key={title}
+                      type="button"
+                      disabled={completing || Boolean(addingStarter)}
+                      onClick={() => {
+                        soundEngine.playTap();
+                        triggerHaptic("selection");
+                        setAddingStarter(title);
+                        Promise.resolve(onQuickAddRoutine(title)).finally(() => setAddingStarter(null));
+                      }}
+                      className="inline-flex items-center gap-1.5 min-h-[44px] px-4 rounded-[12px] border border-border bg-card text-btn-sm font-medium text-foreground hover:bg-muted active:scale-[0.97] transition-[transform,color,background-color,border-color] duration-150 cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      {isAdding ? (
+                        <Loader2 className="size-3.5 animate-spin text-muted-foreground" aria-hidden="true" />
+                      ) : (
+                        <Plus className="size-3.5 text-kinetic-ink" aria-hidden="true" />
+                      )}
+                      <span>{title}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </>
+          ) : (
+            <div className="flex items-center justify-between gap-4">
+              <p className="text-primary-body text-muted-foreground">No routines today.</p>
+              <Link
+                to="/quests"
+                className="inline-flex items-center gap-1.5 min-h-[44px] px-4 rounded-[12px] bg-primary hover:bg-primary-hover text-btn-sm font-semibold text-primary-foreground shrink-0 active:scale-[0.98] whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <Plus className="size-3.5 shrink-0" aria-hidden="true" />
+                <span>Add</span>
+              </Link>
+            </div>
+          )}
+        </div>
+      )}
+      {totalCount > 0 && deferredCount > 0 && (
+        <div className="mt-3">
+          <Link
+            to="/quests#rescheduled"
+            className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-[12px] border border-border bg-card text-[13px] font-medium text-foreground hover:bg-muted active:scale-[0.98] transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <CalendarClock className="size-3.5 text-muted-foreground shrink-0" aria-hidden="true" />
+            <span>{deferredCount} moved to later</span>
+            <ArrowRight className="size-3.5 text-muted-foreground shrink-0" aria-hidden="true" />
           </Link>
         </div>
       )}

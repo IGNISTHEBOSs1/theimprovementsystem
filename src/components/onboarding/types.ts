@@ -1,6 +1,12 @@
 // src/components/onboarding/types.ts
 
 import type { GoalDomain } from "@/lib/goalDomain";
+import type { CadencePreset } from "@/hooks/useDashboardData";
+
+export interface OnboardingRoutineSelection {
+  title: string;
+  recurrenceDays?: number[];
+}
 
 export interface OnboardingState {
   // Stage 1: Diagnostic
@@ -13,21 +19,27 @@ export interface OnboardingState {
   utcOffset: string;
   coordinates: [number, number]; // [lat, lng]
 
-  // Stage 3: North Star
+  // Step 1: Primary Goal
   primaryGoal: string;
   goalCategory: GoalDomain | "athletic" | "custom";
 
-  // Stage 4: Scaffolding (Up to 5 routines)
-  supportingRoutines: string[];
+  // Step 2: Today's 1 Focus
+  primaryFocus?: string;
+  focusRecurrenceDays?: number[];
 
-  // Stage 5: Execution Anchor
+  // Step 3: Supporting Routines (0 to 5 max)
+  supportingRoutines: string[];
+  supportingRoutineCadence?: CadencePreset;
+  supportingRoutineDetails?: OnboardingRoutineSelection[];
+
+  // Execution Anchor
   timeWindow: "dawn" | "midday" | "evening";
   contextualTrigger?: string;
 
-  // Stage 7: Personal Signature
+  // Personal Signature
   signatureName?: string;
 
   // Calibration telemetry
-  horizonDays: number; // default 90
-  bufferDays: number;  // default 9 (10%)
+  horizonDays: number; // default 30 Free / 90 Pro preview
+  bufferDays: number;  // default 3 (30d) / 9 (90d)
 }

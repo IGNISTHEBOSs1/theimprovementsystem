@@ -115,7 +115,7 @@
       }
     },
     {
-      "name": "daily_cap_and_catchup_repay",
+      "name": "daily_cap_single_step_per_day",
       "input": {
         "startDate": "2026-01-01",
         "targetDate": "2026-04-01",
@@ -132,28 +132,34 @@
       },
       "expected": {
         "targetCycleQuests": 90,
-        "completedGoalQuests": 3,
-        "failedGoalQuests": 0,
+        "completedGoalQuests": 1,
+        "failedGoalQuests": 3,
         "bufferDaysTotal": 9,
-        "bufferDaysRemaining": 9,
+        "bufferDaysRemaining": 6,
         "horizonExtensionDays": 0,
         "paceStatus": "nominal",
-        "usingBuffer": false,
+        "usingBuffer": true,
         "elapsedDays": 4
       }
     },
     {
-      "name": "complete_90_units",
+      "name": "complete_10_day_cycle",
       "input": {
         "startDate": "2026-01-01",
         "targetDate": "2026-01-11",
         "timezone": "UTC",
-        "now": "2026-01-06T12:00:00Z",
+        "now": "2026-01-11T12:00:00Z",
         "completionEvents": [
-          { "questId": "f1", "dayKey": "2026-01-01", "units": 3 },
-          { "questId": "f2", "dayKey": "2026-01-02", "units": 3 },
-          { "questId": "f3", "dayKey": "2026-01-03", "units": 3 },
-          { "questId": "f4", "dayKey": "2026-01-04", "units": 1 }
+          { "questId": "f1", "dayKey": "2026-01-01", "units": 1 },
+          { "questId": "f2", "dayKey": "2026-01-02", "units": 1 },
+          { "questId": "f3", "dayKey": "2026-01-03", "units": 1 },
+          { "questId": "f4", "dayKey": "2026-01-04", "units": 1 },
+          { "questId": "f5", "dayKey": "2026-01-05", "units": 1 },
+          { "questId": "f6", "dayKey": "2026-01-06", "units": 1 },
+          { "questId": "f7", "dayKey": "2026-01-07", "units": 1 },
+          { "questId": "f8", "dayKey": "2026-01-08", "units": 1 },
+          { "questId": "f9", "dayKey": "2026-01-09", "units": 1 },
+          { "questId": "f10", "dayKey": "2026-01-10", "units": 1 }
         ],
         "pausePeriods": []
       },
@@ -166,7 +172,7 @@
         "horizonExtensionDays": 0,
         "paceStatus": "complete",
         "usingBuffer": false,
-        "elapsedDays": 6
+        "elapsedDays": 11
       }
     }
   ]

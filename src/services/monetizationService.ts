@@ -112,8 +112,58 @@ export function computeAnnualSavingsPercent(monthlyPrice: number, annualPrice: n
 export function getPricingByCountry(countryCode?: string): PricingTierData {
   const code = (countryCode || "").toUpperCase();
 
-  // Tier 3: Emerging economies
-  const tier3Countries = ["IN", "ID", "VN", "PH", "PK", "BD", "NG", "KE", "EG", "GH"];
+  // India: localized INR sachet pricing (Google Play / UPI-aligned)
+  if (code === "IN") {
+    const monthlyRaw = 99;
+    const annualRaw = 799;
+    const annualSavings = computeAnnualSavingsPercent(monthlyRaw, annualRaw);
+    return {
+      tierNumber: 3,
+      currencySymbol: "₹",
+      currencyCode: "INR",
+      annualSavingsPercent: annualSavings,
+      annual: {
+        tier: "annual_covenant",
+        id: "kinetic_pro_annual_in",
+        name: "Pro Annual",
+        cadenceLabel: "year",
+        displayPrice: "₹799",
+        rawPrice: annualRaw,
+        perDayPrice: "₹2.19",
+        perWeekPrice: "₹15.37",
+        perMonthEquivalent: "₹67/mo",
+        savingsBadge: `Save ${annualSavings}%`,
+        billedNote: "Renews annually at ₹799/yr. Cancel anytime.",
+      },
+      monthly: {
+        tier: "monthly_operator",
+        id: "kinetic_pro_monthly_in",
+        name: "Pro Monthly",
+        cadenceLabel: "month",
+        displayPrice: "₹99",
+        rawPrice: monthlyRaw,
+        perDayPrice: "₹3.30",
+        perWeekPrice: "₹22.85",
+        billedNote: "Renews monthly at ₹99/mo. Cancel anytime.",
+      },
+      lifetime: {
+        tier: "lifetime_sovereign",
+        id: "kinetic_pro_lifetime_in",
+        name: "Lifetime Access",
+        cadenceLabel: "one-time",
+        displayPrice: "₹1,999",
+        rawPrice: 1999,
+        perDayPrice: "₹0",
+        perWeekPrice: "₹0",
+        savingsBadge: "One-Time Purchase",
+        billedNote: "Single payment. No subscription renewals.",
+        isOneTime: true,
+      },
+    };
+  }
+
+  // Tier 3: Emerging economies (excluding India, handled in INR above)
+  const tier3Countries = ["ID", "VN", "PH", "PK", "BD", "NG", "KE", "EG", "GH"];
   // Tier 2: Mid economies
   const tier2Countries = ["BR", "MX", "PL", "TR", "AR", "CO", "ZA", "TH", "MY", "CL", "RO"];
 
@@ -379,8 +429,10 @@ export function getEffectiveEntitlements(
     hasProAccess,
     horizonDays: hasProAccess ? PRO_HORIZON_DAYS : FREE_HORIZON_DAYS,
     flexDays: hasProAccess ? PRO_FLEX_DAYS : FREE_FLEX_DAYS,
-    canUseCloudSync: hasProAccess,
+    // Basic cloud sync + JSON export always remain free (Section 15 Decision #1)
+    canUseCloudSync: true,
     canUseAutoRebalance: hasProAccess,
+    // Gates future goal-level pause windows (currently labeled "Planned" in UI)
     canUsePauseMode: hasProAccess,
     canUseForecastScrubbing: hasProAccess,
     reverseTrial,
@@ -487,7 +539,7 @@ export function applyServerEntitlementRow(
  * the local cache. Falls back silently to the cached state when offline.
  */
 export async function syncServerEntitlements(userId: string): Promise<SubscriptionState> {
-  if (!userId || userId === "dev-mock-user") {
+  if (!userId || (import.meta.env.DEV && userId === "dev-mock-user")) {
     return getSubscriptionState();
   }
   try {

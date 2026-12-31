@@ -25,31 +25,31 @@ type ComparisonRow = {
   kineticText: string;
 };
 
-// 4 high-signal, punchy comparison criteria (reduced basis for instant clarity on both mobile and PC)
+// 4 concrete differentiators grounded in real product specs vs. traditional streak/checklist apps
 const comparisons: ComparisonRow[] = [
   {
-    basis: "When life happens (missed day)",
-    subBasis: "Illness, late flights, emergencies",
-    otherText: "Resets streak to Day 0 (guilt & churn)",
-    kineticText: "±10% trajectory buffer absorbs it (vector unbroken)",
+    basis: "When you miss a day",
+    subBasis: "Illness, travel, late nights",
+    otherText: "Resets your streak to Day 0",
+    kineticText: "Covered inside ±10% flex days (no reset)",
   },
   {
-    basis: "Daily task load",
-    subBasis: "Cognitive overhead & willpower",
-    otherText: "Endless 15–20 item checklist overwhelm",
-    kineticText: "Strict 1 Focus + 2 Routines (<2 min execution)",
+    basis: "Daily workload",
+    subBasis: "Avoiding burnout & clutter",
+    otherText: "10–20 overdue tasks piling up",
+    kineticText: "1 primary focus + up to 5 simple routines",
   },
   {
-    basis: "Core metric of progress",
-    subBasis: "Static count vs cumulative pace",
-    otherText: "Static binary streak counters",
-    kineticText: "Buffered 90-day goal trajectory",
+    basis: "How progress is measured",
+    subBasis: "Deadline vs. endless count",
+    otherText: "Counts unbroken attendance only",
+    kineticText: "Live finish date + cumulative days done",
   },
   {
-    basis: "Data & portability",
-    subBasis: "Cloud sync & export",
-    otherText: "Cloud lock-in or data harvesting",
-    kineticText: "Private cloud sync + JSON export anytime",
+    basis: "Breaks & data ownership",
+    subBasis: "Flexibility & portability",
+    otherText: "Guilt reminders or locked data",
+    kineticText: "Pause routines, cloud sync + JSON export anytime",
   },
 ];
 
@@ -64,13 +64,13 @@ export default function ComparisonTable({ onSelectPlan }: ComparisonTableProps) 
         <div className="mb-6 sm:mb-8 max-w-2xl text-left">
           <MysteriousClipReveal direction="horizontal" duration={0.8} showLaserGlint={true}>
             <h2 className="text-2xl sm:text-4xl font-display font-bold tracking-tight text-foreground">
-              A different way to stay consistent
+              Built against what you&apos;ve already tried
             </h2>
           </MysteriousClipReveal>
 
           <AtmosphericLift yOffset={14} delay={0.15}>
             <p className="mt-2 text-[13px] sm:text-sm text-muted-foreground leading-relaxed max-w-xl">
-              See how a buffered goal compares to a rigid daily streak counter.
+              See how Kinetic compares to streak-based habit apps and crowded daily checklists.
             </p>
           </AtmosphericLift>
         </div>
@@ -119,7 +119,7 @@ export default function ComparisonTable({ onSelectPlan }: ComparisonTableProps) 
                         <RiCloseLine className="size-3" aria-hidden />
                       </span>
                       <span className="text-[12px] font-mono text-muted-foreground">
-                        Static Streaks
+                        Unbroken Streaks
                       </span>
                     </div>
                     <span className="text-[12px] text-muted-foreground leading-snug">
@@ -134,7 +134,7 @@ export default function ComparisonTable({ onSelectPlan }: ComparisonTableProps) 
                         <RiCheckLine className="size-3 stroke-[2.5]" aria-hidden />
                       </span>
                       <span className="text-[12px] font-mono font-bold text-foreground">
-                        Trajectory Engine
+                        Buffered Goal
                       </span>
                     </div>
                     <span className="text-[12px] font-semibold text-foreground leading-snug">
@@ -157,7 +157,7 @@ export default function ComparisonTable({ onSelectPlan }: ComparisonTableProps) 
               className="w-full min-h-[44px] text-xs font-display font-semibold shadow-elevated bg-foreground text-background hover:bg-foreground/90 active:scale-[0.98] rounded-[12px] group whitespace-nowrap"
               onClick={() => onSelectPlan?.("Kinetic")}
             >
-              <span>Start My 90 Days</span>
+              <span>Start Free Today</span>
               <RiArrowRightLine className="size-3.5 ml-1.5 transition-transform duration-200 group-hover:translate-x-1" />
             </Button>
           </div>
@@ -183,10 +183,10 @@ export default function ComparisonTable({ onSelectPlan }: ComparisonTableProps) 
                         <Flame className="size-3.5 sm:size-4 text-muted-foreground" aria-hidden="true" />
                       </div>
                       <span className="text-xs sm:text-sm font-display font-semibold text-muted-foreground">
-                        Other Habit Apps
+                        Conventional Apps
                       </span>
                       <span className="text-[12px] font-mono text-muted-foreground">
-                        Static Streaks
+                        Unbroken Streaks
                       </span>
                     </div>
                   </TableHead>
@@ -201,7 +201,7 @@ export default function ComparisonTable({ onSelectPlan }: ComparisonTableProps) 
                         Kinetic
                       </span>
                       <span className="text-[12px] font-mono font-bold tracking-wider uppercase px-2.5 py-0.5 rounded bg-foreground text-background">
-                        Trajectory Engine
+                        Buffered Goal
                       </span>
                     </div>
                   </TableHead>
@@ -262,7 +262,7 @@ export default function ComparisonTable({ onSelectPlan }: ComparisonTableProps) 
                       disabled
                       className="w-full text-xs font-display font-medium min-h-[44px] bg-muted text-muted-foreground border-border whitespace-nowrap"
                     >
-                      <span>Static Streaks</span>
+                      <span>Unbroken Streaks</span>
                     </Button>
                   </TableCell>
                   <TableCell className="py-4 px-2.5 sm:px-4 text-center align-middle bg-foreground/[0.06] dark:bg-foreground/[0.04] border-l border-foreground/15 dark:border-foreground/10">
@@ -275,7 +275,7 @@ export default function ComparisonTable({ onSelectPlan }: ComparisonTableProps) 
                       className="w-full text-xs font-display font-semibold bg-foreground text-background hover:bg-foreground/90 min-h-[44px] active:scale-[0.98] group whitespace-nowrap shadow-elevated"
                       onClick={() => onSelectPlan?.("Kinetic")}
                     >
-                      <span>Start My 90 Days</span>
+                      <span>Start Free Today</span>
                       <RiArrowRightLine className="size-3.5 ml-1 hidden sm:inline transition-transform duration-200 group-hover:translate-x-1" aria-hidden="true" />
                     </Button>
                   </TableCell>

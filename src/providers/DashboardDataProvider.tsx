@@ -11,7 +11,7 @@ import { getEffectiveEntitlements, getSubscriptionState } from '@/services/monet
 import {
   ackPendingWidgetCompletions,
   buildWidgetSnapshot,
-  getPendingWidgetCompletions,
+  getPendingWidgetCompletionEvents,
   syncWidgetSnapshot,
 } from '@/services/widgetBridge';
 
@@ -34,10 +34,12 @@ interface DashboardDataProviderProps {
 
 export function DashboardDataProvider({ userId, timezone, children }: DashboardDataProviderProps) {
   const value = useDashboardData(userId, timezone);
+  const latestValueRef = useRef(value);
+  latestValueRef.current = value;
   const { profile, updateProfile } = useAuth();
   const flushingRef = useRef(false);
   const persistedMissingTargetRef = useRef<string | null>(null);
-  const [flushSettled, setFlushSettled] = useState(false);
+  const [flushRevision, setFlushRevision] = useState(0);
   const [prefRevision, setPrefRevision] = useState(0);
 
   useEffect(() => {
@@ -47,16 +49,20 @@ export function DashboardDataProvider({ userId, timezone, children }: DashboardD
   }, []);
 
   const flushWidgetCompletions = useCallback(async (): Promise<boolean> => {
-    if (!userId || value.loading || flushingRef.current) return false;
+    const current = latestValueRef.current;
+    if (!userId || current.loading || flushingRef.current) return false;
     if (!Capacitor.isNativePlatform() || Capacitor.getPlatform() !== 'android') {
-      setFlushSettled(true);
+      setFlushRevision((rev) => rev + 1);
       return false;
     }
 
     flushingRef.current = true;
     try {
-      const pendingIds = await getPendingWidgetCompletions();
-      const quests = Array.isArray(value.state?.quests) ? value.state.quests : [];
+      const pendingEvents = await getPendingWidgetCompletionEvents();
+      const pendingIds = pendingEvents.map((e) => e.id);
+      const quests = Array.isArray(latestValueRef.current.state?.quests)
+        ? latestValueRef.current.state.quests
+        : [];
       const openValidIds = pendingIds.filter((id) => {
         const target = quests.find((q) => q && q.id === id);
         return Boolean(target && !target.completed && !target.failed);
@@ -71,7 +77,19 @@ export function DashboardDataProvider({ userId, timezone, children }: DashboardD
       }
 
       if (openValidIds.length > 0) {
-        await value.completeQuests(openValidIds, { flushNow: true });
+        const completionMetaById: Record<string, { completedAt?: string; dayKey?: string }> = {};
+        for (const evt of pendingEvents) {
+          if (openValidIds.includes(evt.id) && (evt.completedAt || evt.dayKey)) {
+            completionMetaById[evt.id] = {
+              completedAt: evt.completedAt,
+              dayKey: evt.dayKey,
+            };
+          }
+        }
+        await latestValueRef.current.completeQuests(openValidIds, {
+          flushNow: true,
+          completionMetaById,
+        });
         // Acknowledge pending widget completions ONLY after server sync confirms queue is drained
         const remaining = await readPendingCompletionsQueue(userId);
         const syncedIds = openValidIds.filter(
@@ -85,14 +103,15 @@ export function DashboardDataProvider({ userId, timezone, children }: DashboardD
       return false;
     } finally {
       flushingRef.current = false;
-      setFlushSettled(true);
+      setFlushRevision((rev) => rev + 1);
     }
-  }, [userId, value]);
+  }, [userId]);
 
-  // Apply any task completions tapped directly on the Android Home Screen Widget
+  // Apply any task completions tapped directly on the Android Home Screen Widget once initial load settles
   useEffect(() => {
+    if (!userId || value.loading) return;
     void flushWidgetCompletions();
-  }, [flushWidgetCompletions]);
+  }, [userId, value.loading, flushWidgetCompletions]);
 
   useEffect(() => {
     if (!Capacitor.isNativePlatform() || Capacitor.getPlatform() !== 'android') return;
@@ -101,12 +120,12 @@ export function DashboardDataProvider({ userId, timezone, children }: DashboardD
       if (isActive) {
         void flushWidgetCompletions().then((didApply) => {
           if (!didApply) {
-            return value.reload();
+            return latestValueRef.current.reload();
           }
           return undefined;
         });
       } else {
-        void value.flushPendingWrites();
+        void latestValueRef.current.flushPendingWrites();
       }
     }).then((handle) => {
       activeListener = handle;
@@ -114,7 +133,7 @@ export function DashboardDataProvider({ userId, timezone, children }: DashboardD
     return () => {
       void activeListener?.remove();
     };
-  }, [flushWidgetCompletions, value]);
+  }, [flushWidgetCompletions]);
 
   // Phase A Rule 1: If a goal exists without a persisted target date, compute
   // startDate + H once from creation/start anchor and persist it so deadlines
@@ -171,7 +190,7 @@ export function DashboardDataProvider({ userId, timezone, children }: DashboardD
 
   // Push latest canonical snapshot to Android Home Screen Widgets only after any pending flush completes
   useEffect(() => {
-    if (!userId || value.loading || !value.todayStr || !flushSettled || flushingRef.current) return;
+    if (!userId || value.loading || !value.todayStr || flushRevision === 0 || flushingRef.current) return;
     const tz = timezone || profile?.timezone || 'UTC';
     const systemPrefs = loadSystemPreferences();
     const fallbackStart =
@@ -205,7 +224,7 @@ export function DashboardDataProvider({ userId, timezone, children }: DashboardD
     profile?.primary_goal_target_date,
     profile?.goal_pauses,
     prefRevision,
-    flushSettled,
+    flushRevision,
   ]);
 
   return (

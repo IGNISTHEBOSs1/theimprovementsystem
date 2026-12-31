@@ -8,6 +8,7 @@ import {
   Eye,
   EyeOff,
   ArrowLeft,
+  ArrowRight,
   Sun,
   Moon,
   Monitor,
@@ -15,6 +16,7 @@ import {
   ShieldCheck,
   Layers,
   KeyRound,
+  LogIn,
   AlertCircle,
   CheckCircle2,
 } from "lucide-react";
@@ -33,12 +35,14 @@ import {
 } from "@/lib/authRateLimit";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "@/hooks/use-toast";
 import { SystemLogo } from "@/components/branding/Logo";
 import { TrajectoryPreview } from "@/components/auth/TrajectoryPreview";
 import { AtomDemo } from "@/components/ui/loading-screen";
+import { WaitChecklist } from "@/components/ui/wait-checklist";
 import { TIS_SPRINGS } from "@/lib/motion-tokens";
 import { cn } from "@/lib/utils";
 
@@ -62,23 +66,29 @@ interface FieldErrors {
 interface PendingOnboardingSummary {
   signatureName: string;
   hasPlan: boolean;
+  horizonDays: number;
+  routineCount: number;
 }
 
 function readPendingOnboarding(): PendingOnboardingSummary {
   try {
     const raw = localStorage.getItem("kinetic_pending_onboarding");
-    if (!raw) return { signatureName: "", hasPlan: false };
+    if (!raw) return { signatureName: "", hasPlan: false, horizonDays: 30, routineCount: 0 };
     const parsed = JSON.parse(raw);
     const signatureName =
       parsed && typeof parsed.signatureName === "string"
         ? parsed.signatureName.trim()
         : "";
     const hasPlan = Boolean(
-      parsed && (parsed.primaryGoal || signatureName || parsed.timezone),
+      parsed && (parsed.primaryGoal || parsed.primaryFocus || signatureName || parsed.timezone),
     );
-    return { signatureName, hasPlan };
+    const horizonDays = parsed?.horizonDays === 90 ? 90 : 30;
+    const routineCount = Array.isArray(parsed?.supportingRoutines)
+      ? parsed.supportingRoutines.length
+      : 0;
+    return { signatureName, hasPlan, horizonDays, routineCount };
   } catch {
-    return { signatureName: "", hasPlan: false };
+    return { signatureName: "", hasPlan: false, horizonDays: 30, routineCount: 0 };
   }
 }
 
@@ -108,13 +118,13 @@ const VALUE_PILLARS = [
   },
   {
     icon: ShieldCheck,
-    title: "±10% Safety Buffer",
-    detail: "9 flex days absorb off-days without a reset.",
+    title: "Built-in Flex Days",
+    detail: "3 flex days on 30-day goals, 9 on 90-day goals.",
   },
   {
     icon: Layers,
-    title: "Hybrid Storage",
-    detail: "Zero ad trackers. Fast browser cache + HTTPS cloud sync.",
+    title: "Syncs privately",
+    detail: "No ad trackers. Fast local cache + HTTPS cloud sync.",
   },
 ] as const;
 
@@ -255,6 +265,7 @@ const Auth = () => {
     const humanCheck = validateHumanSubmission({
       honeypotValue: honeypot,
       formOpenedAtMs: formOpenedAtRef.current,
+      minInteractionMs: mode === "signin" ? 0 : undefined,
     });
     if (!humanCheck.ok) {
       playError();
@@ -293,9 +304,6 @@ const Auth = () => {
     setLoading(true);
 
     if (mode === "signup") {
-      localStorage.removeItem("the-system-game-state");
-      localStorage.removeItem("the-system-achievements");
-      localStorage.removeItem("pomodoro-state");
       const { error } = await signUp(email, password, username.trim());
       setCooldownSeconds(getClientAuthLockoutSeconds("signup"));
       if (error) {
@@ -322,8 +330,30 @@ const Auth = () => {
 
   if (authLoading) {
     return (
-      <div className="min-h-dvh bg-background flex items-center justify-center">
-        <AtomDemo />
+      <div className="min-h-dvh bg-background text-foreground flex flex-col items-center justify-center gap-5 px-5 select-none">
+        <AtomDemo size={44} />
+        <WaitChecklist
+          steps={["Checking session", "Loading account", "Opening Kinetic"]}
+          label="Checking session"
+        />
+      </div>
+    );
+  }
+
+  const isEnteringWorkspace =
+    googleLoading || (loading && (mode === "signin" || mode === "signup"));
+
+  if (isEnteringWorkspace) {
+    const enteringSteps = googleLoading
+      ? ["Opening Google", "Verifying account", "Opening Kinetic"]
+      : mode === "signin"
+        ? ["Checking details", "Loading profile", "Opening Home"]
+        : ["Creating account", "Setting workspace", "Starting setup"];
+
+    return (
+      <div className="min-h-dvh bg-background text-foreground flex flex-col items-center justify-center gap-5 px-5 select-none">
+        <AtomDemo size={44} />
+        <WaitChecklist steps={enteringSteps} label="Entering Kinetic" />
       </div>
     );
   }
@@ -375,18 +405,17 @@ const Auth = () => {
                   Kinetic
                 </span>
                 <span className="text-[13px] text-muted-foreground font-medium">
-                  Personal Trajectory Engine
+                  Daily goal tracker
                 </span>
               </div>
             </div>
 
-            <h1 className="font-bold text-3xl xl:text-4xl text-foreground leading-[1.15] text-balance break-words min-w-0">
-              Deterministic momentum.{" "}
-              <span className="text-muted-foreground font-medium">Zero noise.</span>
+            <h1 className="text-impact-title font-bold text-foreground text-balance break-words min-w-0">
+              Miss a day.{" "}
+              <span className="text-muted-foreground font-medium">Keep your goal.</span>
             </h1>
             <p className="text-sm text-muted-foreground leading-relaxed max-w-md text-pretty">
-              One daily focus, up to five habits, and a built-in ±10% safety buffer when
-              schedules shift.
+              One daily focus, up to five routines, and built-in flex days when life gets busy.
             </p>
           </div>
 
@@ -442,47 +471,36 @@ const Auth = () => {
               )
             ) : null}
 
-            {/* Unified Spring-Sliding Theme Switcher */}
-            <div
-              role="group"
-              aria-label="Color theme"
-              className="inline-flex items-center gap-0.5 p-1 rounded-[12px] bg-card border border-border ml-auto"
-            >
-              {(
-                [
-                  { id: "light", label: "Light palette", icon: Sun },
-                  { id: "dark", label: "Dark palette", icon: Moon },
-                  { id: "system", label: "Auto palette", icon: Monitor },
-                ] as const
-              ).map(({ id, label, icon: Icon }) => {
-                const active = themeMode === id;
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() => setThemeMode(id)}
-                    aria-label={label}
-                    aria-pressed={active}
-                    title={label}
-                    className={cn(
-                      "relative min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-[13px] transition-colors cursor-pointer active:scale-[0.97] disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                      active
-                        ? "text-background"
-                        : "text-muted-foreground hover:text-foreground",
-                    )}
-                  >
-                    {active && (
-                      <motion.div
-                        layoutId="auth-theme-pill"
-                        className="absolute inset-0 rounded-xl bg-foreground shadow-xs"
-                        transition={prefersReduced ? { duration: 0.01 } : TIS_SPRINGS.snap}
-                      />
-                    )}
-                    <Icon className="size-3.5 relative z-10" aria-hidden="true" />
-                  </button>
-                );
-              })}
-            </div>
+            {/* Unified Pill-Shaped Spring Theme Switcher */}
+            <SegmentedControl
+              kind="radiogroup"
+              layoutId="auth-theme-pill"
+              ariaLabel="Color theme"
+              fullWidth={false}
+              className="ml-auto"
+              value={themeMode}
+              onChange={(val) => setThemeMode(val)}
+              options={[
+                {
+                  value: "light",
+                  ariaLabel: "Light palette",
+                  title: "Light palette",
+                  icon: <Sun className="size-3.5" aria-hidden="true" />,
+                },
+                {
+                  value: "dark",
+                  ariaLabel: "Dark palette",
+                  title: "Dark palette",
+                  icon: <Moon className="size-3.5" aria-hidden="true" />,
+                },
+                {
+                  value: "system",
+                  ariaLabel: "Auto palette",
+                  title: "Auto palette",
+                  icon: <Monitor className="size-3.5" aria-hidden="true" />,
+                },
+              ]}
+            />
           </div>
 
           {/* Main Card Surface — Hairline Woodsmoke Card */}
@@ -499,16 +517,16 @@ const Auth = () => {
                   </div>
 
                   <h2 className="font-bold text-[20px] text-foreground leading-snug text-balance">
-                    Deterministic momentum.{" "}
-                    <span className="text-muted-foreground font-normal">Zero noise.</span>
+                    Miss a day.{" "}
+                    <span className="text-muted-foreground font-normal">Keep your goal.</span>
                   </h2>
                   <p className="text-[13px] sm:text-[15px] text-muted-foreground leading-relaxed max-w-xs mx-auto text-pretty">
-                    One focus, up to five daily routines, and a ±10% buffer so off-days never erase
+                    One focus, up to five daily routines, and flex days so off-days never erase
                     your progress.
                   </p>
                 </div>
 
-                {/* 3 Value Pillars with Tangerine Accents */}
+                {/* 3 Value Pillars */}
                 <div className="divide-y divide-border/50 border-y border-border/50">
                   {VALUE_PILLARS.map(({ icon: Icon, title, detail }) => (
                     <div key={title} className="flex items-center gap-3.5 py-3">
@@ -535,9 +553,10 @@ const Auth = () => {
                       playClick();
                       navigate("/onboarding");
                     }}
-                    className="w-full min-h-[48px] rounded-[12px] text-[15px] font-semibold whitespace-nowrap"
+                    className="w-full min-h-[48px] rounded-[12px] text-[15px] font-semibold gap-2 whitespace-nowrap"
                   >
-                    Get Started
+                    <span>Get Started</span>
+                    <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
                   </Button>
 
                   <Button
@@ -548,9 +567,10 @@ const Auth = () => {
                       playClick();
                       switchMode("signin");
                     }}
-                    className="w-full min-h-[48px] rounded-[12px] text-[15px] font-medium whitespace-nowrap"
+                    className="w-full min-h-[48px] rounded-[12px] text-[15px] font-medium gap-2 whitespace-nowrap"
                   >
-                    Log in to existing account
+                    <LogIn className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                    <span>Log in to existing account</span>
                   </Button>
                 </div>
               </div>
@@ -570,15 +590,17 @@ const Auth = () => {
                       ? "Welcome Back"
                       : mode === "signup"
                         ? pendingInfo.hasPlan
-                          ? "Save your 90-day plan"
+                          ? `Save your ${pendingInfo.horizonDays}-day plan`
                           : "Create Account"
                         : "Reset Password"}
                   </h2>
                   <p className="text-[13px] text-muted-foreground text-pretty">
                     {mode === "signin"
-                      ? "Sign in to continue your personal progress."
+                      ? "Sign in to pick up right where you left off."
                       : mode === "signup"
-                        ? "Sync your focus and daily routines securely."
+                        ? pendingInfo.hasPlan
+                          ? `Goal, today's focus, and ${pendingInfo.routineCount} routine${pendingInfo.routineCount === 1 ? "" : "s"} ready to save.`
+                          : "Create your account — next we'll set 1 goal, today's focus, and optional routines."
                         : "Enter your email for password reset instructions."}
                   </p>
 
@@ -588,54 +610,27 @@ const Auth = () => {
                       className="inline-flex items-center gap-1.5 rounded-full bg-kinetic/12 px-3 py-1 text-[13px] font-medium text-kinetic-ink whitespace-nowrap"
                     >
                       <CheckCircle2 className="size-3.5 shrink-0" aria-hidden="true" />
-                      <span>Plan calibrated, save to begin</span>
+                      <span>Ready to save</span>
                     </div>
                   )}
                 </div>
 
-                {/* Unified Segmented Mode Switcher */}
+                {/* Unified Pill Segmented Mode Switcher */}
                 {mode !== "reset" && (
                   <div className="px-5 py-2.5 border-b border-border/80 bg-muted/20">
-                    <div
-                      role="tablist"
-                      aria-label="Authentication mode"
-                      className="flex p-1 gap-1 rounded-2xl bg-muted/60 border border-border/80"
-                    >
-                      {(["signin", "signup"] as const).map((m) => {
-                        const active = mode === m;
-                        return (
-                          <button
-                            key={m}
-                            type="button"
-                            role="tab"
-                            aria-selected={active}
-                            onClick={() => {
-                              playClick();
-                              switchMode(m);
-                            }}
-                            className={cn(
-                              "flex-1 min-h-[44px] px-3 rounded-[12px] text-[13px] font-medium transition-colors relative cursor-pointer active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                              active
-                                ? "text-foreground font-semibold"
-                                : "text-muted-foreground hover:text-foreground",
-                            )}
-                          >
-                            {active && (
-                              <motion.div
-                                layoutId="auth-tab"
-                                className="absolute inset-0 rounded-[12px] bg-card"
-                                transition={
-                                  prefersReduced ? { duration: 0.01 } : TIS_SPRINGS.snap
-                                }
-                              />
-                            )}
-                            <span className="relative z-10">
-                              {m === "signin" ? "Log In" : "Create Account"}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
+                    <SegmentedControl
+                      layoutId="auth-tab"
+                      ariaLabel="Authentication mode"
+                      value={mode === "signin" ? "signin" : "signup"}
+                      onChange={(m) => {
+                        playClick();
+                        switchMode(m);
+                      }}
+                      options={[
+                        { value: "signin", label: "Log In" },
+                        { value: "signup", label: "Create Account" },
+                      ]}
+                    />
                   </div>
                 )}
 
@@ -848,28 +843,29 @@ const Auth = () => {
                         {mode === "signup" && (
                           <Button
                             type="button"
-                            variant="ghost"
+                            variant="outline"
                             size="sm"
                             onClick={handleGeneratePassword}
                             title="Generate a strong random password"
-                            className="h-auto min-h-[44px] px-2.5 py-1 -mr-2 rounded-[12px] text-[13px] text-kinetic-ink hover:bg-muted whitespace-nowrap"
+                            className="relative min-h-[36px] px-3 py-1 rounded-[12px] text-[12px] text-foreground whitespace-nowrap before:absolute before:-inset-1 before:content-['']"
                           >
-                            <KeyRound className="size-3.5" aria-hidden="true" />
-                            <span>Generate password</span>
+                            <KeyRound className="size-3.5 shrink-0 text-kinetic-ink" aria-hidden="true" />
+                            <span>Generate</span>
                           </Button>
                         )}
                         {mode === "signin" && (
                           <Button
                             type="button"
-                            variant="ghost"
+                            variant="outline"
                             size="sm"
                             onClick={() => {
                               playClick();
                               switchMode("reset");
                             }}
-                            className="h-auto min-h-[44px] px-2.5 py-1 -mr-2 rounded-[12px] text-[13px] text-kinetic-ink hover:bg-muted whitespace-nowrap"
+                            className="relative min-h-[36px] px-3 py-1 rounded-[12px] text-[12px] text-foreground whitespace-nowrap before:absolute before:-inset-1 before:content-['']"
                           >
-                            Forgot password?
+                            <span>Forgot password?</span>
+                            <ArrowRight className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
                           </Button>
                         )}
                       </div>
@@ -973,21 +969,26 @@ const Auth = () => {
                     size="lg"
                     loading={loading}
                     disabled={loading || googleLoading || cooldownSeconds > 0 || (mode === "signup" && !acceptedLegal)}
-                    className="w-full min-h-[50px] rounded-[12px] text-sm font-semibold whitespace-nowrap"
+                    className="w-full min-h-[50px] rounded-[12px] text-sm font-semibold gap-2 whitespace-nowrap"
                   >
-                    {loading
-                      ? mode === "signin"
-                        ? "Logging in…"
-                        : mode === "reset"
-                          ? "Sending link…"
-                          : "Creating account…"
-                      : cooldownSeconds > 0
-                        ? `Try again in ${cooldownSeconds}s`
-                        : mode === "signin"
-                          ? "Log In"
+                    <span>
+                      {loading
+                        ? mode === "signin"
+                          ? "Logging in…"
                           : mode === "reset"
-                            ? "Send Reset Link"
-                            : "Create Account"}
+                            ? "Sending link…"
+                            : "Creating account…"
+                        : cooldownSeconds > 0
+                          ? `Try again in ${cooldownSeconds}s`
+                          : mode === "signin"
+                            ? "Log In"
+                            : mode === "reset"
+                              ? "Send Reset Link"
+                              : "Create Account"}
+                    </span>
+                    {!loading && cooldownSeconds === 0 && (
+                      <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
+                    )}
                   </Button>
                 </form>
               </>
@@ -995,7 +996,7 @@ const Auth = () => {
           </div>
 
           <div className="text-center text-[13px] text-muted-foreground mt-5 space-y-1.5">
-            <p className="text-pretty">A quiet operating system for deliberate growth.</p>
+            <p className="text-pretty">One focus a day. Built-in flex when life happens.</p>
             <nav
               aria-label="Legal links"
               className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[13px]"

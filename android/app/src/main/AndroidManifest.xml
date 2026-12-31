@@ -64,12 +64,15 @@
         </provider>
 
         <receiver
+            android:name=".widgets.KineticWidgetToggleReceiver"
+            android:exported="false" />
+
+        <receiver
             android:name=".widgets.KineticBufferWidgetProvider"
             android:label="@string/widget_buffer_label"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                <action android:name="com.kinetic.app.WIDGET_ACTION_TOGGLE_TASK" />
                 <action android:name="android.intent.action.DATE_CHANGED" />
                 <action android:name="android.intent.action.TIME_SET" />
                 <action android:name="android.intent.action.TIMEZONE_CHANGED" />
@@ -85,7 +88,6 @@
             android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                <action android:name="com.kinetic.app.WIDGET_ACTION_TOGGLE_TASK" />
                 <action android:name="android.intent.action.DATE_CHANGED" />
                 <action android:name="android.intent.action.TIME_SET" />
                 <action android:name="android.intent.action.TIMEZONE_CHANGED" />

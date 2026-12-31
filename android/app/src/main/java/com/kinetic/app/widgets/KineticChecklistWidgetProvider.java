@@ -72,10 +72,7 @@ public class KineticChecklistWidgetProvider extends AppWidgetProvider {
     public void onReceive(Context context, Intent intent) {
         super.onReceive(context, intent);
         String action = intent != null ? intent.getAction() : null;
-        if (WidgetStorage.ACTION_TOGGLE_TASK.equals(action)) {
-            String taskId = intent.getStringExtra(WidgetStorage.EXTRA_TASK_ID);
-            WidgetStorage.toggleTaskCompletion(context, taskId);
-        } else if (Intent.ACTION_DATE_CHANGED.equals(action)
+        if (Intent.ACTION_DATE_CHANGED.equals(action)
                 || Intent.ACTION_TIME_CHANGED.equals(action)
                 || Intent.ACTION_TIMEZONE_CHANGED.equals(action)) {
             WidgetStorage.broadcastRefreshAll(context);
@@ -193,7 +190,7 @@ public class KineticChecklistWidgetProvider extends AppWidgetProvider {
                     TOGGLE_IDS[i],
                     WidgetStorage.buildTogglePendingIntent(
                             context,
-                            KineticChecklistWidgetProvider.class,
+                            KineticWidgetToggleReceiver.class,
                             id,
                             4000 + Math.abs(id.hashCode() % 10000)
                     )

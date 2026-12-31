@@ -46,7 +46,7 @@ function defaultShowUndoToast(
     ),
     {
       duration: descriptor.duration,
-      position: "bottom-center",
+      position: "top-center",
       unstyled: true,
     },
   );
@@ -112,4 +112,35 @@ export async function executeCompletionWithUndo({
   );
 
   return true;
+}
+
+export function showRescheduleUndoNotification(params: {
+  questTitle?: string;
+  destinationLabel: string;
+  onUndo: () => Promise<void> | void;
+}): void {
+  let undone = false;
+  const label = params.questTitle?.trim() || "Routine";
+
+  sonnerToast.custom(
+    (toastId) => (
+      <TaskNotification
+        variant="reschedule"
+        statusLabel={`Moved to ${params.destinationLabel}`}
+        taskName={label}
+        onUndo={() => {
+          if (undone) return;
+          undone = true;
+          sonnerToast.dismiss(toastId);
+          void triggerHaptic("light");
+          void params.onUndo();
+        }}
+      />
+    ),
+    {
+      duration: COMPLETION_UNDO_WINDOW_MS,
+      position: "top-center",
+      unstyled: true,
+    },
+  );
 }
