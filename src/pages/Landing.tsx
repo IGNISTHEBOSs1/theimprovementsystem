@@ -1,10 +1,11 @@
-import { useState, useRef, useEffect, useCallback } from 'react';
+import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, useReducedMotion, AnimatePresence, useScroll, useTransform } from 'framer-motion';
 import {
   Target,
   ArrowRight,
   Activity,
+  CalendarOff,
   Check,
   RotateCcw,
   MousePointer,
@@ -28,6 +29,16 @@ import ComparisonTable from '@/components/ui/comparison-table';
 import { Magnetic } from '@/components/ui/magnetic';
 import { useThemeContext } from '@/providers/ThemeProvider';
 import { useSoundEffects } from '@/hooks/useSoundEffects';
+import {
+  BILLING_LIVE,
+  FREE_FLEX_DAYS,
+  FREE_HORIZON_DAYS,
+  PRO_FLEX_DAYS,
+  PRO_HORIZON_DAYS,
+  REVERSE_TRIAL_DAYS,
+  getPricingByCountry,
+} from '@/services/monetizationService';
+import { resolveTimezoneLocation } from '@/lib/timezoneLookup';
 import {
   MysteriousClipReveal,
   AtmosphericLift,
@@ -292,30 +303,63 @@ function TactileThemeToggle() {
   );
 }
 
+const LANDING_SCENARIOS = [
+  {
+    id: '5k',
+    chip: 'Run a 5K',
+    goalTitle: 'Run a 5K in 90 Days',
+    focusTitle: 'Run 25 minutes after work',
+    routine1: '10-minute warm-up & stretch',
+    routine1Duration: '10 min',
+    routine2: 'Set running shoes by the door',
+    routine2Duration: '2 min',
+  },
+  {
+    id: 'ship',
+    chip: 'Ship a project',
+    goalTitle: 'Ship MVP in 90 Days',
+    focusTitle: 'Finish core checkout screen',
+    routine1: '30-min clean code & bug pass',
+    routine1Duration: '30 min',
+    routine2: 'Write tomorrow’s first step',
+    routine2Duration: '3 min',
+  },
+  {
+    id: 'exam',
+    chip: 'Pass an exam',
+    goalTitle: 'Pass Board Exam in 90 Days',
+    focusTitle: 'Solve 40 timed practice questions',
+    routine1: 'Review yesterday’s missed notes',
+    routine1Duration: '15 min',
+    routine2: 'Clear desk & silence phone',
+    routine2Duration: '2 min',
+  },
+] as const;
+
 // -- THE THREE DIFFERENTIATORS ("OUR PRODUCT...") --
 const principles = [
   {
     step: '01',
     title: 'One Main Focus Each Day',
-    what: 'Before checking messages or minor chores, pick the one task that genuinely moves your 90-day goal forward.',
-    why: 'One real milestone done beats fifteen small boxes checked out of guilt.',
+    what: 'Before minor errands or side habits steal your energy, pick the single task that genuinely moves your 30- to 90-day goal.',
+    why: 'One milestone finished moves your target date more than 15 small boxes ticked out of guilt.',
     rule: '1 Focus Cap',
     icon: Target,
   },
   {
     step: '02',
     title: 'Up to Five Simple Routines',
-    what: 'Pair your focus with up to five repeatable daily habits that keep your rhythm steady on busy weeks.',
-    why: 'Even on low-energy days, finishing two routines keeps your momentum moving.',
-    rule: 'Up to 5 Routines',
+    what: 'Pair your focus with up to five repeatable daily anchors—never an endless 20-item checklist that collapses by Week 2.',
+    why: 'Log in under 2 seconds with a 5-second undo or right from Android home-screen widgets.',
+    rule: 'Max 5 Routines',
     icon: Layers,
   },
   {
     step: '03',
-    title: 'Nine Built-In Flex Days',
-    what: 'Across a 90-day cycle, up to 9 flex days absorb illness, travel, and crunch weeks without resetting you to zero.',
-    why: 'Need a breather on a habit? Pause any routine without deleting it.',
-    rule: '10% Flex Budget',
+    title: 'Built-In 10% Flex Days',
+    what: 'Get 3 flex days on 30-day goals (9 on 90-day goals) to absorb sick days, travel, and crunch weeks with zero streak resets.',
+    why: 'Need a breather on one habit? Pause any routine without deleting history.',
+    rule: '±10% Flex Buffer',
     icon: Compass,
   },
 ];
@@ -334,37 +378,37 @@ function PinAndTransformWorkflow() {
   const steps = [
     {
       num: '01',
-      title: 'Pick One Goal & Date',
-      tag: '30, 60, OR 90 DAYS',
-      desc: 'Commit to one concrete goal—like a 5K, an exam, or shipping a project—instead of splitting focus across five resolutions.',
-      metric: 'Clear start & target finish date',
+      title: 'Pick One Goal & Horizon',
+      tag: '30 OR 90 DAYS',
+      desc: 'Commit to one finish-dated goal—a 5K, an exam, or shipping a project—in a quick 3-step setup instead of juggling ten resolutions.',
+      metric: 'Clear start date & target finish date',
       badge: 'Goal Set',
       icon: Target,
     },
     {
       num: '02',
-      title: "Finish Today's Focus",
+      title: 'Slide Today’s Focus Done',
       tag: 'ONE KEY ACTION',
-      desc: 'Each day has one primary task that directly moves your goal forward and keeps your finish date on track.',
-      metric: 'Advances your projected finish date',
+      desc: 'Finish your primary daily step and slide to complete. Missed by mistake? Undo within 5 seconds—no penalty.',
+      metric: 'Updates your projected finish date',
       badge: 'Moves the Needle',
       icon: Zap,
     },
     {
       num: '03',
-      title: 'Back It With Routines',
-      tag: 'UP TO 5 ROUTINES',
-      desc: 'Add small repeatable habits alongside your focus. On packed days, completing two+ routines still holds your daily pace.',
-      metric: 'Steady daily rhythm without burnout',
-      badge: 'Rhythm Held',
+      title: 'Stay Fast With Widgets',
+      tag: 'LOW FRICTION DAILY',
+      desc: 'Check off your focus and up to five routines in app, from Android home-screen widgets, or offline—it syncs when you reconnect.',
+      metric: 'Consistent days without burnout',
+      badge: 'Zero Chore',
       icon: Layers,
     },
     {
       num: '04',
-      title: 'Absorb Life With Flex Days',
-      tag: '10% FLEX BUFFER',
-      desc: "Miss a day from travel, illness, or late work? Your flex budget covers the gap. Yesterday's work stays counted.",
-      metric: 'Projected goal date protected',
+      title: 'Absorb Life & Shift Days',
+      tag: '±10% BUFFER + GUIDE',
+      desc: 'Miss a day from travel or illness? Flex days cover it. When a weekday slips often, Guide spots why and shifts your schedule in one tap.',
+      metric: 'Target finish date stays protected',
       badge: 'No Reset to Zero',
       icon: ShieldCheck,
     },
@@ -704,10 +748,22 @@ export default function Landing() {
   const { scrollYProgress } = useScroll();
 
   // Task Completion State for Live Trajectory Engine
+  const [selectedScenarioId, setSelectedScenarioId] = useState<(typeof LANDING_SCENARIOS)[number]['id']>('5k');
+  const [missedDay, setMissedDay] = useState<boolean>(false);
   const [focusDone, setFocusDone] = useState<boolean>(true);
   const [routine1Done, setRoutine1Done] = useState<boolean>(true);
   const [routine2Done, setRoutine2Done] = useState<boolean>(false);
   const [hoveredStep, setHoveredStep] = useState<number | null>(null);
+
+  const activeScenario = useMemo(
+    () => LANDING_SCENARIOS.find((s) => s.id === selectedScenarioId) ?? LANDING_SCENARIOS[0],
+    [selectedScenarioId],
+  );
+
+  const regionalPricing = useMemo(() => {
+    const loc = resolveTimezoneLocation();
+    return getPricingByCountry(loc.countryCode || undefined);
+  }, []);
 
   // Target element refs for precision human mouse simulation
   const consoleRef = useRef<HTMLDivElement | null>(null);
@@ -717,6 +773,7 @@ export default function Landing() {
   const graphNodeRef = useRef<HTMLDivElement | null>(null);
   const todayCircleRef = useRef<SVGCircleElement | null>(null);
   const velocityBadgeRef = useRef<HTMLDivElement | null>(null);
+  const missBtnRef = useRef<HTMLButtonElement | null>(null);
   const resetBtnRef = useRef<HTMLButtonElement | null>(null);
   const inactivityTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -782,18 +839,22 @@ export default function Landing() {
   // -- TRAJECTORY MATHEMATICS & FIXED PAST CONTINUITY --
   const completedCount = (focusDone ? 1 : 0) + (routine1Done ? 1 : 0) + (routine2Done ? 1 : 0);
 
-  // Dynamic velocity index based on task thrust
-  const todayScore = (focusDone ? 35 : 0) + (routine1Done ? 10 : 0) + (routine2Done ? 10 : 0) + 45;
+  // Dynamic velocity index based on task thrust & optional simulated miss
+  const missPenalty = missedDay ? 8 : 0;
+  const todayScore = Math.max(
+    36,
+    (focusDone ? 35 : 0) + (routine1Done ? 10 : 0) + (routine2Done ? 10 : 0) + 45 - missPenalty,
+  );
   const velocityNum = parseFloat((todayScore / 80).toFixed(2));
-  const velocity = velocityNum.toFixed(2);
-  const isAhead = velocityNum >= 1.05;
-  const isInBuffer = velocityNum >= 0.90 && velocityNum < 1.05;
+  const isAhead = !missedDay && velocityNum >= 1.05;
+  const isInBuffer = velocityNum >= 0.90 || (missedDay && focusDone);
+  const flexLeft = Math.max(0, PRO_FLEX_DAYS - (missedDay ? 1 : 0) - (!focusDone ? 1 : 0));
   const daysMargin = focusDone
     ? routine1Done && routine2Done
-      ? 16
+      ? missedDay ? 4 : 16
       : routine1Done || routine2Done
-      ? 11
-      : 6
+      ? missedDay ? 2 : 11
+      : missedDay ? 0 : 6
     : routine1Done || routine2Done
     ? 1
     : -4;
@@ -815,7 +876,7 @@ export default function Landing() {
   const bufferPolygon = `M ${fixedTodayX},96 C ${fixedTodayX + 60},84 ${endX - 60},40 ${endX},36 L ${endX},72 C ${endX - 60},68 ${fixedTodayX + 60},104 ${fixedTodayX},112 Z`;
 
   // -- 3. ONLY THE CURVED LINE AFTER TODAY MOVES DYNAMICALLY --
-  const projectedEndY = focusDone
+  const baseEndY = focusDone
     ? routine1Done && routine2Done
       ? 39.5
       : routine1Done || routine2Done
@@ -824,9 +885,12 @@ export default function Landing() {
     : routine1Done || routine2Done
     ? 66
     : 74;
+  const projectedEndY = Math.min(71, baseEndY + (missedDay ? 7 : 0));
 
   const ctrl1X = fixedTodayX + 55;
-  const ctrl1Y = fixedTodayY - (fixedTodayY - projectedEndY) * 0.42;
+  const ctrl1Y = missedDay
+    ? fixedTodayY + 12
+    : fixedTodayY - (fixedTodayY - projectedEndY) * 0.42;
   const ctrl2X = endX - 55;
   const ctrl2Y = projectedEndY + 5.5;
   const projectedPath = `M ${fixedTodayX},${fixedTodayY} C ${ctrl1X},${ctrl1Y} ${ctrl2X},${ctrl2Y} ${endX},${projectedEndY}`;
@@ -877,6 +941,7 @@ export default function Landing() {
         startTime = Date.now();
         setVideoElapsedSec(0);
 
+        setMissedDay(false);
         setFocusDone(false);
         setRoutine1Done(false);
         setRoutine2Done(false);
@@ -885,19 +950,19 @@ export default function Landing() {
         setCursorLabel('1 Focus / Day');
 
         const initTarget = getTargetPos(focusBoxRef.current, { x: 300, y: 180 });
-        setSimCursorPos({ x: initTarget.x - 40, y: Math.max(30, initTarget.y - 70) });
+        setSimCursorPos({ x: initTarget.x + 24, y: initTarget.y + 28 });
 
-        await wait(1000);
+        await wait(850);
         if (cancelled) return;
         const focusPos = getTargetPos(focusBoxRef.current, { x: 300, y: 180 });
         setSimCursorPos(focusPos);
 
-        await wait(600);
+        await wait(550);
         if (cancelled) return;
 
         setIsClicking(true);
         setActivePressedTarget('focus');
-        setCursorLabel('Finish Date Locked');
+        setCursorLabel('Finish Date Holds');
         setFocusDone(true);
         await wait(320);
         if (cancelled) return;
@@ -905,73 +970,88 @@ export default function Landing() {
         setIsClicking(false);
         setActivePressedTarget(null);
 
-        await wait(1100);
+        await wait(950);
         if (cancelled) return;
 
-        setCursorLabel('Routine 1 (Warm-up)');
+        setCursorLabel('Test a Miss');
+        const missPos = getTargetPos(missBtnRef.current, { x: 320, y: 170 });
+        setSimCursorPos({ x: missPos.x, y: missPos.y + 6 });
+
+        await wait(550);
+        if (cancelled) return;
+        setIsClicking(true);
+        setActivePressedTarget('miss');
+        setCursorLabel('Flex Covers It');
+        setMissedDay(true);
+        await wait(320);
+        if (cancelled) return;
+        setIsClicking(false);
+        setActivePressedTarget(null);
+
+        await wait(1200);
+        if (cancelled) return;
+
+        setCursorLabel('Routine 1');
         const r1Pos = getTargetPos(routine1BoxRef.current, { x: 300, y: 240 });
         setSimCursorPos(r1Pos);
-        await wait(750);
+        await wait(650);
         if (cancelled) return;
 
-        await wait(300);
+        await wait(250);
         if (cancelled) return;
         setIsClicking(true);
         setActivePressedTarget('routine1');
-        setCursorLabel('Daily Pace Steady');
+        setCursorLabel('Back on Pace');
         setRoutine1Done(true);
         await wait(320);
         if (cancelled) return;
 
         setIsClicking(false);
         setActivePressedTarget(null);
-        await wait(700);
+        await wait(650);
         if (cancelled) return;
 
-        setCursorLabel('Today (Day 42)');
+        setCursorLabel('Today · Flex Cone');
         const todayPos = getTargetPos(todayCircleRef.current, { x: 180, y: 130 });
         setSimCursorPos(todayPos);
-        await wait(1200);
+        await wait(1150);
         if (cancelled) return;
 
-        setCursorLabel('9 Flex Days Left');
-        setSimCursorPos({ x: todayPos.x + 45, y: todayPos.y - 12 });
-        await wait(1400);
-        if (cancelled) return;
-
-        setCursorLabel('Routine 2 (Prep Shoes)');
+        setCursorLabel('Routine 2');
         const r2Pos = getTargetPos(routine2BoxRef.current, { x: 300, y: 300 });
         setSimCursorPos(r2Pos);
-        await wait(850);
+        await wait(750);
         if (cancelled) return;
 
-        await wait(300);
+        await wait(250);
         if (cancelled) return;
         setIsClicking(true);
         setActivePressedTarget('routine2');
         setCursorLabel('Ahead of Schedule');
+        setMissedDay(false);
         setRoutine2Done(true);
         await wait(320);
         if (cancelled) return;
 
         setIsClicking(false);
         setActivePressedTarget(null);
-        await wait(800);
+        await wait(750);
         if (cancelled) return;
 
         const badgePos = getTargetPos(velocityBadgeRef.current, { x: 420, y: 55 });
         setSimCursorPos(badgePos);
-        await wait(1500);
+        await wait(1250);
         if (cancelled) return;
 
         setCursorLabel('Reset Loop');
         const resetPos = getTargetPos(resetBtnRef.current, { x: 420, y: 170 });
         setSimCursorPos(resetPos);
-        await wait(800);
+        await wait(700);
         if (cancelled) return;
 
         setIsClicking(true);
         setActivePressedTarget('reset');
+        setMissedDay(false);
         setFocusDone(false);
         setRoutine1Done(false);
         setRoutine2Done(false);
@@ -980,7 +1060,7 @@ export default function Landing() {
 
         setIsClicking(false);
         setActivePressedTarget(null);
-        await wait(800);
+        await wait(700);
         if (cancelled) return;
       }
     };
@@ -1072,7 +1152,7 @@ export default function Landing() {
         </header>
       </AtmosphericLift>
 
-      {/* -- HERO SECTION: POSITIONING BUILT ON MOORE'S CHASM FRAMEWORK -- */}
+      {/* -- HERO SECTION: OUTCOME FRAMING IN UNDER 3 SECONDS -- */}
       <section className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 md:px-8 pt-24 sm:pt-32 pb-8 sm:pb-16 text-center isolate">
         <MysteriousClipReveal direction="horizontal" duration={0.9} delay={0.08} showLaserGlint={true} className="max-w-4xl mx-auto mb-3 sm:mb-5 px-2">
           <h1 className="font-display font-bold text-3xl sm:text-5xl md:text-6xl lg:text-7xl tracking-tight leading-[1.12]">
@@ -1080,14 +1160,14 @@ export default function Landing() {
               Miss a day.
             </span>{' '}
             <span className="bg-gradient-to-b from-foreground via-foreground/95 to-foreground/80 bg-clip-text text-transparent font-bold block sm:inline">
-              Keep your 90.
+              Keep your finish date.
             </span>
           </h1>
         </MysteriousClipReveal>
 
-        <AtmosphericLift yOffset={20} duration={0.7} delay={0.2} className="max-w-xl mx-auto mb-6 sm:mb-8 px-2">
+        <AtmosphericLift yOffset={20} duration={0.7} delay={0.2} className="max-w-2xl mx-auto mb-6 sm:mb-8 px-2">
           <p className="text-sm sm:text-lg font-medium text-muted-foreground leading-relaxed text-center text-pretty">
-            Built for 30- to 90-day goals—a 5K, an exam, or a project. One daily focus, up to five routines, and built-in flex days so one miss never resets you to zero.
+            Built for people burned out by fragile streak apps and crowded 20-item lists. Run one 30- to 90-day goal with 1 daily focus, up to 5 routines, and built-in flex days so an ordinary week never resets you to zero.
           </p>
         </AtmosphericLift>
 
@@ -1105,8 +1185,8 @@ export default function Landing() {
               <ArrowRight className="size-4 ml-2 transition-transform duration-200 group-hover:translate-x-1.5" />
             </Button>
           </Magnetic>
-          <p className="text-[12px] font-mono text-muted-foreground mt-3 whitespace-nowrap">
-            Free 30-day cycle · 1-minute setup · No card
+          <p className="text-[12px] font-mono text-muted-foreground mt-3 text-center">
+            {FREE_HORIZON_DAYS}-day cycles free · Cloud sync &amp; JSON export included · No card
           </p>
         </AtmosphericLift>
       </section>
@@ -1215,38 +1295,81 @@ export default function Landing() {
                   })()}
                 </AnimatePresence>
 
-                {/* Status Header */}
-                <div className="flex flex-wrap items-center justify-between gap-3 pb-4 sm:pb-5 border-b border-foreground/10">
-                  <div className="flex items-center gap-3">
-                    <div className="size-9 sm:size-10 rounded-xl bg-muted/80 border border-foreground/10 flex items-center justify-center text-foreground shrink-0 backdrop-blur-md">
-                      <Activity className="size-4 sm:size-5" />
+                {/* Status Header + Interactive Goal Switcher */}
+                <div className="flex flex-col gap-3.5 pb-4 sm:pb-5 border-b border-foreground/10">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Preview goal type">
+                      {LANDING_SCENARIOS.map((scenario) => {
+                        const selected = scenario.id === selectedScenarioId;
+                        return (
+                          <button
+                            key={scenario.id}
+                            type="button"
+                            aria-pressed={selected}
+                            onClick={() => {
+                              handleUserActivity();
+                              setSelectedScenarioId(scenario.id);
+                            }}
+                            className={cn(
+                              "min-h-[44px] px-3.5 py-2 rounded-[10px] text-[12px] font-mono transition-transform duration-100 cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                              selected
+                                ? "bg-foreground text-background font-bold"
+                                : "bg-muted/60 text-muted-foreground hover:text-foreground hover:bg-muted",
+                            )}
+                          >
+                            {scenario.chip}
+                          </button>
+                        );
+                      })}
                     </div>
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="font-display font-bold text-xs sm:text-sm text-foreground uppercase tracking-tight">
-                          Goal: Run a 5K in 90 Days
-                        </span>
-                      </div>
-                      <p className="hidden sm:block text-xs text-muted-foreground font-mono mt-0.5">
-                        Tap a task below to watch your projected finish update
-                      </p>
-                    </div>
+
+                    <span className="text-[12px] font-mono text-muted-foreground">
+                      Try tapping tasks or testing a missed day
+                    </span>
                   </div>
 
-                  {/* Pace & Flex Readout */}
-                  <div
-                    ref={velocityBadgeRef}
-                    className="flex items-center gap-3 bg-muted/40 border border-foreground/10 rounded-[12px] px-3 sm:px-3.5 py-1.5 backdrop-blur-md"
-                  >
-                    <div className="text-left sm:text-right">
-                      <div className="text-[12px] text-muted-foreground font-mono uppercase tracking-wider">
-                        Goal Pace
-                      </div>
-                      <div className="font-mono font-bold text-xs sm:text-base text-foreground flex items-center sm:justify-end gap-1.5 tabular-nums">
-                        <span>{isAhead ? `+${daysMargin}d` : isInBuffer ? 'On pace' : 'Flex'}</span>
-                        <span className="text-[12px] px-2 py-0.5 rounded bg-foreground text-background font-bold whitespace-nowrap">
-                          {isAhead ? 'AHEAD' : isInBuffer ? 'ON TRACK' : 'DATE HOLDS'}
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <Activity className="size-4 sm:size-5 text-foreground shrink-0" aria-hidden="true" />
+                      <div className="min-w-0">
+                        <span className="font-display font-bold text-xs sm:text-sm text-foreground uppercase tracking-tight block truncate">
+                          Goal: {activeScenario.goalTitle}
                         </span>
+                        <p className="hidden sm:block text-xs text-muted-foreground font-mono mt-0.5">
+                          Day 42 of 90 · ±10% buffer protects your target finish
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Pace & Flex Readout */}
+                    <div
+                      ref={velocityBadgeRef}
+                      className="flex items-center gap-3 bg-muted/40 border border-foreground/10 rounded-[12px] px-3 sm:px-3.5 py-1.5 backdrop-blur-md"
+                    >
+                      <div className="text-left sm:text-right">
+                        <div className="text-[12px] text-muted-foreground font-mono uppercase tracking-wider">
+                          Goal Pace
+                        </div>
+                        <div className="font-mono font-bold text-xs sm:text-base text-foreground flex items-center sm:justify-end gap-1.5 tabular-nums">
+                          <span>
+                            {missedDay
+                              ? 'Flex absorbed'
+                              : isAhead
+                              ? `+${daysMargin}d`
+                              : isInBuffer
+                              ? 'On pace'
+                              : 'Flex'}
+                          </span>
+                          <span className="text-[12px] px-2 py-0.5 rounded bg-foreground text-background font-bold whitespace-nowrap">
+                            {missedDay
+                              ? 'DATE HOLDS'
+                              : isAhead
+                              ? 'AHEAD'
+                              : isInBuffer
+                              ? 'ON TRACK'
+                              : 'DATE HOLDS'}
+                          </span>
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -1371,6 +1494,32 @@ export default function Landing() {
                             vectorEffect="non-scaling-stroke"
                           />
 
+                          {/* Flex Dip Marker when testing a missed day */}
+                          {missedDay && (
+                            <g>
+                              <circle
+                                cx={fixedTodayX + 38}
+                                cy={fixedTodayY + 4}
+                                r="5"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="2"
+                                vectorEffect="non-scaling-stroke"
+                              />
+                              <text
+                                x={fixedTodayX + 38}
+                                y={fixedTodayY + 24}
+                                textAnchor="middle"
+                                fill="currentColor"
+                                fontSize="9.5"
+                                fontFamily="monospace"
+                                fontWeight="bold"
+                              >
+                                1 FLEX USED
+                              </text>
+                            </g>
+                          )}
+
                           {/* Dynamic Forward Projected Goal Node at Day 90 */}
                           <motion.circle
                             cx={endX}
@@ -1384,8 +1533,14 @@ export default function Landing() {
                         </svg>
 
                         {/* Embedded Status Pill */}
-                        <div className="absolute right-2 top-2 px-2.5 py-1 rounded-md bg-card/90 border border-foreground/10 text-[12px] font-mono text-foreground backdrop-blur-md shadow-card tabular-nums">
-                          {isAhead ? `${daysMargin}d ahead of Day 90` : isInBuffer ? 'On pace for Day 90' : '1 flex day used · goal holds'}
+                        <div className="absolute right-2 top-2 px-2.5 py-1 rounded-md bg-card/90 border border-foreground/10 text-[12px] font-mono text-foreground backdrop-blur-md shadow-card tabular-nums whitespace-nowrap">
+                          {missedDay
+                            ? 'Flex used · Day 90 holds'
+                            : isAhead
+                            ? `${daysMargin}d ahead of Day 90`
+                            : isInBuffer
+                            ? 'On pace for Day 90'
+                            : '1 flex day used · goal holds'}
                         </div>
                       </div>
                     </div>
@@ -1397,7 +1552,7 @@ export default function Landing() {
                           <span className="hidden sm:inline">Projected </span>Finish
                         </span>
                         <p className="font-mono font-bold text-xs sm:text-sm mt-0.5 text-foreground">
-                          {isAhead ? `${daysMargin}d Early` : isInBuffer ? 'Day 90' : 'Holds Date'}
+                          {missedDay ? 'Day 90 Holds' : isAhead ? `${daysMargin}d Early` : isInBuffer ? 'Day 90' : 'Holds Date'}
                         </p>
                       </div>
                       <div className="px-1">
@@ -1405,7 +1560,7 @@ export default function Landing() {
                           Flex<span className="hidden sm:inline"> Days</span>
                         </span>
                         <p className="font-mono font-bold text-xs sm:text-sm text-foreground mt-0.5">
-                          {focusDone ? '9 of 9 left' : '8 of 9 left'}
+                          {flexLeft} of {PRO_FLEX_DAYS} left
                         </p>
                       </div>
                       <div>
@@ -1422,32 +1577,57 @@ export default function Landing() {
                   {/* Right: Tactile Daily Anchor Console */}
                   <div className="lg:col-span-5 flex flex-col justify-center space-y-3">
                     <div className="p-3.5 sm:p-4 rounded-[20px] border border-foreground/10 bg-card/80 backdrop-blur-xl shadow-card kinetic-specular-box">
-                      <div className="flex items-center justify-between pb-2.5 sm:pb-3 border-b border-border/50">
+                      <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 sm:pb-3 border-b border-border/50">
                         <div className="flex items-center gap-2 min-w-0">
                           <Target className="size-4 text-foreground shrink-0" />
                           <span className="font-display font-semibold text-xs text-foreground tracking-wide uppercase truncate">
                             TODAY&apos;S PLAN
                           </span>
                         </div>
-                        <button
-                          ref={resetBtnRef}
-                          type="button"
-                          data-cuelume-press="toggle"
-                          data-cuelume-hover="tick"
-                          onClick={() => {
-                            handleUserActivity();
-                            setFocusDone(false);
-                            setRoutine1Done(false);
-                            setRoutine2Done(false);
-                          }}
-                          className={`min-h-[44px] min-w-[44px] text-[12px] font-mono text-muted-foreground hover:text-foreground flex items-center justify-center gap-1.5 px-3 rounded-[12px] bg-muted/60 hover:bg-muted transition-[transform,color,background-color] cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-                            activePressedTarget === 'reset' ? 'scale-95 bg-muted text-foreground' : ''
-                          }`}
-                          title="Reset daily items"
-                        >
-                          <RotateCcw className="size-3.5" />
-                          Reset
-                        </button>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <button
+                            ref={missBtnRef}
+                            type="button"
+                            aria-pressed={missedDay}
+                            data-cuelume-press="toggle"
+                            data-cuelume-hover="tick"
+                            onClick={() => {
+                              handleUserActivity();
+                              setMissedDay((v) => !v);
+                            }}
+                            className={cn(
+                              "min-h-[44px] text-[12px] font-mono flex items-center justify-center gap-1.5 px-3 rounded-[12px] border transition-transform duration-100 cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                              activePressedTarget === 'miss' && 'scale-95',
+                              missedDay
+                                ? "bg-foreground text-background border-foreground font-semibold"
+                                : "bg-muted/60 text-muted-foreground hover:text-foreground hover:bg-muted border-border/70",
+                            )}
+                            title="Simulate what happens when you miss a day"
+                          >
+                            <CalendarOff className="size-3.5 shrink-0" aria-hidden="true" />
+                            <span>{missedDay ? 'Missed Day On' : 'Test a Miss'}</span>
+                          </button>
+                          <button
+                            ref={resetBtnRef}
+                            type="button"
+                            data-cuelume-press="toggle"
+                            data-cuelume-hover="tick"
+                            onClick={() => {
+                              handleUserActivity();
+                              setMissedDay(false);
+                              setFocusDone(false);
+                              setRoutine1Done(false);
+                              setRoutine2Done(false);
+                            }}
+                            className={`min-h-[44px] min-w-[44px] text-[12px] font-mono text-muted-foreground hover:text-foreground flex items-center justify-center gap-1.5 px-3 rounded-[12px] bg-muted/60 hover:bg-muted transition-[transform,color,background-color] cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                              activePressedTarget === 'reset' ? 'scale-95 bg-muted text-foreground' : ''
+                            }`}
+                            title="Reset daily items"
+                          >
+                            <RotateCcw className="size-3.5" />
+                            Reset
+                          </button>
+                        </div>
                       </div>
 
                       {/* Primary Focus Card & Routines in Telemetry Stagger */}
@@ -1503,7 +1683,7 @@ export default function Landing() {
                                     focusDone ? 'line-through text-muted-foreground' : 'text-foreground font-semibold'
                                   }`}
                                 >
-                                  Run 25 minutes after work
+                                  {activeScenario.focusTitle}
                                 </p>
                               </div>
                             </div>
@@ -1552,11 +1732,11 @@ export default function Landing() {
                                   routine1Done ? 'text-muted-foreground line-through' : 'text-foreground'
                                 }`}
                               >
-                                10-minute warm-up &amp; stretch
+                                {activeScenario.routine1}
                               </span>
                             </div>
                             <span className="text-[12px] font-mono text-muted-foreground shrink-0 ml-2 whitespace-nowrap tabular-nums">
-                              10 min
+                              {activeScenario.routine1Duration}
                             </span>
                           </div>
                         </TelemetryStaggerItem>
@@ -1603,11 +1783,11 @@ export default function Landing() {
                                   routine2Done ? 'text-muted-foreground line-through' : 'text-foreground'
                                 }`}
                               >
-                                Set running shoes by the door
+                                {activeScenario.routine2}
                               </span>
                             </div>
                             <span className="text-[12px] font-mono text-muted-foreground shrink-0 ml-2 whitespace-nowrap tabular-nums">
-                              2 min
+                              {activeScenario.routine2Duration}
                             </span>
                           </div>
                         </TelemetryStaggerItem>
@@ -1679,11 +1859,11 @@ export default function Landing() {
         <div className="text-left max-w-2xl mb-8 sm:mb-12">
           <MysteriousClipReveal direction="horizontal" duration={0.8} showLaserGlint={true}>
             <h2 className="font-display font-bold text-2xl sm:text-4xl text-foreground tracking-tight text-left">
-              Why most people quit by Week 3
+              Why most people delete habit apps by Week 3
             </h2>
           </MysteriousClipReveal>
           <p className="text-[13px] sm:text-sm text-muted-foreground mt-2 leading-relaxed text-left">
-            It isn&apos;t a lack of willpower. Normal habit trackers and crowded to-do lists break on ordinary weeks.
+            Most apps fail long before your motivation does—they punish one off-day, pile on 15 tasks, and lock basic sync behind a card wall.
           </p>
         </div>
 
@@ -1696,7 +1876,7 @@ export default function Landing() {
                   One sick day resets weeks of work to zero
                 </h3>
                 <p className="text-[13px] text-muted-foreground mt-1 leading-relaxed">
-                  You show up consistently for a month, catch a cold or stay late at work once, and watch a streak counter drop to 0—killing tomorrow&apos;s momentum.
+                  Breaking a 30-day chain over illness or travel triggers the &ldquo;what-the-hell&rdquo; spiral. Kinetic&apos;s ±10% flex days keep every completed day counted.
                 </p>
               </div>
             </div>
@@ -1707,10 +1887,10 @@ export default function Landing() {
               <Layers className="size-4 text-foreground shrink-0 mt-1" aria-hidden="true" />
               <div>
                 <h3 className="font-display font-semibold text-sm sm:text-base text-foreground">
-                  To-do lists turn into an overdue wall of guilt
+                  Day-14 overload turns checklists into guilt
                 </h3>
                 <p className="text-[13px] text-muted-foreground mt-1 leading-relaxed">
-                  Trying to keep up with 15 daily checkboxes fills every morning with rolled-over clutter instead of finishing what actually matters.
+                  Adding 10–15 daily checkboxes fills every morning with overdue clutter. One Focus + max five routines shrinks today down to what actually matters.
                 </p>
               </div>
             </div>
@@ -1721,10 +1901,10 @@ export default function Landing() {
               <TrendingUp className="size-4 text-foreground shrink-0 mt-1" aria-hidden="true" />
               <div>
                 <h3 className="font-display font-semibold text-sm sm:text-base text-foreground">
-                  No clear finish line—just endless boxes
+                  Endless checkboxes with no finish line
                 </h3>
                 <p className="text-[13px] text-muted-foreground mt-1 leading-relaxed">
-                  Ticking habits every day doesn&apos;t tell you whether your current pace will actually finish your 5K, exam prep, or project on time.
+                  Counting unbroken streaks never tells you when you finish. Kinetic shows whether your current pace will hit your 30- to 90-day target date.
                 </p>
               </div>
             </div>
@@ -1735,15 +1915,35 @@ export default function Landing() {
               <ShieldCheck className="size-4 text-foreground shrink-0 mt-1" aria-hidden="true" />
               <div>
                 <h3 className="font-display font-semibold text-sm sm:text-base text-foreground">
-                  Rigid daily schedules snap on real life
+                  Paywall ransoms &amp; slow app chores
                 </h3>
                 <p className="text-[13px] text-muted-foreground mt-1 leading-relaxed">
-                  Work sprints, travel, and family weeks aren&apos;t rare exceptions—your tracker should bend around real life instead of breaking on it.
+                  You shouldn&apos;t pay just to sync your logs or escape bloat. Get free cloud sync, 1-tap JSON export, offline queueing, and Android home widgets.
                 </p>
               </div>
             </div>
           </TelemetryStaggerItem>
         </TelemetryStaggerContainer>
+
+        {/* Unboxed Fit Filter Strip (Matches Rule 8 minimalism) */}
+        <div className="mt-8 border-y border-border/70 divide-y sm:divide-y-0 sm:divide-x divide-border/70 grid grid-cols-1 sm:grid-cols-2">
+          <div className="py-4 sm:pr-6">
+            <h3 className="text-xs font-mono font-semibold uppercase tracking-wider text-foreground">
+              Made for
+            </h3>
+            <p className="text-[13px] text-muted-foreground mt-1.5 leading-relaxed">
+              Streak-burned restarters, students prepping exams, and solo builders running one clear 30- to 90-day outcome at a time.
+            </p>
+          </div>
+          <div className="py-4 sm:pl-6">
+            <h3 className="text-xs font-mono font-semibold uppercase tracking-wider text-muted-foreground">
+              Intentionally left out
+            </h3>
+            <p className="text-[13px] text-muted-foreground mt-1.5 leading-relaxed">
+              No streak flames, no RPG pets or XP bars, no noisy social feeds, and no chatty AI fluff pretending to replace real daily execution.
+            </p>
+          </div>
+        </div>
       </section>
 
       {/* -- SECTION: UNLIKE THE ALTERNATIVE (STREAK APPS VS. KINETIC) -- */}
@@ -1920,22 +2120,48 @@ export default function Landing() {
       {/* -- SIDE-BY-SIDE ARCHITECTURAL COMPARISON -- */}
       <ComparisonTable onSelectPlan={() => navigate('/onboarding')} />
 
-      {/* -- DIRECT OBJECTION HANDLING -- */}
+      {/* -- HONEST GUARANTEES & PRICING CLARITY (NO RANSOM, NO CARD WALL) -- */}
       <section className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 md:px-8 py-12 sm:py-16 text-left">
         <AtmosphericLift yOffset={24} duration={0.7}>
           <div className="py-2">
             <MysteriousClipReveal direction="horizontal" duration={0.8} showLaserGlint={true} className="mb-2 -mx-4 px-4">
-              <h2 className="font-display font-bold text-2xl sm:text-3xl text-foreground hanging-quote text-left">
-                &ldquo;Why not just use a normal habit tracker?&rdquo;
+              <h2 className="font-display font-bold text-2xl sm:text-3xl text-foreground text-left">
+                No backup ransom. No card required.
               </h2>
             </MysteriousClipReveal>
-            <div className="max-w-2xl text-[13px] sm:text-base text-muted-foreground leading-relaxed space-y-3 mt-4 text-left">
-              <p className="text-foreground font-semibold text-base sm:text-lg font-display">
-                Real life doesn&apos;t happen in unbroken chains—and your goals shouldn&apos;t break over one missed day.
-              </p>
-              <p>
-                Normal habit trackers treat Day 45 the same as Day 1: miss once and you start over from zero. Kinetic keeps every completed day in your total, builds in 3 flex days on free 30-day cycles (or 9 on 90 days), lets you pause routines without losing history, and lets you export your data anytime.
-              </p>
+            <p className="text-[13px] sm:text-base text-muted-foreground leading-relaxed mt-2 max-w-2xl">
+              Your core habit system and personal history stay yours from Day 1—without getting locked behind a surprise subscription wall.
+            </p>
+
+            <div className="mt-6 border-y border-border/80 divide-y divide-border/80">
+              <div className="py-4 flex flex-col sm:flex-row sm:items-baseline justify-between gap-2">
+                <span className="font-display font-semibold text-sm sm:text-base text-foreground">
+                  Free core that actually works
+                </span>
+                <span className="text-[13px] text-muted-foreground font-mono sm:text-right">
+                  1 Focus + 5 Routines · {FREE_HORIZON_DAYS}d cycle ({FREE_FLEX_DAYS} flex) · Free cloud sync &amp; JSON export
+                </span>
+              </div>
+
+              <div className="py-4 flex flex-col sm:flex-row sm:items-baseline justify-between gap-2">
+                <span className="font-display font-semibold text-sm sm:text-base text-foreground">
+                  {REVERSE_TRIAL_DAYS}-day zero-card preview
+                </span>
+                <span className="text-[13px] text-muted-foreground font-mono sm:text-right">
+                  {BILLING_LIVE
+                    ? `Try ${PRO_HORIZON_DAYS}-day goals (${PRO_FLEX_DAYS} flex) & Guide shifts free for ${REVERSE_TRIAL_DAYS} days`
+                    : `Free during Early Access · Planned Pro: ${regionalPricing.annual.displayPrice}/yr (${regionalPricing.annual.perMonthEquivalent ?? regionalPricing.monthly.displayPrice + '/mo'}) or ${regionalPricing.lifetime.displayPrice} one-time`}
+                </span>
+              </div>
+
+              <div className="py-4 flex flex-col sm:flex-row sm:items-baseline justify-between gap-2">
+                <span className="font-display font-semibold text-sm sm:text-base text-foreground">
+                  Fast logging, zero dark patterns
+                </span>
+                <span className="text-[13px] text-muted-foreground font-mono sm:text-right">
+                  Web + Android app &amp; home widgets · 5s undo · 2-tap cancel &amp; clean account deletion
+                </span>
+              </div>
             </div>
           </div>
         </AtmosphericLift>
@@ -1946,10 +2172,10 @@ export default function Landing() {
         <div className="relative isolate rounded-[20px] p-6 sm:p-12 md:p-14 border border-foreground/15 dark:border-foreground/10 bg-card/80 backdrop-blur-xl shadow-elevated overflow-hidden kinetic-specular-box">
           <div className="relative z-10 max-w-2xl mx-auto">
             <h2 className="font-display font-bold text-2xl sm:text-4xl text-foreground mt-1 mb-3 leading-tight text-balance">
-              Finish one goal without starting over at zero.
+              Finish your next {FREE_HORIZON_DAYS}- or {PRO_HORIZON_DAYS}-day goal without starting over at zero.
             </h2>
             <p className="text-[13px] sm:text-base text-muted-foreground mb-6 sm:mb-8 leading-relaxed max-w-xl mx-auto">
-              Start free on a 30-day cycle with 1 primary focus, up to 5 routines, and built-in flex days—no card required.
+              Pick one goal, set one daily focus, and let built-in flex days protect your finish date—free with cloud sync and JSON export.
             </p>
 
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
