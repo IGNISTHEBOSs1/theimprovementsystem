@@ -28,28 +28,28 @@ type ComparisonRow = {
 // 4 concrete differentiators grounded in real product specs vs. traditional streak/checklist apps
 const comparisons: ComparisonRow[] = [
   {
-    basis: "When you miss a day",
+    basis: "Miss 1 day",
     subBasis: "Illness, travel, late nights",
-    otherText: "Resets your streak to Day 0",
-    kineticText: "Covered inside ±10% flex days (no reset)",
+    otherText: "Resets streak to Day 0",
+    kineticText: "±10% flex absorbs it (no reset)",
   },
   {
     basis: "Daily workload",
-    subBasis: "Avoiding burnout & clutter",
-    otherText: "10–20 overdue tasks piling up",
-    kineticText: "1 primary focus + up to 5 simple routines",
+    subBasis: "Preventing burnout",
+    otherText: "10–20 overdue boxes pile up",
+    kineticText: "1 focus + up to 5 routines",
   },
   {
-    basis: "How progress is measured",
-    subBasis: "Deadline vs. endless count",
-    otherText: "Counts unbroken attendance only",
-    kineticText: "Live finish date + cumulative days done",
+    basis: "Progress metric",
+    subBasis: "Finish date vs. endless chain",
+    otherText: "Unbroken attendance only",
+    kineticText: "Live 30–90d finish date",
   },
   {
-    basis: "Breaks & data ownership",
-    subBasis: "Flexibility & portability",
-    otherText: "Guilt reminders or locked data",
-    kineticText: "Pause routines, cloud sync + JSON export anytime",
+    basis: "Breaks & logs",
+    subBasis: "Control & export",
+    otherText: "Guilt nudges or locked data",
+    kineticText: "Pause anytime · Free sync + JSON",
   },
 ];
 
@@ -64,13 +64,13 @@ export default function ComparisonTable({ onSelectPlan }: ComparisonTableProps) 
         <div className="mb-6 sm:mb-8 max-w-2xl text-left">
           <MysteriousClipReveal direction="horizontal" duration={0.8} showLaserGlint={true}>
             <h2 className="text-2xl sm:text-4xl font-display font-bold tracking-tight text-foreground">
-              Built against what you&apos;ve already tried
+              Flex buffer vs. unbroken streaks
             </h2>
           </MysteriousClipReveal>
 
           <AtmosphericLift yOffset={14} delay={0.15}>
-            <p className="mt-2 text-[13px] sm:text-sm text-muted-foreground leading-relaxed max-w-xl">
-              See how Kinetic compares to streak-based habit apps and crowded daily checklists.
+            <p className="mt-2 text-[13px] sm:text-sm text-muted-foreground leading-snug max-w-xl">
+              Compare <strong className="font-semibold text-foreground tabular-nums">4</strong> limits across misses, daily focus, and data ownership.
             </p>
           </AtmosphericLift>
         </div>
@@ -190,13 +190,13 @@ export default function ComparisonTable({ onSelectPlan }: ComparisonTableProps) 
                   </TableHead>
 
                   {/* Right Column: Kinetic */}
-                  <TableHead className="w-[31%] border-b border-foreground/15 dark:border-foreground/10 text-left align-bottom p-3.5 sm:p-4 bg-foreground/[0.06] dark:bg-foreground/[0.04] border-l border-foreground/15 dark:border-foreground/10">
+                  <TableHead className="w-[31%] border-b border-primary/25 text-left align-bottom p-3.5 sm:p-4 bg-primary/[0.06] border-l border-primary/20">
                     <div className="flex flex-col items-start gap-1.5 py-1">
                       <SystemLogo size={24} />
                       <span className="text-xs sm:text-sm font-display font-bold text-foreground">
                         Kinetic
                       </span>
-                      <span className="text-[12px] font-mono font-bold tracking-wider uppercase px-2.5 py-0.5 rounded bg-foreground text-background">
+                      <span className="text-[12px] font-mono font-bold tracking-wider uppercase px-2.5 py-0.5 rounded bg-primary text-primary-foreground">
                         Buffered Goal
                       </span>
                     </div>
@@ -225,7 +225,7 @@ export default function ComparisonTable({ onSelectPlan }: ComparisonTableProps) 
                     {/* Other Habit Apps Column */}
                     <TableCell className="py-3 px-2.5 sm:px-3 text-left align-top sm:align-middle">
                       <div className="flex flex-row items-start gap-2">
-                        <span className="flex size-4 sm:size-5 items-center justify-center rounded bg-muted/70 text-muted-foreground shrink-0 mt-0.5">
+                        <span className="flex size-4 sm:size-5 items-center justify-center rounded bg-destructive/15 text-destructive shrink-0 mt-0.5">
                           <RiCloseLine className="size-3 sm:size-3.5" aria-hidden />
                         </span>
                         <span className="text-[12px] text-muted-foreground leading-snug">
@@ -234,10 +234,10 @@ export default function ComparisonTable({ onSelectPlan }: ComparisonTableProps) 
                       </div>
                     </TableCell>
 
-                    {/* Kinetic Column (Highlighted Glass Column) */}
-                    <TableCell className="py-3 px-2.5 sm:px-3 text-left align-top sm:align-middle bg-foreground/[0.05] dark:bg-foreground/[0.03] border-l border-foreground/15 dark:border-foreground/10">
+                    {/* Kinetic Column (Highlighted Emerald Brand Column) */}
+                    <TableCell className="py-3 px-2.5 sm:px-3 text-left align-top sm:align-middle bg-primary/[0.04] border-l border-primary/20">
                       <div className="flex flex-row items-start gap-2">
-                        <span className="flex size-4 sm:size-5 items-center justify-center rounded bg-foreground text-background shrink-0 mt-0.5">
+                        <span className="flex size-4 sm:size-5 items-center justify-center rounded bg-primary text-primary-foreground shrink-0 mt-0.5">
                           <RiCheckLine className="size-3 sm:size-3.5 stroke-[2.5]" aria-hidden />
                         </span>
                         <span className="text-[12px] font-semibold text-foreground leading-snug">
@@ -261,14 +261,14 @@ export default function ComparisonTable({ onSelectPlan }: ComparisonTableProps) 
                       <span>Unbroken Streaks</span>
                     </Button>
                   </TableCell>
-                  <TableCell className="py-4 px-2.5 sm:px-4 text-center align-middle bg-foreground/[0.06] dark:bg-foreground/[0.04] border-l border-foreground/15 dark:border-foreground/10">
+                  <TableCell className="py-4 px-2.5 sm:px-4 text-center align-middle bg-primary/[0.06] border-l border-primary/20">
                     <Button
                       size="sm"
                       variant="default"
                       data-cuelume-press="press"
                       data-cuelume-release="release"
                       data-cuelume-hover="tick"
-                      className="w-full text-xs font-display font-semibold bg-foreground text-background hover:bg-foreground/90 min-h-[44px] active:scale-[0.98] group whitespace-nowrap shadow-elevated"
+                      className="w-full text-xs font-display font-semibold bg-primary text-primary-foreground hover:bg-primary/90 min-h-[44px] active:scale-[0.98] group whitespace-nowrap shadow-primary"
                       onClick={() => onSelectPlan?.("Kinetic")}
                     >
                       <span>Start Free Today</span>

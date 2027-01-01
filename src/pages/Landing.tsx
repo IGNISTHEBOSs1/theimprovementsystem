@@ -7,6 +7,8 @@ import {
   Activity,
   CalendarOff,
   Check,
+  ChevronDown,
+  ChevronUp,
   RotateCcw,
   MousePointer,
   Layers,
@@ -45,7 +47,7 @@ import {
   TelemetryStaggerContainer,
   TelemetryStaggerItem,
 } from '@/components/motion';
-import { WOODSMOKE, hexToRgba } from '@/tokens/colors';
+import { ACCENT, WOODSMOKE, hexToRgba } from '@/tokens/colors';
 import { cn } from '@/lib/utils';
 
 // -- MONOCHROMATIC KINETIC MOTION BACKGROUND (VIVID, VISIBLE & VIEWED THROUGH GLASS) --
@@ -91,21 +93,22 @@ function MonochromaticMeshBackground() {
 
     const isDark = resolvedMode === 'dark';
 
-    // 5 Full-viewport harmonic trajectory waves derived from Woodsmoke palette stops (subtle atmosphere behind copy)
+    // 5 Full-viewport harmonic trajectory waves (90% Woodsmoke + 10% Neon Emerald lead trajectory)
+    const accentWaveHex = isDark ? ACCENT.DEFAULT : ACCENT.fillLight;
     const waveLines = isDark
       ? [
-          { amp: 36, freq: 0.0011, speed: 0.65, color: hexToRgba(WOODSMOKE['50'], 0.16), yOffset: height * 0.22, lineWidth: 1.8 },
-          { amp: 48, freq: 0.0009, speed: 0.50, color: hexToRgba(WOODSMOKE['50'], 0.20), yOffset: height * 0.40, lineWidth: 2.0 },
-          { amp: 32, freq: 0.0013, speed: 0.75, color: hexToRgba(WOODSMOKE['200'], 0.15), yOffset: height * 0.58, lineWidth: 1.6 },
-          { amp: 42, freq: 0.0010, speed: 0.45, color: hexToRgba(WOODSMOKE['300'], 0.13), yOffset: height * 0.74, lineWidth: 1.6 },
-          { amp: 50, freq: 0.0007, speed: 0.35, color: hexToRgba(WOODSMOKE['400'], 0.10), yOffset: height * 0.89, lineWidth: 1.4 },
+          { amp: 36, freq: 0.0011, speed: 0.65, color: hexToRgba(WOODSMOKE['50'], 0.14), yOffset: height * 0.22, lineWidth: 1.6, isAccent: false },
+          { amp: 48, freq: 0.0009, speed: 0.50, color: hexToRgba(accentWaveHex, 0.22), yOffset: height * 0.40, lineWidth: 2.0, isAccent: true },
+          { amp: 32, freq: 0.0013, speed: 0.75, color: hexToRgba(WOODSMOKE['200'], 0.13), yOffset: height * 0.58, lineWidth: 1.5, isAccent: false },
+          { amp: 42, freq: 0.0010, speed: 0.45, color: hexToRgba(WOODSMOKE['300'], 0.11), yOffset: height * 0.74, lineWidth: 1.4, isAccent: false },
+          { amp: 50, freq: 0.0007, speed: 0.35, color: hexToRgba(WOODSMOKE['400'], 0.09), yOffset: height * 0.89, lineWidth: 1.2, isAccent: false },
         ]
       : [
-          { amp: 36, freq: 0.0011, speed: 0.65, color: hexToRgba(WOODSMOKE['900'], 0.14), yOffset: height * 0.22, lineWidth: 1.8 },
-          { amp: 48, freq: 0.0009, speed: 0.50, color: hexToRgba(WOODSMOKE['900'], 0.18), yOffset: height * 0.40, lineWidth: 2.0 },
-          { amp: 32, freq: 0.0013, speed: 0.75, color: hexToRgba(WOODSMOKE['800'], 0.13), yOffset: height * 0.58, lineWidth: 1.6 },
-          { amp: 42, freq: 0.0010, speed: 0.45, color: hexToRgba(WOODSMOKE['700'], 0.11), yOffset: height * 0.74, lineWidth: 1.6 },
-          { amp: 50, freq: 0.0007, speed: 0.35, color: hexToRgba(WOODSMOKE['600'], 0.09), yOffset: height * 0.89, lineWidth: 1.4 },
+          { amp: 36, freq: 0.0011, speed: 0.65, color: hexToRgba(WOODSMOKE['900'], 0.12), yOffset: height * 0.22, lineWidth: 1.6, isAccent: false },
+          { amp: 48, freq: 0.0009, speed: 0.50, color: hexToRgba(accentWaveHex, 0.22), yOffset: height * 0.40, lineWidth: 2.0, isAccent: true },
+          { amp: 32, freq: 0.0013, speed: 0.75, color: hexToRgba(WOODSMOKE['800'], 0.11), yOffset: height * 0.58, lineWidth: 1.5, isAccent: false },
+          { amp: 42, freq: 0.0010, speed: 0.45, color: hexToRgba(WOODSMOKE['700'], 0.09), yOffset: height * 0.74, lineWidth: 1.4, isAccent: false },
+          { amp: 50, freq: 0.0007, speed: 0.35, color: hexToRgba(WOODSMOKE['600'], 0.08), yOffset: height * 0.89, lineWidth: 1.2, isAccent: false },
         ];
 
     // 24 Traveling trajectory data beacons along wave contours with comet trails
@@ -163,19 +166,25 @@ function MonochromaticMeshBackground() {
           for (let h = 1; h < p.history.length; h++) {
             ctx.lineTo(p.history[h].x, p.history[h].y);
           }
-          ctx.strokeStyle = isDark ? hexToRgba(WOODSMOKE['50'], 0.28) : hexToRgba(WOODSMOKE['900'], 0.22);
+          ctx.strokeStyle = wave.isAccent
+            ? hexToRgba(accentWaveHex, 0.36)
+            : isDark ? hexToRgba(WOODSMOKE['50'], 0.24) : hexToRgba(WOODSMOKE['900'], 0.18);
           ctx.lineWidth = p.radius * 0.9;
           ctx.stroke();
         }
 
         ctx.beginPath();
         ctx.arc(p.x, y, p.radius * 2.8, 0, Math.PI * 2);
-        ctx.fillStyle = isDark ? hexToRgba(WOODSMOKE['50'], 0.18) : hexToRgba(WOODSMOKE['900'], 0.14);
+        ctx.fillStyle = wave.isAccent
+          ? hexToRgba(accentWaveHex, 0.22)
+          : isDark ? hexToRgba(WOODSMOKE['50'], 0.15) : hexToRgba(WOODSMOKE['900'], 0.12);
         ctx.fill();
 
         ctx.beginPath();
         ctx.arc(p.x, y, p.radius, 0, Math.PI * 2);
-        ctx.fillStyle = isDark ? hexToRgba(WOODSMOKE['50'], 0.95) : hexToRgba(WOODSMOKE['900'], 0.85);
+        ctx.fillStyle = wave.isAccent
+          ? hexToRgba(accentWaveHex, 0.92)
+          : isDark ? hexToRgba(WOODSMOKE['50'], 0.88) : hexToRgba(WOODSMOKE['900'], 0.80);
         ctx.fill();
       });
 
@@ -336,29 +345,63 @@ const LANDING_SCENARIOS = [
   },
 ] as const;
 
-// -- THE THREE DIFFERENTIATORS ("OUR PRODUCT...") --
+// -- THE THREE DIFFERENTIATORS (FRONT-LOADED, BOLDED NUMBERS) --
 const principles = [
   {
     step: '01',
-    title: 'One Main Focus Each Day',
-    what: 'Before minor errands or side habits steal your energy, pick the single task that genuinely moves your 30- to 90-day goal.',
-    why: 'One milestone finished moves your target date more than 15 small boxes ticked out of guilt.',
+    title: '1 main focus each day',
+    what: (
+      <>
+        Pick the <strong className="font-semibold text-foreground tabular-nums">1</strong> task that moves your{' '}
+        <strong className="font-semibold text-foreground tabular-nums">30-</strong> or{' '}
+        <strong className="font-semibold text-foreground tabular-nums">90-day</strong> goal before small errands steal your day.
+      </>
+    ),
+    why: (
+      <>
+        <strong className="font-semibold text-foreground tabular-nums">1</strong> milestone finished beats{' '}
+        <strong className="font-semibold text-foreground tabular-nums">15</strong> tiny boxes ticked out of guilt.
+      </>
+    ),
     rule: '1 Focus Cap',
     icon: Target,
   },
   {
     step: '02',
-    title: 'Up to Five Simple Routines',
-    what: 'Pair your focus with up to five repeatable daily anchors—never an endless 20-item checklist that collapses by Week 2.',
-    why: 'Log in under 2 seconds with a 5-second undo or right from Android home-screen widgets.',
+    title: 'Up to 5 daily routines',
+    what: (
+      <>
+        Pair your focus with <strong className="font-semibold text-foreground tabular-nums">up to 5</strong> simple habits—never a{' '}
+        <strong className="font-semibold text-foreground tabular-nums">20-item</strong> list that breaks by Week{' '}
+        <strong className="font-semibold text-foreground tabular-nums">2</strong>.
+      </>
+    ),
+    why: (
+      <>
+        Log in under <strong className="font-semibold text-foreground tabular-nums">2s</strong> with a{' '}
+        <strong className="font-semibold text-foreground tabular-nums">5s</strong> undo or Android home widgets.
+      </>
+    ),
     rule: 'Max 5 Routines',
     icon: Layers,
   },
   {
     step: '03',
-    title: 'Built-In 10% Flex Days',
-    what: 'Get 3 flex days on 30-day goals (9 on 90-day goals) to absorb sick days, travel, and crunch weeks with zero streak resets.',
-    why: 'Need a breather on one habit? Pause any routine without deleting history.',
+    title: '±10% built-in flex days',
+    what: (
+      <>
+        Keep <strong className="font-semibold text-foreground tabular-nums">3</strong> flex days per{' '}
+        <strong className="font-semibold text-foreground tabular-nums">30d</strong> goal (
+        <strong className="font-semibold text-foreground tabular-nums">9</strong> per{' '}
+        <strong className="font-semibold text-foreground tabular-nums">90d</strong>) for sick days and travel.
+      </>
+    ),
+    why: (
+      <>
+        Pause any routine anytime—<strong className="font-semibold text-foreground tabular-nums">0</strong> streak resets,{' '}
+        <strong className="font-semibold text-foreground tabular-nums">0</strong> lost history.
+      </>
+    ),
     rule: '±10% Flex Buffer',
     icon: Compass,
   },
@@ -378,36 +421,57 @@ function PinAndTransformWorkflow() {
   const steps = [
     {
       num: '01',
-      title: 'Pick One Goal & Horizon',
+      title: 'Pick 1 goal (30 or 90 days)',
       tag: '30 OR 90 DAYS',
-      desc: 'Commit to one finish-dated goal—a 5K, an exam, or shipping a project—in a quick 3-step setup instead of juggling ten resolutions.',
-      metric: 'Clear start date & target finish date',
+      desc: (
+        <>
+          Set <strong className="font-semibold text-foreground tabular-nums">1</strong> finish-dated goal in{' '}
+          <strong className="font-semibold text-foreground tabular-nums">3</strong> steps instead of juggling{' '}
+          <strong className="font-semibold text-foreground tabular-nums">10</strong> vague resolutions.
+        </>
+      ),
+      metric: 'Clear start & target finish date',
       badge: 'Goal Set',
       icon: Target,
     },
     {
       num: '02',
-      title: 'Slide Today’s Focus Done',
+      title: 'Slide 1 daily focus done',
       tag: 'ONE KEY ACTION',
-      desc: 'Finish your primary daily step and slide to complete. Missed by mistake? Undo within 5 seconds—no penalty.',
+      desc: (
+        <>
+          Finish today&apos;s key action and slide to log. Wrong tap?{' '}
+          <strong className="font-semibold text-foreground tabular-nums">5s</strong> undo restores it.
+        </>
+      ),
       metric: 'Updates your projected finish date',
       badge: 'Moves the Needle',
       icon: Zap,
     },
     {
       num: '03',
-      title: 'Stay Fast With Widgets',
+      title: 'Log in 2s with widgets',
       tag: 'LOW FRICTION DAILY',
-      desc: 'Check off your focus and up to five routines in app, from Android home-screen widgets, or offline—it syncs when you reconnect.',
-      metric: 'Consistent days without burnout',
+      desc: (
+        <>
+          Check off <strong className="font-semibold text-foreground tabular-nums">1</strong> focus +{' '}
+          <strong className="font-semibold text-foreground tabular-nums">up to 5</strong> routines offline, in-app, or on Android widgets.
+        </>
+      ),
+      metric: 'Steady days without checklist bloat',
       badge: 'Zero Chore',
       icon: Layers,
     },
     {
       num: '04',
-      title: 'Absorb Life & Shift Days',
+      title: 'Absorb misses with ±10% flex',
       tag: '±10% BUFFER + GUIDE',
-      desc: 'Miss a day from travel or illness? Flex days cover it. When a weekday slips often, Guide spots why and shifts your schedule in one tap.',
+      desc: (
+        <>
+          Missed days draw down flex without resetting. Guide spots weak weekdays and shifts them in{' '}
+          <strong className="font-semibold text-foreground tabular-nums">1</strong> tap.
+        </>
+      ),
       metric: 'Target finish date stays protected',
       badge: 'No Reset to Zero',
       icon: ShieldCheck,
@@ -468,17 +532,20 @@ function PinAndTransformWorkflow() {
   };
 
   return (
-    <section ref={sectionRef} id="system-in-practice" className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 md:px-8 py-12 sm:py-20 md:py-24">
+    <section ref={sectionRef} id="system-in-practice" className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 md:px-8 py-12 sm:py-20 md:py-24">
       <div className="text-left max-w-2xl mb-10 sm:mb-14">
         <MysteriousClipReveal direction="horizontal" duration={0.8} showLaserGlint={true}>
           <h2 className="font-display font-bold text-2xl sm:text-4xl text-foreground tracking-tight text-left">
-            From Day 1 to finish date, step by step
+            Day 1 to finish date in 4 steps
           </h2>
         </MysteriousClipReveal>
 
         <AtmosphericLift yOffset={14} delay={0.15}>
-          <p className="text-[13px] sm:text-sm text-muted-foreground mt-2 leading-relaxed text-left">
-            How one daily focus, up to five routines, and built-in flex days carry you across 90 days.
+          <p className="text-[13px] sm:text-sm text-muted-foreground mt-2 leading-snug text-left">
+            Lock <strong className="font-semibold text-foreground tabular-nums">1</strong> focus,{' '}
+            <strong className="font-semibold text-foreground tabular-nums">up to 5</strong> routines, and{' '}
+            <strong className="font-semibold text-foreground tabular-nums">±10%</strong> flex across{' '}
+            <strong className="font-semibold text-foreground tabular-nums">30–90</strong> days.
           </p>
         </AtmosphericLift>
       </div>
@@ -539,30 +606,30 @@ function PinAndTransformWorkflow() {
                   {/* Step 0: Initializing Horizon */}
                   {activeStep === 0 && (
                     <g className="transition-opacity duration-300">
-                      <line x1="30" y1="120" x2="370" y2="45" stroke="currentColor" strokeWidth="2.5" strokeDasharray="6 6" strokeOpacity="0.4" vectorEffect="non-scaling-stroke" />
+                      <line x1="30" y1="120" x2="370" y2="45" stroke="hsl(var(--primary))" strokeWidth="2.5" strokeDasharray="6 6" strokeOpacity="0.6" vectorEffect="non-scaling-stroke" />
                       <circle cx="30" cy="120" r="5" fill="currentColor" />
-                      <circle cx="370" cy="45" r="5" fill="currentColor" fillOpacity="0.5" />
+                      <circle cx="370" cy="45" r="5.5" fill="hsl(var(--primary))" />
                       <text x="40" y="125" fill="currentColor" fontSize="10" fontFamily="monospace">DAY 1 (START)</text>
-                      <text x="275" y="38" fill="currentColor" fontSize="10" fontFamily="monospace">DAY 90 GOAL</text>
+                      <text x="275" y="38" fill="hsl(var(--primary))" fontSize="10" fontWeight="bold" fontFamily="monospace">DAY 90 GOAL</text>
                     </g>
                   )}
 
                   {/* Step 1: Daily Focus */}
                   {activeStep === 1 && (
                     <g className="transition-opacity duration-300">
-                      <path d="M 30,120 Q 180,95 240,65" fill="none" stroke="currentColor" strokeWidth="3.5" vectorEffect="non-scaling-stroke" />
-                      <circle cx="240" cy="65" r="6" fill="currentColor" />
-                      <line x1="240" y1="65" x2="370" y2="35" stroke="currentColor" strokeWidth="2" strokeDasharray="4 4" strokeOpacity="0.5" vectorEffect="non-scaling-stroke" />
-                      <text x="175" y="55" fill="currentColor" fontSize="11" fontWeight="bold" fontFamily="monospace">TODAY&apos;S FOCUS DONE</text>
+                      <path d="M 30,120 Q 180,95 240,65" fill="none" stroke="hsl(var(--primary))" strokeWidth="3.5" vectorEffect="non-scaling-stroke" />
+                      <circle cx="240" cy="65" r="6" fill="hsl(var(--primary))" />
+                      <line x1="240" y1="65" x2="370" y2="35" stroke="hsl(var(--primary))" strokeWidth="2" strokeDasharray="4 4" strokeOpacity="0.55" vectorEffect="non-scaling-stroke" />
+                      <text x="175" y="55" fill="hsl(var(--primary))" fontSize="11" fontWeight="bold" fontFamily="monospace">TODAY&apos;S FOCUS DONE</text>
                     </g>
                   )}
 
                   {/* Step 2: Supporting Routines */}
                   {activeStep === 2 && (
                     <g className="transition-opacity duration-300">
-                      <path d="M 30,120 C 130,110 200,60 370,22" fill="none" stroke="currentColor" strokeWidth="3.5" vectorEffect="non-scaling-stroke" />
-                      <circle cx="370" cy="22" r="6" fill="currentColor" />
-                      <text x="225" y="20" fill="currentColor" fontSize="11" fontWeight="bold" fontFamily="monospace">STEADY PACE HELD</text>
+                      <path d="M 30,120 C 130,110 200,60 370,22" fill="none" stroke="hsl(var(--primary))" strokeWidth="3.5" vectorEffect="non-scaling-stroke" />
+                      <circle cx="370" cy="22" r="6" fill="hsl(var(--primary))" />
+                      <text x="225" y="20" fill="hsl(var(--primary))" fontSize="11" fontWeight="bold" fontFamily="monospace">STEADY PACE HELD</text>
                     </g>
                   )}
 
@@ -570,17 +637,17 @@ function PinAndTransformWorkflow() {
                   {activeStep === 3 && (
                     <g className="transition-opacity duration-300">
                       {/* Buffer Cone Polygon */}
-                      <path d="M 180,68 C 240,60 320,30 380,24 L 380,54 C 320,50 240,78 180,82 Z" fill="url(#pinBufferGrad)" />
-                      <path d="M 180,68 C 240,60 320,30 380,24" fill="none" stroke="currentColor" strokeWidth="1" strokeDasharray="3 3" strokeOpacity="0.4" vectorEffect="non-scaling-stroke" />
-                      <path d="M 180,82 C 240,78 320,50 380,54" fill="none" stroke="currentColor" strokeWidth="1" strokeDasharray="3 3" strokeOpacity="0.4" vectorEffect="non-scaling-stroke" />
+                      <path d="M 180,68 C 240,60 320,30 380,24 L 380,54 C 320,50 240,78 180,82 Z" fill="hsl(var(--primary))" fillOpacity="0.16" />
+                      <path d="M 180,68 C 240,60 320,30 380,24" fill="none" stroke="hsl(var(--primary))" strokeWidth="1.2" strokeDasharray="3 3" strokeOpacity="0.55" vectorEffect="non-scaling-stroke" />
+                      <path d="M 180,82 C 240,78 320,50 380,54" fill="none" stroke="hsl(var(--primary))" strokeWidth="1.2" strokeDasharray="3 3" strokeOpacity="0.55" vectorEffect="non-scaling-stroke" />
 
                       {/* Trajectory with temporary dip cushioned inside flex zone */}
-                      <path d="M 30,120 C 120,110 180,72 230,76 C 280,80 320,40 375,34" fill="none" stroke="currentColor" strokeWidth="3.5" vectorEffect="non-scaling-stroke" />
+                      <path d="M 30,120 C 120,110 180,72 230,76 C 280,80 320,40 375,34" fill="none" stroke="hsl(var(--primary))" strokeWidth="3.5" vectorEffect="non-scaling-stroke" />
 
                       {/* Flex marker */}
-                      <circle cx="230" cy="76" r="4.5" fill="none" stroke="currentColor" strokeWidth="2" vectorEffect="non-scaling-stroke" />
-                      <text x="195" y="98" fill="currentColor" fontSize="10" fontFamily="monospace">1 FLEX DAY USED</text>
-                      <text x="255" y="30" fill="currentColor" fontSize="10" fontWeight="bold" fontFamily="monospace">FINISH DATE HOLDS</text>
+                      <circle cx="230" cy="76" r="4.5" fill="hsl(var(--background))" stroke="hsl(var(--destructive))" strokeWidth="2.2" vectorEffect="non-scaling-stroke" />
+                      <text x="195" y="98" fill="hsl(var(--destructive))" fontSize="10" fontWeight="bold" fontFamily="monospace">1 FLEX DAY USED</text>
+                      <text x="255" y="28" fill="hsl(var(--primary))" fontSize="10" fontWeight="bold" fontFamily="monospace">FINISH DATE HOLDS</text>
                     </g>
                   )}
                 </svg>
@@ -697,7 +764,7 @@ function PinAndTransformWorkflow() {
                 {/* Active Step Cadence Progress Bar */}
                 {isActive && isPlaying && !isHovered && (
                   <div
-                    className="absolute bottom-0 inset-x-0 h-0.5 bg-foreground origin-left transition-transform duration-150"
+                    className="absolute bottom-0 inset-x-0 h-0.5 bg-primary origin-left transition-transform duration-150"
                     style={{ transform: `scaleX(${Math.max(0, Math.min(1, stepProgress / 100))})` }}
                   />
                 )}
@@ -707,7 +774,7 @@ function PinAndTransformWorkflow() {
                     <div
                       className={cn(
                         "size-6 sm:size-7 rounded-md flex items-center justify-center text-xs font-mono font-bold tabular-nums transition-colors",
-                        isActive ? "bg-foreground text-background" : "bg-muted text-muted-foreground"
+                        isActive ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
                       )}
                     >
                       {s.num}
@@ -740,9 +807,929 @@ function PinAndTransformWorkflow() {
   );
 }
 
+const MOBILE_SCENARIO_CHIPS: Record<(typeof LANDING_SCENARIOS)[number]['id'], string> = {
+  '5k': '5K Run',
+  ship: 'Project',
+  exam: 'Exam',
+};
+
+const HERO_28DAY_LEVELS = [
+  1, 2, 4, 3, 2, 4, 3,
+  2, 4, 0, 3, 4, 2, 3,
+  4, 3, 2, 4, 3, 1, 4,
+  3, 4, 2, 4, 3, 4, 4,
+] as const;
+
+function HeroTelemetrySignature({
+  goalTitle,
+  flexLeft,
+  completedCount,
+  missedDay,
+}: {
+  goalTitle: string;
+  flexLeft: number;
+  completedCount: number;
+  missedDay: boolean;
+}) {
+  // Mirrors DashboardHeroCard's radial dial geometry (days completed vs. remaining)
+  const cx = 140;
+  const cy = 114;
+  const radius = 92;
+  const startDeg = 148;
+  const endDeg = 392;
+  const spanDeg = endDeg - startDeg;
+  const progressFraction = (42 + (completedCount > 0 ? 1 : 0)) / PRO_HORIZON_DAYS;
+  const activeDeg = startDeg + spanDeg * progressFraction;
+
+  const polar = (angleDeg: number, r = radius) => {
+    const rad = (angleDeg * Math.PI) / 180;
+    return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
+  };
+  const arc = (a0: number, a1: number) => {
+    const p0 = polar(a0);
+    const p1 = polar(a1);
+    const largeArc = a1 - a0 > 180 ? 1 : 0;
+    return `M ${p0.x.toFixed(1)} ${p0.y.toFixed(1)} A ${radius} ${radius} 0 ${largeArc} 1 ${p1.x.toFixed(1)} ${p1.y.toFixed(1)}`;
+  };
+  const pointer = polar(activeDeg);
+
+  return (
+    <div
+      className="rounded-[20px] border border-foreground/15 dark:border-border bg-card/85 backdrop-blur-xl p-5 shadow-elevated kinetic-specular-box"
+      aria-label={`Live Kinetic telemetry preview for ${goalTitle}`}
+    >
+      {/* Dial Header */}
+      <div className="flex items-center justify-between gap-2 text-[12px] font-mono tabular-nums">
+        <span className="font-semibold text-foreground truncate">{goalTitle}</span>
+        <span className="inline-flex items-center gap-1.5 text-primary font-bold shrink-0">
+          <span className="size-1.5 rounded-full bg-primary" aria-hidden="true" />
+          {flexLeft}/{PRO_FLEX_DAYS} flex
+        </span>
+      </div>
+
+      {/* Graduated Radial Goal Dial */}
+      <div className="mt-2">
+        <svg viewBox="24 10 232 156" className="w-full h-auto block max-h-[168px] mx-auto overflow-visible" aria-hidden="true">
+          {Array.from({ length: 25 }).map((_, idx) => {
+            const frac = idx / 24;
+            const deg = startDeg + spanDeg * frac;
+            const isMajor = idx % 6 === 0;
+            const inner = polar(deg, radius + (isMajor ? 8 : 10));
+            const outer = polar(deg, radius + 14);
+            const isLit = deg <= activeDeg;
+            return (
+              <line
+                key={idx}
+                x1={inner.x}
+                y1={inner.y}
+                x2={outer.x}
+                y2={outer.y}
+                stroke={isLit ? 'hsl(var(--primary))' : 'currentColor'}
+                strokeOpacity={isLit ? 0.85 : 0.18}
+                strokeWidth={isMajor ? 1.8 : 1.1}
+                strokeLinecap="round"
+              />
+            );
+          })}
+
+          {/* Track + Emerald Progress Arc */}
+          <path
+            d={arc(startDeg, endDeg)}
+            fill="none"
+            stroke="currentColor"
+            strokeOpacity={0.14}
+            strokeWidth={7}
+            strokeLinecap="round"
+          />
+          <path
+            d={arc(startDeg, activeDeg)}
+            fill="none"
+            stroke="hsl(var(--primary))"
+            strokeWidth={7}
+            strokeLinecap="round"
+          />
+          <circle
+            cx={pointer.x}
+            cy={pointer.y}
+            r={5}
+            fill="hsl(var(--background))"
+            stroke={missedDay ? 'hsl(var(--destructive))' : 'hsl(var(--primary))'}
+            strokeWidth={2.5}
+          />
+
+          <text
+            x={cx}
+            y={cy - 4}
+            textAnchor="middle"
+            fill="currentColor"
+            fontSize="28"
+            fontWeight="700"
+            className="font-mono tabular-nums"
+          >
+            42 / {PRO_HORIZON_DAYS}
+          </text>
+          <text
+            x={cx}
+            y={cy + 18}
+            textAnchor="middle"
+            fill="currentColor"
+            fillOpacity={0.65}
+            fontSize="11"
+            className="font-mono"
+          >
+            days elapsed
+          </text>
+        </svg>
+
+        <p
+          className={cn(
+            'text-center text-[11.5px] font-mono font-bold tabular-nums mt-0.5',
+            missedDay ? 'text-destructive' : 'text-primary',
+          )}
+        >
+          {missedDay
+            ? '1 flex absorbed · Day 90 holds'
+            : flexLeft < PRO_FLEX_DAYS
+            ? 'Flex ready · Day 90 holds'
+            : '±10% buffer · On pace'}
+        </p>
+      </div>
+
+      {/* 28-Day Emerald Intensity Matrix (matches DashboardActivityCard) */}
+      <div className="mt-2 pt-3 border-t border-border/70">
+        <div className="flex items-center justify-between text-[11px] font-mono text-muted-foreground mb-2 tabular-nums">
+          <span>28-day record</span>
+          <span className="inline-flex items-center gap-1">
+            <span>Less</span>
+            <span className="size-2 rounded-[2px] bg-muted border border-border/70" />
+            <span className="size-2 rounded-[2px] bg-primary/25" />
+            <span className="size-2 rounded-[2px] bg-primary/55" />
+            <span className="size-2 rounded-[2px] bg-primary" />
+            <span>More</span>
+          </span>
+        </div>
+
+        <div className="grid grid-cols-7 gap-1.5" aria-hidden="true">
+          {HERO_28DAY_LEVELS.map((lvl, idx) => {
+            const isToday = idx === 27;
+            return (
+              <span
+                key={idx}
+                className={cn(
+                  'h-3.5 rounded-[3px] block',
+                  lvl === 0 && 'bg-muted border border-border/70',
+                  lvl === 1 && 'bg-primary/25',
+                  lvl === 2 && 'bg-primary/50',
+                  lvl === 3 && 'bg-primary/75',
+                  lvl === 4 && 'bg-primary',
+                  isToday && 'ring-[1.5px] ring-foreground ring-offset-1 ring-offset-card',
+                )}
+              />
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+interface MobileLandingViewProps {
+  selectedScenarioId: (typeof LANDING_SCENARIOS)[number]['id'];
+  onSelectScenario: (id: (typeof LANDING_SCENARIOS)[number]['id']) => void;
+  activeScenario: (typeof LANDING_SCENARIOS)[number];
+  missedDay: boolean;
+  onSetMissedDay: (v: boolean) => void;
+  focusDone: boolean;
+  onToggleFocus: () => void;
+  routine1Done: boolean;
+  onToggleRoutine1: () => void;
+  routine2Done: boolean;
+  onToggleRoutine2: () => void;
+  completedCount: number;
+  flexLeft: number;
+  regionalPricing: ReturnType<typeof getPricingByCountry>;
+  isDark: boolean;
+  onToggleTheme: () => void;
+  onNavigate: (path: string) => void;
+}
+
+function MobileLandingView({
+  selectedScenarioId,
+  onSelectScenario,
+  activeScenario,
+  missedDay,
+  onSetMissedDay,
+  focusDone,
+  onToggleFocus,
+  routine1Done,
+  onToggleRoutine1,
+  routine2Done,
+  onToggleRoutine2,
+  completedCount,
+  flexLeft,
+  regionalPricing,
+  isDark,
+  onToggleTheme,
+  onNavigate,
+}: MobileLandingViewProps) {
+  const [tasksOpen, setTasksOpen] = useState(false);
+  const [pricingOpen, setPricingOpen] = useState(false);
+  const [showStickyCta, setShowStickyCta] = useState(false);
+  const proofRef = useRef<HTMLDivElement | null>(null);
+  const closeRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    const updateSticky = () => {
+      if (window.innerWidth >= 768) {
+        setShowStickyCta(false);
+        return;
+      }
+      const proof = proofRef.current;
+      const close = closeRef.current;
+      if (!proof || !close) return;
+      const proofBottom = proof.getBoundingClientRect().bottom;
+      const closeTop = close.getBoundingClientRect().top;
+      setShowStickyCta(proofBottom < 120 && closeTop > window.innerHeight - 64);
+    };
+
+    updateSticky();
+    window.addEventListener('scroll', updateSticky, { passive: true });
+    window.addEventListener('resize', updateSticky, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', updateSticky);
+      window.removeEventListener('resize', updateSticky);
+    };
+  }, []);
+
+  const mobileCurvePath = missedDay
+    ? 'M 124 72 C 148 76, 178 70, 224 54 C 258 44, 282 42, 304 42'
+    : completedCount === 3
+    ? 'M 124 72 C 185 50, 245 30, 304 24'
+    : completedCount === 0
+    ? 'M 124 72 C 185 68, 245 50, 304 44'
+    : 'M 124 72 C 185 56, 245 36, 304 30';
+  const mobileEndY = missedDay ? 42 : completedCount === 3 ? 24 : completedCount === 0 ? 44 : 30;
+
+  return (
+    <div className="md:hidden min-h-screen bg-background text-foreground relative pb-20">
+      {/* Opaque minimal sticky header — zero blur smear, zero cramped theme pill */}
+      <header className="sticky top-0 z-40 h-[52px] px-5 bg-background border-b border-border flex items-center justify-between">
+        <div className="flex items-center gap-2 min-w-0">
+          <SystemLogo size={20} className="shrink-0" />
+          <span className="font-display font-bold text-sm tracking-tight text-foreground">
+            Kinetic
+          </span>
+        </div>
+        <button
+          type="button"
+          onClick={() => onNavigate('/auth?mode=signin')}
+          className="min-h-[44px] px-2 -mr-2 text-[13px] font-semibold text-muted-foreground hover:text-foreground active:scale-[0.98] transition-transform cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-lg"
+        >
+          Log In
+        </button>
+      </header>
+
+      {/* BAND 1 — Hero Promise, Proof Bullets & Left-Anchored CTA */}
+      <section className="px-5 pt-6 pb-5">
+        <h1 className="font-display font-bold text-[28px] leading-[1.12] tracking-tight text-foreground">
+          Miss a day.
+          <br />
+          <span className="text-primary">Keep your finish date.</span>
+        </h1>
+        <p className="mt-2 text-[14px] leading-snug text-muted-foreground">
+          Finish <strong className="font-semibold text-foreground tabular-nums">30-</strong> or{' '}
+          <strong className="font-semibold text-foreground tabular-nums">90-day</strong> goals without streak resets.
+        </p>
+
+        <ul className="mt-3 space-y-1 text-[13px] leading-snug text-muted-foreground">
+          <li className="flex items-baseline gap-2">
+            <span className="font-mono font-bold text-primary" aria-hidden="true">·</span>
+            <span>
+              <strong className="font-bold text-foreground tabular-nums">1</strong> focus +{' '}
+              <strong className="font-bold text-foreground tabular-nums">up to 5</strong> daily routines
+            </span>
+          </li>
+          <li className="flex items-baseline gap-2">
+            <span className="font-mono font-bold text-primary" aria-hidden="true">·</span>
+            <span>
+              <strong className="font-bold text-foreground tabular-nums">{FREE_FLEX_DAYS}–{PRO_FLEX_DAYS}</strong> flex days absorb misses
+            </span>
+          </li>
+          <li className="flex items-baseline gap-2">
+            <span className="font-mono font-bold text-primary" aria-hidden="true">·</span>
+            <span>
+              <strong className="font-bold text-foreground tabular-nums">{FREE_HORIZON_DAYS}d</strong> free · Sync &amp; JSON · No card
+            </span>
+          </li>
+        </ul>
+
+        <Button
+          variant="default"
+          onClick={() => onNavigate('/onboarding')}
+          className="mt-4 w-full min-h-[48px] px-5 rounded-[12px] bg-primary text-primary-foreground hover:bg-primary/90 active:scale-[0.98] transition-transform font-display text-[15px] font-semibold flex items-center justify-between shadow-primary"
+        >
+          <span>Start My Goal Free</span>
+          <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
+        </Button>
+      </section>
+
+      {/* BAND 2 — Thumb-Native Interactive Proof (Single Card on Mobile) */}
+      <section className="px-5">
+        <div
+          ref={proofRef}
+          className="rounded-[20px] border border-foreground/20 dark:border-border bg-card p-4"
+        >
+          {/* Single-line goal switcher — never wraps at 360px */}
+          <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="Preview goal type">
+            {LANDING_SCENARIOS.map((scenario) => {
+              const selected = scenario.id === selectedScenarioId;
+              return (
+                <button
+                  key={scenario.id}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => onSelectScenario(scenario.id)}
+                  className={cn(
+                    'min-h-[44px] px-2 rounded-[10px] text-[12px] font-mono transition-transform duration-100 active:scale-[0.98] cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                    selected
+                      ? 'bg-foreground text-background font-bold'
+                      : 'bg-background text-muted-foreground border border-border',
+                  )}
+                >
+                  {MOBILE_SCENARIO_CHIPS[scenario.id]}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="mt-3 flex items-center justify-between gap-2">
+            <span className="text-[14px] font-display font-bold text-foreground truncate">
+              {activeScenario.goalTitle}
+            </span>
+            <div className="flex items-center gap-2 shrink-0">
+              <span className="inline-flex items-center gap-0.5" aria-hidden="true">
+                <span className="size-2 rounded-[2px] bg-primary/40" />
+                <span className="size-2 rounded-[2px] bg-primary" />
+                <span className={cn('size-2 rounded-[2px]', missedDay ? 'bg-muted border border-border/70' : 'bg-primary/75')} />
+                <span className="size-2 rounded-[2px] bg-primary" />
+              </span>
+              <span className="text-[12px] font-mono font-bold text-primary tabular-nums">
+                {flexLeft}/{PRO_FLEX_DAYS} flex
+              </span>
+            </div>
+          </div>
+
+          {/* Direct-labeled ±10% Emerald Buffer Cone SVG */}
+          <div className="mt-2.5 pt-2 pb-1 border-y border-border/70">
+            <svg
+              viewBox="0 0 320 132"
+              className="w-full h-auto block text-foreground"
+              aria-label="90-day flex buffer trajectory chart"
+            >
+              <line
+                x1="16"
+                y1="24"
+                x2="304"
+                y2="24"
+                stroke="currentColor"
+                strokeOpacity="0.22"
+                strokeDasharray="4 4"
+              />
+              <text
+                x="16"
+                y="16"
+                fill="currentColor"
+                fillOpacity="0.65"
+                fontSize="12"
+                fontFamily="monospace"
+              >
+                Day {PRO_HORIZON_DAYS}
+              </text>
+
+              <path
+                d="M 124 62 C 185 52, 245 30, 304 20 L 304 54 C 245 58, 185 78, 124 84 Z"
+                fill="hsl(var(--primary))"
+                fillOpacity="0.16"
+              />
+              <path
+                d="M 124 62 C 185 52, 245 30, 304 20"
+                fill="none"
+                stroke="hsl(var(--primary))"
+                strokeOpacity="0.5"
+                strokeDasharray="3 3"
+              />
+              <path
+                d="M 124 84 C 185 78, 245 58, 304 54"
+                fill="none"
+                stroke="hsl(var(--primary))"
+                strokeOpacity="0.5"
+                strokeDasharray="3 3"
+              />
+              <text
+                x="298"
+                y="70"
+                textAnchor="end"
+                fill="hsl(var(--primary))"
+                fontSize="12"
+                fontFamily="monospace"
+                fontWeight="bold"
+              >
+                ±10% flex
+              </text>
+
+              <path
+                d="M 16 108 C 58 102, 92 84, 124 72"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.5"
+                strokeOpacity="0.55"
+                strokeLinecap="round"
+              />
+
+              <line
+                x1="124"
+                y1="24"
+                x2="124"
+                y2="110"
+                stroke="currentColor"
+                strokeOpacity="0.2"
+                strokeDasharray="2 2"
+              />
+              <circle cx="124" cy="72" r="5" fill="hsl(var(--primary))" />
+              <text
+                x="124"
+                y="126"
+                textAnchor="middle"
+                fill="currentColor"
+                fontSize="12"
+                fontFamily="monospace"
+                fontWeight="bold"
+              >
+                Today (D42)
+              </text>
+              <text
+                x="16"
+                y="126"
+                fill="currentColor"
+                fillOpacity="0.55"
+                fontSize="12"
+                fontFamily="monospace"
+              >
+                D1
+              </text>
+
+              <path
+                d={mobileCurvePath}
+                fill="none"
+                stroke="hsl(var(--primary))"
+                strokeWidth="3"
+                strokeLinecap="round"
+              />
+              <circle cx="304" cy={mobileEndY} r="5" fill="hsl(var(--primary))" />
+
+              {missedDay && (
+                <g>
+                  <circle
+                    cx="164"
+                    cy="72"
+                    r="5"
+                    fill={isDark ? WOODSMOKE['900'] : WOODSMOKE['50']}
+                    stroke="hsl(var(--destructive))"
+                    strokeWidth="2.5"
+                  />
+                  <line x1="164" y1="67" x2="164" y2="47" stroke="hsl(var(--destructive))" strokeWidth="1.5" />
+                  <text
+                    x="164"
+                    y="39"
+                    textAnchor="middle"
+                    fill="hsl(var(--destructive))"
+                    fontSize="12"
+                    fontFamily="monospace"
+                    fontWeight="bold"
+                  >
+                    1 flex used
+                  </text>
+                </g>
+              )}
+            </svg>
+          </div>
+
+          {/* Direct thumb toggle right under chart */}
+          <div className="mt-3 grid grid-cols-2 gap-2" role="group" aria-label="Simulate missed day">
+            <button
+              type="button"
+              aria-pressed={!missedDay}
+              onClick={() => onSetMissedDay(false)}
+              className={cn(
+                'min-h-[44px] px-2.5 rounded-[10px] text-[12px] font-semibold border transition-transform duration-100 active:scale-[0.98] cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                !missedDay
+                  ? 'bg-primary text-primary-foreground border-primary'
+                  : 'bg-background text-foreground border-border',
+              )}
+            >
+              Normal pace
+            </button>
+            <button
+              type="button"
+              aria-pressed={missedDay}
+              onClick={() => onSetMissedDay(true)}
+              className={cn(
+                'min-h-[44px] px-2.5 rounded-[10px] text-[12px] font-semibold border transition-transform duration-100 active:scale-[0.98] cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                missedDay
+                  ? 'bg-foreground text-background border-foreground'
+                  : 'bg-background text-foreground border-border',
+              )}
+            >
+              Miss 1 day
+            </button>
+          </div>
+
+          <div className="mt-2.5 flex items-center justify-between text-[12px] font-mono tabular-nums">
+            <span className="text-muted-foreground">Outcome</span>
+            <span className="font-bold text-primary">
+              {missedDay
+                ? `1 flex used · Day ${PRO_HORIZON_DAYS} holds`
+                : completedCount === 3
+                ? `Ahead · Day ${PRO_HORIZON_DAYS} holds`
+                : `On pace · Day ${PRO_HORIZON_DAYS} holds`}
+            </span>
+          </div>
+
+          {/* Expandable today's plan disclosure (keeps chart + miss test in 1 viewport) */}
+          <div className="mt-2.5 pt-2 border-t border-border/70">
+            <button
+              type="button"
+              aria-expanded={tasksOpen}
+              onClick={() => setTasksOpen((v) => !v)}
+              className="w-full min-h-[44px] flex items-center justify-between gap-2 text-[12px] font-semibold text-foreground cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-lg"
+            >
+              <span className="truncate">Preview today&apos;s plan (2 of up to 5)</span>
+              <span className="inline-flex items-center gap-1 font-mono text-muted-foreground shrink-0 tabular-nums">
+                {completedCount}/3
+                {tasksOpen ? <ChevronUp className="size-3.5" aria-hidden="true" /> : <ChevronDown className="size-3.5" aria-hidden="true" />}
+              </span>
+            </button>
+
+            {tasksOpen && (
+              <div className="divide-y divide-border/70 pb-1">
+                <button
+                  type="button"
+                  role="checkbox"
+                  aria-checked={focusDone}
+                  onClick={onToggleFocus}
+                  className="w-full min-h-[44px] py-2 flex items-center gap-3 text-left cursor-pointer"
+                >
+                  <span
+                    className={cn(
+                      'size-5 rounded-md border flex items-center justify-center shrink-0',
+                      focusDone ? 'bg-foreground border-foreground text-background' : 'border-border bg-background',
+                    )}
+                  >
+                    {focusDone && <Check className="size-3 stroke-[3]" aria-hidden="true" />}
+                  </span>
+                  <span className={cn('text-[13px] font-semibold min-w-0 flex-1 truncate', focusDone && 'line-through text-muted-foreground')}>
+                    {activeScenario.focusTitle}
+                  </span>
+                  <span className="text-[12px] font-mono text-muted-foreground shrink-0">Focus</span>
+                </button>
+
+                <button
+                  type="button"
+                  role="checkbox"
+                  aria-checked={routine1Done}
+                  onClick={onToggleRoutine1}
+                  className="w-full min-h-[44px] py-2 flex items-center gap-3 text-left cursor-pointer"
+                >
+                  <span
+                    className={cn(
+                      'size-4 rounded border flex items-center justify-center shrink-0',
+                      routine1Done ? 'bg-foreground border-foreground text-background' : 'border-border bg-background',
+                    )}
+                  >
+                    {routine1Done && <Check className="size-2.5 stroke-[3]" aria-hidden="true" />}
+                  </span>
+                  <span className={cn('text-[13px] min-w-0 flex-1 truncate', routine1Done && 'line-through text-muted-foreground')}>
+                    {activeScenario.routine1}
+                  </span>
+                  <span className="text-[12px] font-mono text-muted-foreground shrink-0 tabular-nums">
+                    {activeScenario.routine1Duration}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  role="checkbox"
+                  aria-checked={routine2Done}
+                  onClick={onToggleRoutine2}
+                  className="w-full min-h-[44px] py-2 flex items-center gap-3 text-left cursor-pointer"
+                >
+                  <span
+                    className={cn(
+                      'size-4 rounded border flex items-center justify-center shrink-0',
+                      routine2Done ? 'bg-foreground border-foreground text-background' : 'border-border bg-background',
+                    )}
+                  >
+                    {routine2Done && <Check className="size-2.5 stroke-[3]" aria-hidden="true" />}
+                  </span>
+                  <span className={cn('text-[13px] min-w-0 flex-1 truncate', routine2Done && 'line-through text-muted-foreground')}>
+                    {activeScenario.routine2}
+                  </span>
+                  <span className="text-[12px] font-mono text-muted-foreground shrink-0 tabular-nums">
+                    {activeScenario.routine2Duration}
+                  </span>
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* BAND 3 — 3-Rule Anti-Overload System (Unboxed Hairline List + Micro-Visuals) */}
+      <section className="px-5 pt-10 pb-8">
+        <h2 className="font-display font-bold text-[22px] leading-[1.18] tracking-tight text-foreground">
+          1 focus. 5 routines. 10% flex.
+        </h2>
+
+        <div className="mt-4 border-t border-border divide-y divide-border">
+          <div className="py-4 flex items-center justify-between gap-3">
+            <div className="flex items-baseline gap-3.5 min-w-0">
+              <span className="font-mono font-bold text-base tabular-nums w-7 shrink-0 text-primary">01</span>
+              <div className="min-w-0">
+                <h3 className="text-[15px] font-bold text-foreground leading-snug">
+                  <span className="tabular-nums">1</span> daily focus
+                </h3>
+                <p className="text-[13px] text-muted-foreground mt-0.5 leading-snug">
+                  Moves your date more than <strong className="font-semibold text-foreground tabular-nums">15</strong> guilt boxes.
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-1 shrink-0" aria-hidden="true">
+              <span className="w-5 h-2 rounded-full bg-primary" />
+              <span className="size-1.5 rounded-full bg-muted-foreground/30" />
+              <span className="size-1.5 rounded-full bg-muted-foreground/30" />
+              <span className="size-1.5 rounded-full bg-muted-foreground/30" />
+            </div>
+          </div>
+
+          <div className="py-4 flex items-center justify-between gap-3">
+            <div className="flex items-baseline gap-3.5 min-w-0">
+              <span className="font-mono font-bold text-base tabular-nums w-7 shrink-0 text-primary">02</span>
+              <div className="min-w-0">
+                <h3 className="text-[15px] font-bold text-foreground leading-snug">
+                  Up to <span className="tabular-nums">5</span> routines
+                </h3>
+                <p className="text-[13px] text-muted-foreground mt-0.5 leading-snug">
+                  <strong className="font-semibold text-foreground tabular-nums">2s</strong> log,{' '}
+                  <strong className="font-semibold text-foreground tabular-nums">5s</strong> undo, Android widgets.
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-1 shrink-0" aria-hidden="true">
+              <span className="size-2 rounded-[2px] bg-primary" />
+              <span className="size-2 rounded-[2px] bg-primary/75" />
+              <span className="size-2 rounded-[2px] bg-primary/50" />
+              <span className="size-2 rounded-[2px] bg-primary/25" />
+              <span className="size-2 rounded-[2px] bg-muted border border-border" />
+            </div>
+          </div>
+
+          <div className="py-4 flex items-center justify-between gap-3">
+            <div className="flex items-baseline gap-3.5 min-w-0">
+              <span className="font-mono font-bold text-base tabular-nums w-7 shrink-0 text-primary">03</span>
+              <div className="min-w-0">
+                <h3 className="text-[15px] font-bold text-foreground leading-snug">
+                  <span className="tabular-nums">±10%</span> flex days
+                </h3>
+                <p className="text-[13px] text-muted-foreground mt-0.5 leading-snug">
+                  <strong className="font-semibold text-foreground tabular-nums">{FREE_FLEX_DAYS}</strong> on{' '}
+                  <strong className="font-semibold text-foreground tabular-nums">{FREE_HORIZON_DAYS}d</strong> ·{' '}
+                  <strong className="font-semibold text-foreground tabular-nums">{PRO_FLEX_DAYS}</strong> on{' '}
+                  <strong className="font-semibold text-foreground tabular-nums">{PRO_HORIZON_DAYS}d</strong>. Pause anytime.
+                </p>
+              </div>
+            </div>
+            <svg viewBox="0 0 44 20" className="w-11 h-5 shrink-0" aria-hidden="true">
+              <path d="M 4 14 Q 24 8 42 4 L 42 12 Q 24 14 4 16 Z" fill="hsl(var(--primary))" fillOpacity="0.22" />
+              <path d="M 4 15 Q 24 11 42 8" fill="none" stroke="hsl(var(--primary))" strokeWidth="2" strokeLinecap="round" />
+            </svg>
+          </div>
+        </div>
+      </section>
+
+      {/* BAND 4 — Unified Flat Contrast Ledger + Visual Timeline Strip (0 Nested Boxes) */}
+      <section className="px-5 py-8 bg-muted/30 border-y border-border">
+        <h2 className="font-display font-bold text-[22px] leading-[1.18] tracking-tight text-foreground">
+          Finish dates beat streaks.
+        </h2>
+
+        <div className="mt-4 py-3 border-y border-border/80 space-y-2 text-[12px] font-mono tabular-nums" aria-hidden="true">
+          <div className="flex items-center justify-between gap-2 text-muted-foreground">
+            <span className="w-20 shrink-0 whitespace-nowrap">✗ Streaks</span>
+            <span className="flex items-center gap-1.5 whitespace-nowrap">
+              <span className="size-2 rounded-full bg-muted-foreground/50" />
+              <span className="size-2 rounded-full bg-muted-foreground/50" />
+              <span className="size-2 rounded-full bg-muted-foreground/50" />
+              <span className="text-destructive font-bold">✕</span>
+              <span className="text-destructive font-bold">Day 0</span>
+            </span>
+          </div>
+          <div className="flex items-center justify-between gap-2 text-foreground">
+            <span className="w-20 shrink-0 whitespace-nowrap font-bold text-primary">✓ Kinetic</span>
+            <span className="flex items-center gap-1.5 whitespace-nowrap">
+              <span className="size-2 rounded-full bg-primary" />
+              <span className="size-2 rounded-full bg-primary" />
+              <span className="size-2 rounded-full bg-destructive/75" />
+              <span className="size-2 rounded-full bg-primary" />
+              <span className="font-bold text-primary">Day {PRO_HORIZON_DAYS}</span>
+            </span>
+          </div>
+        </div>
+
+        <div className="mt-4 grid grid-cols-12 gap-1.5 pb-2 border-b border-foreground/80 text-[12px] font-mono">
+          <span className="col-span-4 text-muted-foreground">When</span>
+          <span className="col-span-4 text-destructive">✗ Streaks</span>
+          <span className="col-span-4 font-bold text-primary">✓ Kinetic</span>
+        </div>
+
+        <div className="divide-y divide-border/80 text-[12px] leading-snug">
+          <div className="py-3 grid grid-cols-12 gap-1.5 items-baseline">
+            <span className="col-span-4 font-semibold text-foreground">Miss 1 day</span>
+            <span className="col-span-4 text-muted-foreground">Back to Day 0</span>
+            <span className="col-span-4 font-semibold text-foreground">
+              <strong className="font-bold tabular-nums">1</strong> flex holds date
+            </span>
+          </div>
+          <div className="py-3 grid grid-cols-12 gap-1.5 items-baseline">
+            <span className="col-span-4 font-semibold text-foreground">Daily load</span>
+            <span className="col-span-4 text-muted-foreground">10–20 overdue</span>
+            <span className="col-span-4 font-semibold text-foreground">
+              <strong className="font-bold tabular-nums">1</strong> focus + <strong className="font-bold tabular-nums">5</strong> max
+            </span>
+          </div>
+          <div className="py-3 grid grid-cols-12 gap-1.5 items-baseline">
+            <span className="col-span-4 font-semibold text-foreground">Progress</span>
+            <span className="col-span-4 text-muted-foreground">Chain only</span>
+            <span className="col-span-4 font-semibold text-foreground">Live finish date</span>
+          </div>
+          <div className="py-3 grid grid-cols-12 gap-1.5 items-baseline">
+            <span className="col-span-4 font-semibold text-foreground">Your logs</span>
+            <span className="col-span-4 text-muted-foreground">Locked sync</span>
+            <span className="col-span-4 font-semibold text-foreground">Free sync + JSON</span>
+          </div>
+        </div>
+
+        <p className="mt-4 pt-3 border-t border-border/80 text-[12px] text-muted-foreground">
+          <strong className="font-semibold text-foreground tabular-nums">0</strong> XP pets, streak flames, or AI fluff.
+        </p>
+      </section>
+
+      {/* BAND 5 — Anti-Ransom Trust & Honest Limits */}
+      <section className="px-5 py-8">
+        <h2 className="font-display font-bold text-[22px] leading-[1.18] tracking-tight text-foreground">
+          No ransom. No card.
+        </h2>
+
+        <div className="mt-4 border-t border-border divide-y divide-border text-[13px]">
+          <div className="py-3.5">
+            <div className="font-bold text-foreground">
+              <span className="tabular-nums">{FREE_HORIZON_DAYS}d</span> free core
+            </div>
+            <div className="text-muted-foreground mt-0.5 leading-snug">
+              <strong className="font-semibold text-foreground tabular-nums">1</strong> focus +{' '}
+              <strong className="font-semibold text-foreground tabular-nums">5</strong> routines ·{' '}
+              <strong className="font-semibold text-foreground tabular-nums">{FREE_FLEX_DAYS}</strong> flex · Free sync &amp; JSON.
+            </div>
+          </div>
+          <div className="py-3.5">
+            <div className="font-bold text-foreground">
+              <span className="tabular-nums">{REVERSE_TRIAL_DAYS}d</span> Pro preview
+            </div>
+            <div className="text-muted-foreground mt-0.5 leading-snug">
+              <strong className="font-semibold text-foreground tabular-nums">{PRO_HORIZON_DAYS}d</strong> goals (
+              <strong className="font-semibold text-foreground tabular-nums">{PRO_FLEX_DAYS}</strong> flex) &amp; Guide shifts.{' '}
+              <strong className="font-semibold text-foreground tabular-nums">0</strong> card needed.
+            </div>
+          </div>
+          <div className="py-3.5">
+            <div className="font-bold text-foreground">
+              <span className="tabular-nums">2-tap</span> cancel &amp; deletion
+            </div>
+            <div className="text-muted-foreground mt-0.5 leading-snug">
+              Web + Android now. iOS &amp; billing pause planned.
+            </div>
+          </div>
+        </div>
+
+        <div className="border-t border-b border-border">
+          <button
+            type="button"
+            aria-expanded={pricingOpen}
+            onClick={() => setPricingOpen((v) => !v)}
+            className="w-full min-h-[44px] flex items-center justify-between text-[13px] font-semibold text-foreground cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-lg"
+          >
+            <span>Planned Pro pricing</span>
+            <span className="inline-flex items-center gap-1 font-mono text-[12px] text-muted-foreground">
+              {pricingOpen ? 'Hide' : 'Show'}
+              {pricingOpen ? <ChevronUp className="size-3.5" aria-hidden="true" /> : <ChevronDown className="size-3.5" aria-hidden="true" />}
+            </span>
+          </button>
+
+          {pricingOpen && (
+            <div className="pb-3.5 text-[12px] font-mono leading-relaxed tabular-nums text-foreground">
+              <div>
+                {BILLING_LIVE
+                  ? `${regionalPricing.monthly.displayPrice}/mo · ${regionalPricing.annual.displayPrice}/yr (${regionalPricing.annual.perMonthEquivalent ?? regionalPricing.monthly.displayPrice + '/mo'}) · ${regionalPricing.lifetime.displayPrice} once`
+                  : `Free in Early Access · Planned: ${regionalPricing.annual.displayPrice}/yr (${regionalPricing.annual.perMonthEquivalent ?? regionalPricing.monthly.displayPrice + '/mo'}) or ${regionalPricing.lifetime.displayPrice} once`}
+              </div>
+              <div className="text-muted-foreground mt-1">
+                2-tap cancel · Clean account deletion
+              </div>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* BAND 6 — Quiet Unboxed Close */}
+      <section ref={closeRef} className="px-5 pt-6 pb-8 border-t border-border">
+        <h2 className="font-display font-bold text-[24px] leading-[1.15] tracking-tight text-foreground">
+          Finish your next goal.
+        </h2>
+        <p className="mt-1.5 text-[13px] text-muted-foreground">
+          <strong className="font-semibold text-foreground tabular-nums">3</strong> steps · ~
+          <strong className="font-semibold text-foreground tabular-nums">60s</strong> ·{' '}
+          <strong className="font-semibold text-foreground tabular-nums">0</strong> card required
+        </p>
+
+        <Button
+          variant="default"
+          onClick={() => onNavigate('/onboarding')}
+          className="mt-4 w-full min-h-[48px] px-5 rounded-[12px] bg-primary text-primary-foreground hover:bg-primary/90 active:scale-[0.98] transition-transform font-display text-[15px] font-semibold flex items-center justify-between shadow-primary"
+        >
+          <span>Start My Goal Free</span>
+          <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
+        </Button>
+
+        <Button
+          variant="outline"
+          onClick={() => onNavigate('/auth?mode=signin')}
+          className="mt-2.5 w-full min-h-[44px] rounded-[12px] text-[13px] font-semibold"
+        >
+          Already have an account? Log In
+        </Button>
+      </section>
+
+      {/* Minimal Mobile Footer with Theme Toggle */}
+      <footer className="px-5 py-6 border-t border-border text-[12px] text-muted-foreground space-y-4">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <SystemLogo size={20} />
+            <span className="font-display font-semibold text-sm text-foreground">Kinetic</span>
+          </div>
+          <button
+            type="button"
+            onClick={onToggleTheme}
+            aria-label={`Switch to ${isDark ? 'light' : 'dark'} mode`}
+            className="min-h-[44px] px-3 rounded-[10px] border border-border bg-card text-foreground text-[12px] font-mono font-medium inline-flex items-center gap-1.5 active:scale-[0.98] transition-transform cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {isDark ? <Sun className="size-3.5" aria-hidden="true" /> : <Moon className="size-3.5" aria-hidden="true" />}
+            <span>{isDark ? 'Light' : 'Dark'}</span>
+          </button>
+        </div>
+
+        <div className="grid grid-cols-3 gap-x-2 gap-y-1 font-mono">
+          <button type="button" onClick={() => onNavigate('/privacy')} className="min-h-[44px] text-left hover:text-foreground cursor-pointer">Privacy</button>
+          <button type="button" onClick={() => onNavigate('/terms')} className="min-h-[44px] text-left hover:text-foreground cursor-pointer">Terms</button>
+          <button type="button" onClick={() => onNavigate('/cookies')} className="min-h-[44px] text-left hover:text-foreground cursor-pointer">Cookies</button>
+          <button type="button" onClick={() => onNavigate('/refund-policy')} className="min-h-[44px] text-left hover:text-foreground cursor-pointer">Refunds</button>
+          <button type="button" onClick={() => onNavigate('/account-deletion')} className="min-h-[44px] text-left hover:text-foreground cursor-pointer">Delete Data</button>
+          <span className="min-h-[44px] flex items-center text-muted-foreground">© 2026</span>
+        </div>
+      </footer>
+
+      {/* Slim Sticky Bottom Thumb CTA (Bands 3–5 only) */}
+      {showStickyCta && (
+        <div className="fixed bottom-0 inset-x-0 z-50 px-5 py-2.5 bg-background border-t border-border flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <div className="text-[12px] font-bold text-foreground truncate">Keep your finish date.</div>
+            <div className="text-[12px] font-mono text-muted-foreground">Free · No card</div>
+          </div>
+          <Button
+            variant="default"
+            onClick={() => onNavigate('/onboarding')}
+            className="min-h-[44px] px-4 rounded-[10px] bg-primary text-primary-foreground hover:bg-primary/90 active:scale-[0.98] transition-transform font-display text-[13px] font-semibold shrink-0 shadow-primary"
+          >
+            <span>Start Free</span>
+            <ArrowRight className="size-3.5 ml-1.5" aria-hidden="true" />
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function Landing() {
   const navigate = useNavigate();
-  const { resolvedMode } = useThemeContext();
+  const { resolvedMode, setMode } = useThemeContext();
   const isDark = resolvedMode === 'dark';
   const shouldReduceMotion = useReducedMotion();
   const { scrollYProgress } = useScroll();
@@ -1076,10 +2063,33 @@ export default function Landing() {
 
   return (
     <div className="min-h-screen bg-background relative overflow-x-clip text-foreground selection:bg-foreground/20 selection:text-foreground">
-      {/* Scroll Scrub Progress Bar */}
+      {/* Dedicated Mobile Landing (6-band wireframe hierarchy, zero desktop compression) */}
+      <MobileLandingView
+        selectedScenarioId={selectedScenarioId}
+        onSelectScenario={setSelectedScenarioId}
+        activeScenario={activeScenario}
+        missedDay={missedDay}
+        onSetMissedDay={setMissedDay}
+        focusDone={focusDone}
+        onToggleFocus={() => setFocusDone((v) => !v)}
+        routine1Done={routine1Done}
+        onToggleRoutine1={() => setRoutine1Done((v) => !v)}
+        routine2Done={routine2Done}
+        onToggleRoutine2={() => setRoutine2Done((v) => !v)}
+        completedCount={completedCount}
+        flexLeft={flexLeft}
+        regionalPricing={regionalPricing}
+        isDark={isDark}
+        onToggleTheme={() => setMode(isDark ? 'light' : 'dark')}
+        onNavigate={navigate}
+      />
+
+      {/* Desktop Landing Layout (preserved at md+ viewports) */}
+      <div className="hidden md:block">
+      {/* Scroll Scrub Progress Bar (Neon Emerald) */}
       <motion.div
         style={{ scaleX: scrollYProgress, transformOrigin: '0%' }}
-        className="fixed top-0 inset-x-0 h-[2.5px] bg-foreground z-[70] pointer-events-none opacity-90 shadow-[0_0_10px_hsl(var(--foreground)/0.35)]"
+        className="fixed top-0 inset-x-0 h-[2.5px] bg-primary z-[70] pointer-events-none opacity-95 shadow-[0_0_12px_hsl(var(--primary)/0.45)]"
       />
 
       {/* Monochromatic Kinetic Mesh Background */}
@@ -1152,43 +2162,79 @@ export default function Landing() {
         </header>
       </AtmosphericLift>
 
-      {/* -- HERO SECTION: OUTCOME FRAMING IN UNDER 3 SECONDS -- */}
-      <section className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 md:px-8 pt-24 sm:pt-32 pb-8 sm:pb-16 text-center isolate">
-        <MysteriousClipReveal direction="horizontal" duration={0.9} delay={0.08} showLaserGlint={true} className="max-w-4xl mx-auto mb-3 sm:mb-5 px-2">
-          <h1 className="font-display font-bold text-3xl sm:text-5xl md:text-6xl lg:text-7xl tracking-tight leading-[1.12]">
-            <span className="bg-gradient-to-b from-foreground/90 via-foreground/85 to-foreground bg-clip-text text-transparent block sm:inline">
-              Miss a day.
-            </span>{' '}
-            <span className="bg-gradient-to-b from-foreground via-foreground/95 to-foreground/80 bg-clip-text text-transparent font-bold block sm:inline">
-              Keep your finish date.
-            </span>
-          </h1>
-        </MysteriousClipReveal>
+      {/* -- HERO SECTION: F-PATTERN CORE PROMISE + RIGHT BRAND TELEMETRY INSTRUMENT -- */}
+      <section className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 md:px-8 pt-24 sm:pt-32 pb-8 sm:pb-12 text-left isolate">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-10 items-center">
+          <div className="md:col-span-7">
+            <MysteriousClipReveal direction="horizontal" duration={0.9} delay={0.08} showLaserGlint={true} className="mb-3 sm:mb-4">
+              <h1 className="font-display font-bold text-4xl sm:text-5xl lg:text-[54px] tracking-tight leading-[1.08] text-foreground">
+                Miss a day.
+                <br />
+                <span className="text-primary">Keep your finish date.</span>
+              </h1>
+            </MysteriousClipReveal>
 
-        <AtmosphericLift yOffset={20} duration={0.7} delay={0.2} className="max-w-2xl mx-auto mb-6 sm:mb-8 px-2">
-          <p className="text-sm sm:text-lg font-medium text-muted-foreground leading-relaxed text-center text-pretty">
-            Built for people burned out by fragile streak apps and crowded 20-item lists. Run one 30- to 90-day goal with 1 daily focus, up to 5 routines, and built-in flex days so an ordinary week never resets you to zero.
-          </p>
-        </AtmosphericLift>
+            <AtmosphericLift yOffset={16} duration={0.65} delay={0.16} className="mb-4 sm:mb-5">
+              <p className="text-sm sm:text-lg font-medium text-muted-foreground leading-snug text-pretty">
+                Finish <strong className="font-semibold text-foreground tabular-nums">30-</strong> or{' '}
+                <strong className="font-semibold text-foreground tabular-nums">90-day</strong> goals without fragile streak resets.
+              </p>
+            </AtmosphericLift>
 
-        <AtmosphericLift yOffset={18} duration={0.65} delay={0.3} className="flex flex-col items-center justify-center mb-8 sm:mb-12 px-3 max-w-md sm:max-w-none mx-auto">
-          <Magnetic strength={0.25}>
-            <Button
-              variant="default"
-              data-cuelume-press="press"
-              data-cuelume-release="release"
-              data-cuelume-hover="tick"
-              onClick={() => navigate('/onboarding')}
-              className="w-full sm:w-auto min-h-[44px] h-11 sm:h-12 px-7 sm:px-9 font-display text-xs sm:text-sm font-semibold bg-foreground text-background hover:bg-foreground/90 shadow-elevated active:scale-[0.96] rounded-[12px] group transition-transform whitespace-nowrap"
-            >
-              <span>Start My Goal Free</span>
-              <ArrowRight className="size-4 ml-2 transition-transform duration-200 group-hover:translate-x-1.5" />
-            </Button>
-          </Magnetic>
-          <p className="text-[12px] font-mono text-muted-foreground mt-3 text-center">
-            {FREE_HORIZON_DAYS}-day cycles free · Cloud sync &amp; JSON export included · No card
-          </p>
-        </AtmosphericLift>
+            <AtmosphericLift yOffset={16} duration={0.65} delay={0.22} className="mb-6 sm:mb-7">
+              <ul className="space-y-1.5 text-sm sm:text-[15px] text-muted-foreground">
+                <li className="flex items-baseline gap-2.5">
+                  <span className="font-mono font-bold text-primary select-none" aria-hidden="true">·</span>
+                  <span>
+                    <strong className="font-bold text-foreground tabular-nums">1</strong> main focus +{' '}
+                    <strong className="font-bold text-foreground tabular-nums">up to 5</strong> daily routines—zero 20-item bloat.
+                  </span>
+                </li>
+                <li className="flex items-baseline gap-2.5">
+                  <span className="font-mono font-bold text-primary select-none" aria-hidden="true">·</span>
+                  <span>
+                    <strong className="font-bold text-foreground tabular-nums">{FREE_FLEX_DAYS}–{PRO_FLEX_DAYS}</strong> built-in flex days absorb sick days and travel.
+                  </span>
+                </li>
+                <li className="flex items-baseline gap-2.5">
+                  <span className="font-mono font-bold text-primary select-none" aria-hidden="true">·</span>
+                  <span>
+                    <strong className="font-bold text-foreground tabular-nums">{FREE_HORIZON_DAYS}-day</strong> cycles free · Cloud sync &amp; JSON export ·{' '}
+                    <strong className="font-bold text-foreground tabular-nums">0</strong> card needed.
+                  </span>
+                </li>
+              </ul>
+            </AtmosphericLift>
+
+            <AtmosphericLift yOffset={14} duration={0.6} delay={0.28} className="flex flex-wrap items-center justify-start gap-4">
+              <Magnetic strength={0.25}>
+                <Button
+                  variant="default"
+                  data-cuelume-press="press"
+                  data-cuelume-release="release"
+                  data-cuelume-hover="tick"
+                  onClick={() => navigate('/onboarding')}
+                  className="w-full sm:w-auto min-h-[44px] h-11 sm:h-12 px-7 sm:px-8 font-display text-xs sm:text-sm font-semibold bg-primary text-primary-foreground hover:bg-primary/90 shadow-primary active:scale-[0.96] rounded-[12px] group transition-transform whitespace-nowrap"
+                >
+                  <span>Start My Goal Free</span>
+                  <ArrowRight className="size-4 ml-2 transition-transform duration-200 group-hover:translate-x-1.5" />
+                </Button>
+              </Magnetic>
+              <span className="text-xs font-mono text-muted-foreground tabular-nums">
+                <strong className="font-bold text-foreground">3</strong> setup steps · ~<strong className="font-bold text-foreground">60s</strong>
+              </span>
+            </AtmosphericLift>
+          </div>
+
+          <AtmosphericLift yOffset={18} duration={0.7} delay={0.2} className="hidden md:block md:col-span-5">
+            <HeroTelemetrySignature
+              goalTitle={activeScenario.goalTitle}
+              flexLeft={flexLeft}
+              completedCount={completedCount}
+              missedDay={missedDay}
+            />
+          </AtmosphericLift>
+        </div>
       </section>
 
       {/* -- PRODUCT SNEAK PEEK CONSOLE (LIVE INTERACTIVE TRAJECTORY) -- */}
@@ -1360,7 +2406,7 @@ export default function Landing() {
                               ? 'On pace'
                               : 'Flex'}
                           </span>
-                          <span className="text-[12px] px-2 py-0.5 rounded bg-foreground text-background font-bold whitespace-nowrap">
+                          <span className="text-[12px] px-2 py-0.5 rounded bg-primary text-primary-foreground font-bold whitespace-nowrap">
                             {missedDay
                               ? 'DATE HOLDS'
                               : isAhead
@@ -1382,11 +2428,11 @@ export default function Landing() {
                     <div className="rounded-[12px] border border-foreground/10 bg-background/80 dark:bg-card/40 backdrop-blur-xl p-3 sm:p-4 shadow-inner kinetic-specular-box">
                       <div className="flex flex-wrap items-center justify-between text-[12px] font-mono text-muted-foreground mb-2 gap-2 tabular-nums">
                         <span className="flex items-center gap-1.5 text-foreground font-medium">
-                          <span className="size-2 rounded-full bg-foreground" />
+                          <span className="size-2 rounded-full bg-primary" />
                           Past Days → Projected Pace
                         </span>
-                        <span className="flex items-center gap-1.5">
-                          <span className="size-2 rounded-sm bg-muted-foreground/30 border border-border" />
+                        <span className="flex items-center gap-1.5 text-primary font-medium">
+                          <span className="size-2 rounded-sm bg-primary/25 border border-primary/50" />
                           9-Day Flex Zone
                         </span>
                         <span className="text-foreground font-semibold">Day 1 → Day 90</span>
@@ -1443,9 +2489,9 @@ export default function Landing() {
                           </text>
 
                           {/* 1. FIXED ±10% Buffer Cone */}
-                          <path d={bufferPolygon} fill="url(#monochromeBufferGrad)" />
-                          <path d={bufferUpperPath} fill="none" stroke="currentColor" strokeWidth="1" strokeDasharray="2 2" strokeOpacity={isDark ? 0.45 : 0.35} />
-                          <path d={bufferLowerPath} fill="none" stroke="currentColor" strokeWidth="1" strokeDasharray="2 2" strokeOpacity={isDark ? 0.45 : 0.35} />
+                          <path d={bufferPolygon} fill="hsl(var(--primary))" fillOpacity={isDark ? 0.16 : 0.12} />
+                          <path d={bufferUpperPath} fill="none" stroke="hsl(var(--primary))" strokeWidth="1.2" strokeDasharray="2 2" strokeOpacity={isDark ? 0.6 : 0.55} />
+                          <path d={bufferLowerPath} fill="none" stroke="hsl(var(--primary))" strokeWidth="1.2" strokeDasharray="2 2" strokeOpacity={isDark ? 0.6 : 0.55} />
 
                           {/* 2. FIXED Past Historical Line (D1 -> Today) */}
                           <path
@@ -1453,14 +2499,14 @@ export default function Landing() {
                             fill="none"
                             stroke="currentColor"
                             strokeWidth="2.5"
-                            strokeOpacity="0.65"
+                            strokeOpacity="0.6"
                             strokeLinecap="round"
                           />
 
                           {/* Past History Nodes (Fixed) */}
-                          <circle cx={startX} cy={startY} r="3" fill="currentColor" opacity="0.6" />
-                          <circle cx={90} cy={160} r="2.5" fill="currentColor" opacity="0.6" />
-                          <circle cx={150} cy={142} r="2.5" fill="currentColor" opacity="0.7" />
+                          <circle cx={startX} cy={startY} r="3" fill="currentColor" opacity="0.55" />
+                          <circle cx={90} cy={160} r="2.5" fill="currentColor" opacity="0.55" />
+                          <circle cx={150} cy={142} r="2.5" fill="currentColor" opacity="0.65" />
 
                           {/* 3. ONLY THE CURVED LINE AFTER TODAY MOVES DYNAMICALLY */}
                           <motion.path
@@ -1469,10 +2515,9 @@ export default function Landing() {
                             animate={{ d: projectedPath }}
                             transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
                             fill="none"
-                            stroke="currentColor"
-                            strokeWidth="2.5"
+                            stroke="hsl(var(--primary))"
+                            strokeWidth="3"
                             strokeLinecap="round"
-                            filter="url(#monochromeGlow)"
                           />
 
                           {/* TODAY Anchor Node (Fixed) */}
@@ -1481,16 +2526,16 @@ export default function Landing() {
                             cx={fixedTodayX}
                             cy={fixedTodayY}
                             r="5.5"
-                            fill="currentColor"
+                            fill="hsl(var(--primary))"
                           />
                           <circle
                             cx={fixedTodayX}
                             cy={fixedTodayY}
                             r="9"
                             fill="none"
-                            stroke="currentColor"
+                            stroke="hsl(var(--primary))"
                             strokeWidth="1.2"
-                            strokeOpacity="0.4"
+                            strokeOpacity="0.45"
                             vectorEffect="non-scaling-stroke"
                           />
 
@@ -1501,16 +2546,16 @@ export default function Landing() {
                                 cx={fixedTodayX + 38}
                                 cy={fixedTodayY + 4}
                                 r="5"
-                                fill="none"
-                                stroke="currentColor"
-                                strokeWidth="2"
+                                fill="hsl(var(--background))"
+                                stroke="hsl(var(--destructive))"
+                                strokeWidth="2.2"
                                 vectorEffect="non-scaling-stroke"
                               />
                               <text
                                 x={fixedTodayX + 38}
                                 y={fixedTodayY + 24}
                                 textAnchor="middle"
-                                fill="currentColor"
+                                fill="hsl(var(--destructive))"
                                 fontSize="9.5"
                                 fontFamily="monospace"
                                 fontWeight="bold"
@@ -1528,12 +2573,12 @@ export default function Landing() {
                             animate={{ cy: projectedEndY }}
                             transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
                             r="5.5"
-                            fill="currentColor"
+                            fill="hsl(var(--primary))"
                           />
                         </svg>
 
                         {/* Embedded Status Pill */}
-                        <div className="absolute right-2 top-2 px-2.5 py-1 rounded-md bg-card/90 border border-foreground/10 text-[12px] font-mono text-foreground backdrop-blur-md shadow-card tabular-nums whitespace-nowrap">
+                        <div className="absolute right-2 top-2 px-2.5 py-1 rounded-md bg-card/90 border border-primary/25 text-[12px] font-mono text-primary font-semibold backdrop-blur-md shadow-card tabular-nums whitespace-nowrap">
                           {missedDay
                             ? 'Flex used · Day 90 holds'
                             : isAhead
@@ -1663,7 +2708,7 @@ export default function Landing() {
                                 ref={focusBoxRef}
                                 className={`size-6 rounded-lg border flex items-center justify-center transition-colors mt-0.5 shrink-0 ${
                                   focusDone
-                                    ? 'bg-foreground border-foreground text-background'
+                                    ? 'bg-primary border-primary text-primary-foreground'
                                     : 'border-border bg-background/80 text-transparent'
                                 }`}
                               >
@@ -1721,7 +2766,7 @@ export default function Landing() {
                                 ref={routine1BoxRef}
                                 className={`size-4 rounded-md border flex items-center justify-center transition-colors shrink-0 ${
                                   routine1Done
-                                    ? 'border-foreground bg-foreground text-background'
+                                    ? 'border-primary bg-primary text-primary-foreground'
                                     : 'border-border bg-background'
                                 }`}
                               >
@@ -1772,7 +2817,7 @@ export default function Landing() {
                                 ref={routine2BoxRef}
                                 className={`size-4 rounded-md border flex items-center justify-center transition-colors shrink-0 ${
                                   routine2Done
-                                    ? 'border-foreground bg-foreground text-background'
+                                    ? 'border-primary bg-primary text-primary-foreground'
                                     : 'border-border bg-background'
                                 }`}
                               >
@@ -1809,7 +2854,7 @@ export default function Landing() {
                         </div>
                         <div className="h-1.5 w-full bg-muted rounded-full overflow-hidden">
                           <div
-                            className="h-full w-full origin-left bg-foreground transition-transform duration-300 rounded-full"
+                            className="h-full w-full origin-left bg-primary transition-transform duration-300 rounded-full"
                             style={{ transform: `scaleX(${completedCount / 3})` }}
                           />
                         </div>
@@ -1859,67 +2904,106 @@ export default function Landing() {
         <div className="text-left max-w-2xl mb-8 sm:mb-12">
           <MysteriousClipReveal direction="horizontal" duration={0.8} showLaserGlint={true}>
             <h2 className="font-display font-bold text-2xl sm:text-4xl text-foreground tracking-tight text-left">
-              Why most people delete habit apps by Week 3
+              Broken streaks erase weeks by Week 3
             </h2>
           </MysteriousClipReveal>
-          <p className="text-[13px] sm:text-sm text-muted-foreground mt-2 leading-relaxed text-left">
-            Most apps fail long before your motivation does—they punish one off-day, pile on 15 tasks, and lock basic sync behind a card wall.
+          <p className="text-[13px] sm:text-sm text-muted-foreground mt-2 leading-snug text-left">
+            <strong className="font-semibold text-foreground tabular-nums">1</strong> off-day,{' '}
+            <strong className="font-semibold text-foreground tabular-nums">15</strong> overdue tasks, and paywalled sync end most apps fast.
           </p>
         </div>
 
         <TelemetryStaggerContainer staggerDelay={0.08} className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
           <TelemetryStaggerItem>
-            <div className="p-4 sm:p-5 rounded-[20px] border border-foreground/15 dark:border-foreground/10 bg-card/60 backdrop-blur-xl shadow-card kinetic-specular-box flex items-start gap-3 h-full">
-              <RotateCcw className="size-4 text-foreground shrink-0 mt-1" aria-hidden="true" />
-              <div>
-                <h3 className="font-display font-semibold text-sm sm:text-base text-foreground">
-                  One sick day resets weeks of work to zero
-                </h3>
-                <p className="text-[13px] text-muted-foreground mt-1 leading-relaxed">
-                  Breaking a 30-day chain over illness or travel triggers the &ldquo;what-the-hell&rdquo; spiral. Kinetic&apos;s ±10% flex days keep every completed day counted.
-                </p>
+            <div className="p-4 sm:p-5 rounded-[20px] border border-foreground/15 dark:border-foreground/10 bg-card/60 backdrop-blur-xl shadow-card kinetic-specular-box flex flex-col justify-between gap-3 h-full">
+              <div className="flex items-start gap-3">
+                <RotateCcw className="size-4 text-primary shrink-0 mt-1" aria-hidden="true" />
+                <div>
+                  <h3 className="font-display font-semibold text-sm sm:text-base text-foreground">
+                    <span className="tabular-nums">1</span> sick day wipes weeks back to{' '}
+                    <span className="tabular-nums text-destructive">Day 0</span>
+                  </h3>
+                  <p className="text-[13px] text-muted-foreground mt-1 leading-snug">
+                    <strong className="font-semibold text-foreground tabular-nums">±10%</strong> flex days absorb travel or flu so completed work stays counted.
+                  </p>
+                </div>
+              </div>
+              <div className="pt-2 border-t border-border/60 flex items-center justify-between text-[11px] font-mono tabular-nums text-muted-foreground" aria-hidden="true">
+                <span className="text-destructive">● ● ✕ → 0</span>
+                <span className="text-primary font-semibold">● ● ~ ● D90</span>
               </div>
             </div>
           </TelemetryStaggerItem>
 
           <TelemetryStaggerItem>
-            <div className="p-4 sm:p-5 rounded-[20px] border border-foreground/15 dark:border-foreground/10 bg-card/60 backdrop-blur-xl shadow-card kinetic-specular-box flex items-start gap-3 h-full">
-              <Layers className="size-4 text-foreground shrink-0 mt-1" aria-hidden="true" />
-              <div>
-                <h3 className="font-display font-semibold text-sm sm:text-base text-foreground">
-                  Day-14 overload turns checklists into guilt
-                </h3>
-                <p className="text-[13px] text-muted-foreground mt-1 leading-relaxed">
-                  Adding 10–15 daily checkboxes fills every morning with overdue clutter. One Focus + max five routines shrinks today down to what actually matters.
-                </p>
+            <div className="p-4 sm:p-5 rounded-[20px] border border-foreground/15 dark:border-foreground/10 bg-card/60 backdrop-blur-xl shadow-card kinetic-specular-box flex flex-col justify-between gap-3 h-full">
+              <div className="flex items-start gap-3">
+                <Layers className="size-4 text-primary shrink-0 mt-1" aria-hidden="true" />
+                <div>
+                  <h3 className="font-display font-semibold text-sm sm:text-base text-foreground">
+                    <span className="tabular-nums">15</span> daily boxes create guilt by Day{' '}
+                    <span className="tabular-nums">14</span>
+                  </h3>
+                  <p className="text-[13px] text-muted-foreground mt-1 leading-snug">
+                    Hard caps lock today at <strong className="font-semibold text-foreground tabular-nums">1</strong> main focus and{' '}
+                    <strong className="font-semibold text-foreground tabular-nums">up to 5</strong> routines.
+                  </p>
+                </div>
+              </div>
+              <div className="pt-2 border-t border-border/60 flex items-center justify-between text-[11px] font-mono tabular-nums text-muted-foreground" aria-hidden="true">
+                <div className="flex items-center gap-1">
+                  <span className="w-4 h-2 rounded-full bg-primary" />
+                  <span className="size-2 rounded-[2px] bg-primary/70" />
+                  <span className="size-2 rounded-[2px] bg-primary/50" />
+                  <span className="size-2 rounded-[2px] bg-primary/35" />
+                  <span className="size-2 rounded-[2px] bg-primary/20" />
+                </div>
+                <span className="text-primary font-semibold">1 + 5 CAP</span>
               </div>
             </div>
           </TelemetryStaggerItem>
 
           <TelemetryStaggerItem>
-            <div className="p-4 sm:p-5 rounded-[20px] border border-foreground/15 dark:border-foreground/10 bg-card/60 backdrop-blur-xl shadow-card kinetic-specular-box flex items-start gap-3 h-full">
-              <TrendingUp className="size-4 text-foreground shrink-0 mt-1" aria-hidden="true" />
-              <div>
-                <h3 className="font-display font-semibold text-sm sm:text-base text-foreground">
-                  Endless checkboxes with no finish line
-                </h3>
-                <p className="text-[13px] text-muted-foreground mt-1 leading-relaxed">
-                  Counting unbroken streaks never tells you when you finish. Kinetic shows whether your current pace will hit your 30- to 90-day target date.
-                </p>
+            <div className="p-4 sm:p-5 rounded-[20px] border border-foreground/15 dark:border-foreground/10 bg-card/60 backdrop-blur-xl shadow-card kinetic-specular-box flex flex-col justify-between gap-3 h-full">
+              <div className="flex items-start gap-3">
+                <TrendingUp className="size-4 text-primary shrink-0 mt-1" aria-hidden="true" />
+                <div>
+                  <h3 className="font-display font-semibold text-sm sm:text-base text-foreground">
+                    Endless chains show no finish date
+                  </h3>
+                  <p className="text-[13px] text-muted-foreground mt-1 leading-snug">
+                    See live whether today&apos;s pace hits your{' '}
+                    <strong className="font-semibold text-foreground tabular-nums">30-</strong> or{' '}
+                    <strong className="font-semibold text-foreground tabular-nums">90-day</strong> deadline.
+                  </p>
+                </div>
+              </div>
+              <div className="pt-2 border-t border-border/60 flex items-center gap-2 text-[11px] font-mono tabular-nums" aria-hidden="true">
+                <span className="text-muted-foreground">D1</span>
+                <span className="flex-1 h-1.5 rounded-full bg-muted overflow-hidden flex">
+                  <span className="w-1/2 h-full bg-primary rounded-full" />
+                </span>
+                <span className="text-primary font-semibold">D90</span>
               </div>
             </div>
           </TelemetryStaggerItem>
 
           <TelemetryStaggerItem>
-            <div className="p-4 sm:p-5 rounded-[20px] border border-foreground/15 dark:border-foreground/10 bg-card/60 backdrop-blur-xl shadow-card kinetic-specular-box flex items-start gap-3 h-full">
-              <ShieldCheck className="size-4 text-foreground shrink-0 mt-1" aria-hidden="true" />
-              <div>
-                <h3 className="font-display font-semibold text-sm sm:text-base text-foreground">
-                  Paywall ransoms &amp; slow app chores
-                </h3>
-                <p className="text-[13px] text-muted-foreground mt-1 leading-relaxed">
-                  You shouldn&apos;t pay just to sync your logs or escape bloat. Get free cloud sync, 1-tap JSON export, offline queueing, and Android home widgets.
-                </p>
+            <div className="p-4 sm:p-5 rounded-[20px] border border-foreground/15 dark:border-foreground/10 bg-card/60 backdrop-blur-xl shadow-card kinetic-specular-box flex flex-col justify-between gap-3 h-full">
+              <div className="flex items-start gap-3">
+                <ShieldCheck className="size-4 text-primary shrink-0 mt-1" aria-hidden="true" />
+                <div>
+                  <h3 className="font-display font-semibold text-sm sm:text-base text-foreground">
+                    Cloud sync &amp; export without paywalls
+                  </h3>
+                  <p className="text-[13px] text-muted-foreground mt-1 leading-snug">
+                    Free sync, <strong className="font-semibold text-foreground tabular-nums">1-tap</strong> JSON export, offline logs, and Android widgets.
+                  </p>
+                </div>
+              </div>
+              <div className="pt-2 border-t border-border/60 flex items-center justify-between text-[11px] font-mono tabular-nums text-muted-foreground" aria-hidden="true">
+                <span>OFFLINE → SYNC</span>
+                <span className="text-primary font-semibold">1-TAP JSON</span>
               </div>
             </div>
           </TelemetryStaggerItem>
@@ -1928,19 +3012,24 @@ export default function Landing() {
         {/* Unboxed Fit Filter Strip (Matches Rule 8 minimalism) */}
         <div className="mt-8 border-y border-border/70 divide-y sm:divide-y-0 sm:divide-x divide-border/70 grid grid-cols-1 sm:grid-cols-2">
           <div className="py-4 sm:pr-6">
-            <h3 className="text-xs font-mono font-semibold uppercase tracking-wider text-foreground">
+            <h3 className="text-[13px] font-display font-bold text-foreground">
               Made for
             </h3>
-            <p className="text-[13px] text-muted-foreground mt-1.5 leading-relaxed">
-              Streak-burned restarters, students prepping exams, and solo builders running one clear 30- to 90-day outcome at a time.
+            <p className="text-[13px] text-muted-foreground mt-1 leading-snug">
+              Restarters burned by streaks, exam preppers, and builders finishing{' '}
+              <strong className="font-semibold text-foreground tabular-nums">1</strong> clear{' '}
+              <strong className="font-semibold text-foreground tabular-nums">30–90d</strong> outcome.
             </p>
           </div>
           <div className="py-4 sm:pl-6">
-            <h3 className="text-xs font-mono font-semibold uppercase tracking-wider text-muted-foreground">
-              Intentionally left out
+            <h3 className="text-[13px] font-display font-bold text-muted-foreground">
+              Left out
             </h3>
-            <p className="text-[13px] text-muted-foreground mt-1.5 leading-relaxed">
-              No streak flames, no RPG pets or XP bars, no noisy social feeds, and no chatty AI fluff pretending to replace real daily execution.
+            <p className="text-[13px] text-muted-foreground mt-1 leading-snug">
+              <strong className="font-semibold text-foreground tabular-nums">0</strong> streak flames,{' '}
+              <strong className="font-semibold text-foreground tabular-nums">0</strong> XP pets,{' '}
+              <strong className="font-semibold text-foreground tabular-nums">0</strong> social feeds, and{' '}
+              <strong className="font-semibold text-foreground tabular-nums">0</strong> AI filler.
             </p>
           </div>
         </div>
@@ -1951,7 +3040,7 @@ export default function Landing() {
         <div className="text-left max-w-2xl mb-8 sm:mb-12">
           <MysteriousClipReveal direction="horizontal" duration={0.8} showLaserGlint={true}>
             <h2 className="font-display font-bold text-2xl sm:text-4xl text-foreground tracking-tight text-left">
-              Streak apps measure unbroken attendance. Kinetic measures if you finish.
+              Finish dates beat unbroken streaks
             </h2>
           </MysteriousClipReveal>
         </div>
@@ -1963,14 +3052,14 @@ export default function Landing() {
               <div>
                 <div className="flex items-center justify-between mb-4">
                   <span className="text-[12px] font-mono px-2 py-0.5 rounded bg-muted text-muted-foreground border border-border">
-                    TYPICAL STREAK TRACKERS
+                    STREAK TRACKERS
                   </span>
                   <span className="text-xs font-mono text-muted-foreground font-semibold">
                     All or Nothing
                   </span>
                 </div>
                 <h3 className="font-display font-bold text-lg text-foreground mb-3">
-                  One Missed Day = Day 0
+                  <span className="tabular-nums">1</span> Missed Day = <span className="tabular-nums">Day 0</span>
                 </h3>
 
                 {/* Visual Timeline Diagram */}
@@ -1982,65 +3071,66 @@ export default function Landing() {
                     <span>→</span>
                     <span className="flex items-center gap-1"><CheckCircle2 className="size-3 text-foreground" /> D3</span>
                     <span>→</span>
-                    <span className="flex items-center gap-1 text-foreground font-bold underline"><XCircle className="size-3 text-foreground" /> MISS</span>
+                    <span className="flex items-center gap-1 text-destructive font-bold"><XCircle className="size-3 text-destructive" /> MISS</span>
                     <span>→</span>
-                    <span className="text-foreground font-bold">RESET (0)</span>
+                    <span className="text-destructive font-bold">RESET (0)</span>
                   </div>
                 </div>
               </div>
 
-              <p className="text-[13px] text-muted-foreground leading-relaxed mt-2">
-                An unavoidable disruption resets your count back to zero, turning one off-day into guilt and abandonment.
+              <p className="text-[13px] text-muted-foreground leading-snug mt-2">
+                <strong className="font-semibold text-foreground tabular-nums">1</strong> off-day erases weeks and triggers full abandonment.
               </p>
             </div>
           </TelemetryStaggerItem>
 
           {/* Protected Trajectory Card (Kinetic) */}
           <TelemetryStaggerItem>
-            <div className="rounded-[20px] border border-foreground/20 dark:border-foreground/15 bg-card/85 dark:bg-card/60 p-5 sm:p-6 backdrop-blur-xl shadow-elevated kinetic-specular-box relative h-full flex flex-col justify-between">
+            <div className="rounded-[20px] border border-primary/30 bg-card/85 dark:bg-card/60 p-5 sm:p-6 backdrop-blur-xl shadow-elevated kinetic-specular-box relative h-full flex flex-col justify-between">
               <div>
                 <div className="flex items-center justify-between mb-4">
-                  <span className="text-[12px] font-mono px-2 py-0.5 rounded bg-foreground text-background font-bold">
+                  <span className="text-[12px] font-mono px-2 py-0.5 rounded bg-primary text-primary-foreground font-bold">
                     KINETIC
                   </span>
-                  <span className="text-xs font-mono text-foreground font-semibold tabular-nums">
+                  <span className="text-xs font-mono text-primary font-semibold tabular-nums">
                     9 Flex Days / 90 Days
                   </span>
                 </div>
                 <h3 className="font-display font-bold text-lg text-foreground mb-3">
-                  Flex Days Absorb the Miss
+                  <span className="tabular-nums">9</span> Flex Days Protect <span className="tabular-nums">Day 90</span>
                 </h3>
 
                 {/* Visual Timeline Diagram */}
-                <div className="border-y border-foreground/20 py-2.5 font-mono text-[12px] mb-4 space-y-2 tabular-nums">
+                <div className="border-y border-primary/25 py-2.5 font-mono text-[12px] mb-4 space-y-2 tabular-nums">
                   <div className="flex items-center justify-between text-foreground">
-                    <span className="flex items-center gap-1"><CheckCircle2 className="size-3 text-foreground" /> D1</span>
-                    <span>→</span>
-                    <span className="flex items-center gap-1"><CheckCircle2 className="size-3 text-foreground" /> D2</span>
-                    <span>→</span>
-                    <span className="flex items-center gap-1"><CheckCircle2 className="size-3 text-foreground" /> D3</span>
-                    <span>→</span>
-                    <span className="flex items-center gap-1 font-bold"><Zap className="size-3 text-foreground" /> FLEX</span>
-                    <span>→</span>
-                    <span className="text-foreground font-bold">FINISHES D90</span>
+                    <span className="flex items-center gap-1"><CheckCircle2 className="size-3 text-primary" /> D1</span>
+                    <span className="text-muted-foreground">→</span>
+                    <span className="flex items-center gap-1"><CheckCircle2 className="size-3 text-primary" /> D2</span>
+                    <span className="text-muted-foreground">→</span>
+                    <span className="flex items-center gap-1"><CheckCircle2 className="size-3 text-primary" /> D3</span>
+                    <span className="text-muted-foreground">→</span>
+                    <span className="flex items-center gap-1 font-bold text-primary"><Zap className="size-3 text-primary" /> FLEX</span>
+                    <span className="text-muted-foreground">→</span>
+                    <span className="text-primary font-bold">FINISHES D90</span>
                   </div>
                 </div>
               </div>
 
-              <p className="text-[13px] text-muted-foreground leading-relaxed mt-2">
-                Up to 9 flex days across a 90-day cycle absorb real-life misses so every day you already showed up keeps pushing you forward.
+              <p className="text-[13px] text-muted-foreground leading-snug mt-2">
+                <strong className="font-semibold text-foreground tabular-nums">9</strong> flex days per{' '}
+                <strong className="font-semibold text-foreground tabular-nums">90</strong> days absorb misses so completed days still count.
               </p>
             </div>
           </TelemetryStaggerItem>
         </TelemetryStaggerContainer>
       </section>
 
-      {/* -- SECTION: THE THREE RULES ("OUR PRODUCT...") -- */}
-      <section id="pillars-section" className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 md:px-8 py-12 sm:py-20 md:py-24">
+      {/* -- SECTION: THE THREE RULES ("1 FOCUS. 5 ROUTINES. 10% FLEX.") -- */}
+      <section id="pillars-section" className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 md:px-8 py-12 sm:py-20 md:py-24">
         <div className="text-left max-w-2xl mb-8 sm:mb-12">
           <MysteriousClipReveal direction="horizontal" duration={0.8} showLaserGlint={true}>
             <h2 className="font-display font-bold text-2xl sm:text-4xl text-foreground tracking-tight text-left">
-              Three clear rules instead of another noisy checklist
+              Three rules keep you finishing
             </h2>
           </MysteriousClipReveal>
         </div>
@@ -2083,13 +3173,13 @@ export default function Landing() {
                   <div className="flex items-center justify-between mb-3 sm:mb-4">
                     <span
                       className={cn(
-                        "font-mono font-bold text-2xl sm:text-3xl transition-[transform,color] duration-300 ease-out origin-left tabular-nums",
-                        isHovered ? "scale-105 text-foreground" : isOtherHovered ? "scale-95 text-foreground/65" : "scale-100 text-foreground/85"
+                        "font-mono font-bold text-2xl sm:text-3xl transition-[transform,color] duration-300 ease-out origin-left tabular-nums text-primary",
+                        isHovered ? "scale-105" : isOtherHovered ? "scale-95 opacity-75" : "scale-100"
                       )}
                     >
                       {p.step}
                     </span>
-                    <span className="text-[12px] font-mono px-2.5 py-0.5 rounded-full bg-muted/80 text-foreground border border-border whitespace-nowrap transition-colors duration-200">
+                    <span className="text-[12px] font-mono px-2.5 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/25 font-semibold whitespace-nowrap transition-colors duration-200">
                       {p.rule}
                     </span>
                   </div>
@@ -2105,8 +3195,43 @@ export default function Landing() {
 
                   <div className="space-y-2 text-[13px] sm:text-sm text-muted-foreground leading-relaxed">
                     <p>{p.what}</p>
-                    <p className="text-[12px] sm:text-[13px] text-foreground/80 font-medium">{p.why}</p>
+                    <p className="text-[12px] sm:text-[13px] text-foreground/85 font-medium">{p.why}</p>
                   </div>
+                </div>
+
+                {/* Unboxed Brand Micro-Visual Footer Inside Pillar */}
+                <div className="mt-4 pt-3 border-t border-border/60 flex items-center justify-between" aria-hidden="true">
+                  {index === 0 && (
+                    <>
+                      <div className="flex items-center gap-1.5">
+                        <span className="w-6 h-2 rounded-full bg-primary" />
+                        <span className="size-1.5 rounded-full bg-muted-foreground/30" />
+                        <span className="size-1.5 rounded-full bg-muted-foreground/30" />
+                      </div>
+                      <span className="text-[11px] font-mono text-primary font-semibold">1 PRIMARY</span>
+                    </>
+                  )}
+                  {index === 1 && (
+                    <>
+                      <div className="flex items-center gap-1">
+                        <span className="size-2.5 rounded-[3px] bg-primary" />
+                        <span className="size-2.5 rounded-[3px] bg-primary/75" />
+                        <span className="size-2.5 rounded-[3px] bg-primary/50" />
+                        <span className="size-2.5 rounded-[3px] bg-primary/30" />
+                        <span className="size-2.5 rounded-[3px] bg-muted border border-border" />
+                      </div>
+                      <span className="text-[11px] font-mono text-primary font-semibold">5 SLOTS MAX</span>
+                    </>
+                  )}
+                  {index === 2 && (
+                    <>
+                      <svg viewBox="0 0 64 20" className="w-16 h-5">
+                        <path d="M 4 14 Q 32 7 60 3 L 60 13 Q 32 14 4 16 Z" fill="hsl(var(--primary))" fillOpacity="0.22" />
+                        <path d="M 4 15 Q 32 11 60 8" fill="none" stroke="hsl(var(--primary))" strokeWidth="2" strokeLinecap="round" />
+                      </svg>
+                      <span className="text-[11px] font-mono text-primary font-semibold">±10% CONE</span>
+                    </>
+                  )}
                 </div>
               </motion.div>
             );
@@ -2121,45 +3246,47 @@ export default function Landing() {
       <ComparisonTable onSelectPlan={() => navigate('/onboarding')} />
 
       {/* -- HONEST GUARANTEES & PRICING CLARITY (NO RANSOM, NO CARD WALL) -- */}
-      <section className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 md:px-8 py-12 sm:py-16 text-left">
+      <section className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 md:px-8 py-12 sm:py-16 text-left">
         <AtmosphericLift yOffset={24} duration={0.7}>
           <div className="py-2">
             <MysteriousClipReveal direction="horizontal" duration={0.8} showLaserGlint={true} className="mb-2 -mx-4 px-4">
               <h2 className="font-display font-bold text-2xl sm:text-3xl text-foreground text-left">
-                No backup ransom. No card required.
+                No ransom. No card required.
               </h2>
             </MysteriousClipReveal>
-            <p className="text-[13px] sm:text-base text-muted-foreground leading-relaxed mt-2 max-w-2xl">
-              Your core habit system and personal history stay yours from Day 1—without getting locked behind a surprise subscription wall.
+            <p className="text-[13px] sm:text-base text-muted-foreground leading-snug mt-2 max-w-2xl">
+              Own your logs from Day <strong className="font-semibold text-foreground tabular-nums">1</strong>—never trapped behind a paywall.
             </p>
 
             <div className="mt-6 border-y border-border/80 divide-y divide-border/80">
               <div className="py-4 flex flex-col sm:flex-row sm:items-baseline justify-between gap-2">
                 <span className="font-display font-semibold text-sm sm:text-base text-foreground">
-                  Free core that actually works
+                  <span className="tabular-nums">{FREE_HORIZON_DAYS}-day</span> free core
                 </span>
-                <span className="text-[13px] text-muted-foreground font-mono sm:text-right">
-                  1 Focus + 5 Routines · {FREE_HORIZON_DAYS}d cycle ({FREE_FLEX_DAYS} flex) · Free cloud sync &amp; JSON export
+                <span className="text-[13px] text-muted-foreground font-mono sm:text-right tabular-nums">
+                  <strong className="font-semibold text-foreground">1</strong> Focus +{' '}
+                  <strong className="font-semibold text-foreground">5</strong> Routines ·{' '}
+                  <strong className="font-semibold text-foreground">{FREE_FLEX_DAYS}</strong> flex · Free cloud sync &amp; JSON export
                 </span>
               </div>
 
               <div className="py-4 flex flex-col sm:flex-row sm:items-baseline justify-between gap-2">
                 <span className="font-display font-semibold text-sm sm:text-base text-foreground">
-                  {REVERSE_TRIAL_DAYS}-day zero-card preview
+                  <span className="tabular-nums">{REVERSE_TRIAL_DAYS}-day</span> zero-card preview
                 </span>
-                <span className="text-[13px] text-muted-foreground font-mono sm:text-right">
+                <span className="text-[13px] text-muted-foreground font-mono sm:text-right tabular-nums">
                   {BILLING_LIVE
-                    ? `Try ${PRO_HORIZON_DAYS}-day goals (${PRO_FLEX_DAYS} flex) & Guide shifts free for ${REVERSE_TRIAL_DAYS} days`
-                    : `Free during Early Access · Planned Pro: ${regionalPricing.annual.displayPrice}/yr (${regionalPricing.annual.perMonthEquivalent ?? regionalPricing.monthly.displayPrice + '/mo'}) or ${regionalPricing.lifetime.displayPrice} one-time`}
+                    ? `${PRO_HORIZON_DAYS}d goals (${PRO_FLEX_DAYS} flex) & Guide shifts free for ${REVERSE_TRIAL_DAYS} days`
+                    : `Free in Early Access · Planned Pro: ${regionalPricing.annual.displayPrice}/yr (${regionalPricing.annual.perMonthEquivalent ?? regionalPricing.monthly.displayPrice + '/mo'}) or ${regionalPricing.lifetime.displayPrice} once`}
                 </span>
               </div>
 
               <div className="py-4 flex flex-col sm:flex-row sm:items-baseline justify-between gap-2">
                 <span className="font-display font-semibold text-sm sm:text-base text-foreground">
-                  Fast logging, zero dark patterns
+                  <span className="tabular-nums">2-tap</span> cancel &amp; clean deletion
                 </span>
-                <span className="text-[13px] text-muted-foreground font-mono sm:text-right">
-                  Web + Android app &amp; home widgets · 5s undo · 2-tap cancel &amp; clean account deletion
+                <span className="text-[13px] text-muted-foreground font-mono sm:text-right tabular-nums">
+                  Web + Android widgets · <strong className="font-semibold text-foreground">5s</strong> undo · iOS planned
                 </span>
               </div>
             </div>
@@ -2167,18 +3294,36 @@ export default function Landing() {
         </AtmosphericLift>
       </section>
 
-      {/* -- FINAL CALL TO ACTION -- */}
-      <section className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 md:px-8 py-12 sm:py-20 md:py-24 text-center">
-        <div className="relative isolate rounded-[20px] p-6 sm:p-12 md:p-14 border border-foreground/15 dark:border-foreground/10 bg-card/80 backdrop-blur-xl shadow-elevated overflow-hidden kinetic-specular-box">
-          <div className="relative z-10 max-w-2xl mx-auto">
-            <h2 className="font-display font-bold text-2xl sm:text-4xl text-foreground mt-1 mb-3 leading-tight text-balance">
-              Finish your next {FREE_HORIZON_DAYS}- or {PRO_HORIZON_DAYS}-day goal without starting over at zero.
+      {/* -- FINAL CALL TO ACTION (LEFT-ANCHORED FOR F-PATTERN) -- */}
+      <section className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 md:px-8 py-12 sm:py-20 md:py-24 text-left">
+        <div className="relative isolate rounded-[20px] p-6 sm:p-10 md:p-12 border border-foreground/15 dark:border-foreground/10 bg-card/80 backdrop-blur-xl shadow-elevated overflow-hidden kinetic-specular-box">
+          <div className="relative z-10 max-w-2xl">
+            <h2 className="font-display font-bold text-2xl sm:text-4xl text-foreground leading-tight text-balance">
+              Finish your next {FREE_HORIZON_DAYS}- or {PRO_HORIZON_DAYS}-day goal.
             </h2>
-            <p className="text-[13px] sm:text-base text-muted-foreground mb-6 sm:mb-8 leading-relaxed max-w-xl mx-auto">
-              Pick one goal, set one daily focus, and let built-in flex days protect your finish date—free with cloud sync and JSON export.
-            </p>
 
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+            <ul className="mt-4 mb-6 space-y-1.5 text-sm sm:text-[15px] text-muted-foreground">
+              <li className="flex items-baseline gap-2.5">
+                <span className="font-mono font-bold text-foreground select-none" aria-hidden="true">·</span>
+                <span>
+                  <strong className="font-bold text-foreground tabular-nums">3</strong> setup steps (~<strong className="font-bold text-foreground tabular-nums">60s</strong>)
+                </span>
+              </li>
+              <li className="flex items-baseline gap-2.5">
+                <span className="font-mono font-bold text-foreground select-none" aria-hidden="true">·</span>
+                <span>
+                  <strong className="font-bold text-foreground tabular-nums">{FREE_FLEX_DAYS}–{PRO_FLEX_DAYS}</strong> flex days keep your finish date safe
+                </span>
+              </li>
+              <li className="flex items-baseline gap-2.5">
+                <span className="font-mono font-bold text-foreground select-none" aria-hidden="true">·</span>
+                <span>
+                  <strong className="font-bold text-foreground tabular-nums">0</strong> card required · Cloud sync &amp; JSON included
+                </span>
+              </li>
+            </ul>
+
+            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
               <Magnetic>
                 <Button
                   variant="default"
@@ -2186,7 +3331,7 @@ export default function Landing() {
                   data-cuelume-release="release"
                   data-cuelume-hover="tick"
                   onClick={() => navigate('/onboarding')}
-                  className="w-full sm:w-auto min-h-[44px] h-11 sm:h-12 px-8 font-display text-xs sm:text-sm font-semibold bg-foreground text-background hover:bg-foreground/90 shadow-elevated active:scale-[0.96] rounded-[12px] group transition-transform whitespace-nowrap"
+                  className="w-full sm:w-auto min-h-[44px] h-11 sm:h-12 px-8 font-display text-xs sm:text-sm font-semibold bg-primary text-primary-foreground hover:bg-primary/90 shadow-primary active:scale-[0.96] rounded-[12px] group transition-transform whitespace-nowrap"
                 >
                   <span>Start My Goal Free</span>
                   <ArrowRight className="size-4 ml-2 transition-transform duration-200 group-hover:translate-x-1.5" />
@@ -2199,7 +3344,7 @@ export default function Landing() {
 
       {/* -- MINIMALIST FOOTER -- */}
       <footer className="relative z-10 border-t border-border/50 py-10 bg-background/80 backdrop-blur-md">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 md:px-8 flex flex-col md:flex-row items-center justify-between gap-6">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 md:px-8 flex flex-col md:flex-row items-center justify-between gap-6">
           <div className="flex items-center gap-3">
             <SystemLogo size={26} />
             <span className="font-display font-semibold text-sm text-foreground">
@@ -2255,6 +3400,7 @@ export default function Landing() {
           </div>
         </div>
       </footer>
+      </div>
     </div>
   );
 }

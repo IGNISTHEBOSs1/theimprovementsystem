@@ -51,9 +51,9 @@ export function MobileAppRedirectBanner() {
         animate={{ y: 0, opacity: 1 }}
         exit={{ y: -60, opacity: 0 }}
         transition={{ type: "spring", stiffness: 400, damping: 30 }}
-        className="fixed top-0 left-0 right-0 z-50 p-2 sm:p-3 pointer-events-auto"
+        className="relative z-50 w-full bg-card border-b border-border pointer-events-auto"
       >
-        <div className="max-w-md mx-auto rounded-[20px] border border-primary/40 bg-card p-3 flex items-center justify-between gap-3">
+        <div className="max-w-md mx-auto px-4 py-2 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <Smartphone className="size-4 text-kinetic-ink shrink-0" aria-hidden="true" />
             <div className="min-w-0">
