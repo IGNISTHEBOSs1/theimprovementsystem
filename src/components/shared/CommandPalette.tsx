@@ -9,9 +9,6 @@ import {
   History,
   Settings as SettingsIcon,
   Plus,
-  Moon,
-  Sun,
-  Monitor,
 } from "lucide-react";
 import {
   CommandDialog,
@@ -23,7 +20,6 @@ import {
   CommandShortcut,
   CommandSeparator,
 } from "@/components/ui/command";
-import { useThemeContext } from "@/providers/ThemeProvider";
 
 interface CommandPaletteProps {
   open?: boolean;
@@ -33,7 +29,6 @@ interface CommandPaletteProps {
 export function CommandPalette({ open: controlledOpen, onOpenChange: controlledOnOpenChange }: CommandPaletteProps = {}) {
   const [internalOpen, setInternalOpen] = useState(false);
   const navigate = useNavigate();
-  const { setMode } = useThemeContext();
 
   const isControlled = controlledOpen !== undefined;
   const open = isControlled ? controlledOpen : internalOpen;
@@ -130,23 +125,6 @@ export function CommandPalette({ open: controlledOpen, onOpenChange: controlledO
             <Plus className="mr-2 size-4 text-muted-foreground" />
             <span>Create new task</span>
             <CommandShortcut>C</CommandShortcut>
-          </CommandItem>
-        </CommandGroup>
-
-        <CommandSeparator />
-
-        <CommandGroup heading="Appearance">
-          <CommandItem onSelect={() => runCommand(() => setMode("light"))}>
-            <Sun className="mr-2 size-4 text-muted-foreground" />
-            <span>Switch to light mode</span>
-          </CommandItem>
-          <CommandItem onSelect={() => runCommand(() => setMode("dark"))}>
-            <Moon className="mr-2 size-4 text-muted-foreground" />
-            <span>Switch to dark mode</span>
-          </CommandItem>
-          <CommandItem onSelect={() => runCommand(() => setMode("system"))}>
-            <Monitor className="mr-2 size-4 text-muted-foreground" />
-            <span>Use system theme</span>
           </CommandItem>
         </CommandGroup>
       </CommandList>

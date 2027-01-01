@@ -48,7 +48,6 @@ import {
 import { MAX_ROUTINE_SLOTS } from "@/hooks/useDashboardData";
 import { triggerHaptic } from "@/lib/haptics";
 import { soundEngine } from "@/hooks/useSoundEffects";
-import { useThemeContext } from "@/providers/ThemeProvider";
 import { useAndroidBackNavigation } from "@/hooks/useAndroidBackNavigation";
 import { useSafeReducedMotion } from "@/lib/useSafeReducedMotion";
 import { TIS_SPRINGS } from "@/lib/motion-tokens";
@@ -211,7 +210,6 @@ function buildInitialState(): OnboardingState {
 export function OnboardingFlow({ onComplete, isAuthenticated = false }: OnboardingFlowProps) {
   const navigate = useNavigate();
   useAndroidBackNavigation();
-  const { resolvedMode } = useThemeContext();
   const prefersReduced = useSafeReducedMotion();
 
   const [state, setState] = useState<OnboardingState>(() => buildInitialState());
@@ -234,12 +232,12 @@ export function OnboardingFlow({ onComplete, isAuthenticated = false }: Onboardi
     if (!isCapacitorNative()) return;
     try {
       StatusBar.setStyle({
-        style: resolvedMode === "dark" ? Style.Dark : Style.Light,
+        style: Style.Dark,
       }).catch(() => {});
     } catch {
       // Graceful fallback
     }
-  }, [resolvedMode]);
+  }, []);
 
   useEffect(() => {
     if (!tzOpen) return;

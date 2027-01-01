@@ -3,7 +3,6 @@ import tailwindcssAnimate from "tailwindcss-animate";
 import { COLOR_PALETTE } from "./src/tokens/colors";
 
 export default {
-  darkMode: ["class"],
   future: {
     hoverOnlyWhenSupported: true,
   },
@@ -52,7 +51,7 @@ export default {
         accentColor: {
           DEFAULT: COLOR_PALETTE.accent.DEFAULT,
           hover: COLOR_PALETTE.accent.hover,
-          ink: COLOR_PALETTE.accent.inkLight,
+          ink: COLOR_PALETTE.accent.DEFAULT,
         },
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",

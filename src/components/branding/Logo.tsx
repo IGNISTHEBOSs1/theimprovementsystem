@@ -1,5 +1,4 @@
 import React from 'react';
-import { useThemeContext } from '@/providers/ThemeProvider';
 import { WOODSMOKE } from '@/tokens/colors';
 
 /**
@@ -16,14 +15,7 @@ export const KineticLogo = ({
   className?: string;
   monochrome?: boolean;
 }) => {
-  const { resolvedMode } = useThemeContext();
-  const isDark = resolvedMode === 'dark';
-
-  const markColor = monochrome
-    ? 'currentColor'
-    : isDark
-      ? WOODSMOKE['50']
-      : WOODSMOKE['950'];
+  const markColor = monochrome ? 'currentColor' : WOODSMOKE['50'];
 
   return (
     <svg

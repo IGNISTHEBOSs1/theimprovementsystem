@@ -27,7 +27,7 @@ function parseCssBlockVars(cssText: string, selectorRegex: RegExp): Record<strin
   return vars;
 }
 
-describe("Phase C Design Tokens (Woodsmoke + Neon Emerald #34D399 / #047857)", () => {
+describe("Dark-Only Design Tokens (Woodsmoke + Neon Emerald #34D399)", () => {
   it("defines exact Woodsmoke 50-950 stops and Neon Emerald #34D399", () => {
     assert.deepEqual(COLOR_PALETTE.woodsmoke, {
       "50": "#fafbfc",
@@ -43,68 +43,51 @@ describe("Phase C Design Tokens (Woodsmoke + Neon Emerald #34D399 / #047857)", (
       "950": "#0a0a0a",
     });
     assert.equal(ACCENT.DEFAULT, "#34D399");
-    assert.equal(ACCENT.inkLight, "#047857");
     assert.equal(WOODSMOKE["950"], "#0a0a0a");
   });
 
-  it("enforces WCAG AA >= 4.5:1 contrast across dark (90% #0e0f10 / 10% #34D399) and light tokens", () => {
-    const dark = SEMANTIC_HEX.dark;
-    assert.equal(dark.background, WOODSMOKE["950"]);
-    assert.equal(dark.card, WOODSMOKE["900"]);
-    assert.equal(dark.primary, ACCENT.DEFAULT);
-    assert.equal(dark.primaryForeground, WOODSMOKE["950"]);
+  it("enforces WCAG AA >= 4.5:1 contrast across dark-only tokens (90% #0a0a0a / 10% #34D399)", () => {
+    assert.equal(SEMANTIC_HEX.background, WOODSMOKE["950"]);
+    assert.equal(SEMANTIC_HEX.card, WOODSMOKE["900"]);
+    assert.equal(SEMANTIC_HEX.primary, ACCENT.DEFAULT);
+    assert.equal(SEMANTIC_HEX.primaryForeground, WOODSMOKE["950"]);
 
-    assert.ok(getContrastRatio(dark.foreground, dark.background) >= 15);
-    assert.ok(getContrastRatio(dark.mutedForeground, dark.background) >= 4.5);
-    assert.ok(getContrastRatio(dark.mutedForeground, dark.card) >= 4.5);
-    assert.ok(getContrastRatio(dark.primary, dark.background) >= 4.5);
-    assert.ok(getContrastRatio(dark.primary, dark.card) >= 4.5);
-    assert.ok(getContrastRatio(dark.primaryForeground, dark.primary) >= 4.5);
-    assert.ok(getContrastRatio(dark.primaryForeground, ACCENT.hover) >= 4.5);
-
-    const light = SEMANTIC_HEX.light;
-    assert.ok(getContrastRatio(light.foreground, light.background) >= 15);
-    assert.ok(getContrastRatio(light.mutedForeground, light.background) >= 4.5);
-    assert.ok(getContrastRatio(light.mutedForeground, light.card) >= 4.5);
-    assert.ok(getContrastRatio(light.primary, light.background) >= 4.5);
-    assert.ok(getContrastRatio(light.primaryForeground, light.primary) >= 4.5);
-    assert.ok(getContrastRatio(light.primaryForeground, ACCENT.inkLightHover) >= 4.5);
-    assert.ok(getContrastRatio(light.accentFill, light.background) >= 3);
-    assert.ok(getContrastRatio(light.accentFill, light.card) >= 3);
+    assert.ok(getContrastRatio(SEMANTIC_HEX.foreground, SEMANTIC_HEX.background) >= 15);
+    assert.ok(getContrastRatio(SEMANTIC_HEX.mutedForeground, SEMANTIC_HEX.background) >= 4.5);
+    assert.ok(getContrastRatio(SEMANTIC_HEX.mutedForeground, SEMANTIC_HEX.card) >= 4.5);
+    assert.ok(getContrastRatio(SEMANTIC_HEX.primary, SEMANTIC_HEX.background) >= 4.5);
+    assert.ok(getContrastRatio(SEMANTIC_HEX.primary, SEMANTIC_HEX.card) >= 4.5);
+    assert.ok(getContrastRatio(SEMANTIC_HEX.primaryForeground, SEMANTIC_HEX.primary) >= 4.5);
+    assert.ok(getContrastRatio(SEMANTIC_HEX.primaryForeground, ACCENT.hover) >= 4.5);
   });
 
-  it("keeps src/index.css :root and .dark variables synced with buildThemeCssVars()", () => {
+  it("keeps src/index.css :root dark-only variables synced with buildThemeCssVars()", () => {
     const css = fs.readFileSync(path.resolve(process.cwd(), "src/index.css"), "utf8");
     const rootVars = parseCssBlockVars(css, /:root\s*\{([\s\S]*?)\r?\n\s*\}/);
-    const darkVars = parseCssBlockVars(css, /\.dark\s*\{([\s\S]*?)\r?\n\s*\}/);
+    assert.equal(/\.dark\b|:root:not\(\.dark\)/.test(css), false, "src/index.css must have zero .dark or :root:not(.dark) rules");
 
-    for (const [mode, parsedVars] of [
-      ["light", rootVars],
-      ["dark", darkVars],
-    ] as const) {
-      const expected = buildThemeCssVars(mode);
-      for (const key of [
-        "--background",
-        "--foreground",
-        "--card",
-        "--card-elevated",
-        "--primary",
-        "--primary-foreground",
-        "--muted",
-        "--muted-foreground",
-        "--border",
-        "--ring",
-        "--sidebar-primary",
-        "--sidebar-ring",
-        "--kinetic-accent-hex",
-        "--kinetic-accent-rgb",
-      ]) {
-        assert.equal(
-          parsedVars[key],
-          expected[key],
-          `${mode} CSS variable ${key} in src/index.css must match src/tokens/colors.ts`,
-        );
-      }
+    const expected = buildThemeCssVars();
+    for (const key of [
+      "--background",
+      "--foreground",
+      "--card",
+      "--card-elevated",
+      "--primary",
+      "--primary-foreground",
+      "--muted",
+      "--muted-foreground",
+      "--border",
+      "--ring",
+      "--sidebar-primary",
+      "--sidebar-ring",
+      "--kinetic-accent-hex",
+      "--kinetic-accent-rgb",
+    ]) {
+      assert.equal(
+        rootVars[key],
+        expected[key],
+        `CSS variable ${key} in src/index.css must match src/tokens/colors.ts`,
+      );
     }
 
     assert.equal(hexToHslChannels("#34D399"), "158 64% 52%");
@@ -136,10 +119,11 @@ describe("Phase C Design Tokens (Woodsmoke + Neon Emerald #34D399 / #047857)", (
     assert.deepEqual(fontViolations, []);
   });
 
-  it("leaves no stray hardcoded hexes, rgba literals, or non-token Tailwind classes in src/", () => {
+  it("leaves no stray hardcoded hexes, rgba literals, dark: variants, or non-token Tailwind classes in src/", () => {
     const srcDir = path.resolve(process.cwd(), "src");
     const classViolations: string[] = [];
     const hexViolations: string[] = [];
+    const darkVariantViolations: string[] = [];
 
     // Official Google 4-color G vector brand mark in Auth.tsx (brand guideline exception)
     const googleBrandHexes = new Set(["#4285F4", "#34A853", "#FBBC05", "#EA4335"]);
@@ -160,6 +144,9 @@ describe("Phase C Design Tokens (Woodsmoke + Neon Emerald #34D399 / #047857)", (
           ) {
             classViolations.push(path.relative(srcDir, full));
           }
+          if (/\bdark:/.test(content)) {
+            darkVariantViolations.push(path.relative(srcDir, full));
+          }
           const hexMatches = content.match(/#[0-9A-Fa-f]{3,8}\b/g) ?? [];
           const stray = hexMatches.filter((h) => !googleBrandHexes.has(h.toUpperCase()));
           if (stray.length > 0) {
@@ -171,6 +158,7 @@ describe("Phase C Design Tokens (Woodsmoke + Neon Emerald #34D399 / #047857)", (
 
     scan(srcDir);
     assert.deepEqual(classViolations, []);
+    assert.deepEqual(darkVariantViolations, []);
     assert.deepEqual(hexViolations, []);
 
     const indexCss = fs.readFileSync(path.resolve(srcDir, "index.css"), "utf8");
@@ -181,58 +169,57 @@ describe("Phase C Design Tokens (Woodsmoke + Neon Emerald #34D399 / #047857)", (
     );
   });
 
-  it("keeps PWA manifest and Android widget resources synced with Woodsmoke + Neon Emerald", () => {
+  it("keeps PWA manifest and Android widget resources dark-only with Woodsmoke + Neon Emerald", () => {
     const manifest = JSON.parse(
       fs.readFileSync(path.resolve(process.cwd(), "public/site.webmanifest"), "utf8"),
     ) as { theme_color: string; background_color: string };
     assert.equal(manifest.theme_color.toLowerCase(), WOODSMOKE["950"]);
     assert.equal(manifest.background_color.toLowerCase(), WOODSMOKE["950"]);
 
-    const nightColors = fs.readFileSync(
-      path.resolve(process.cwd(), "android/app/src/main/res/values-night/colors.xml"),
+    const colorsXml = fs.readFileSync(
+      path.resolve(process.cwd(), "android/app/src/main/res/values/colors.xml"),
       "utf8",
     );
-    assert.match(nightColors, /#0A0A0A/i);
-    assert.match(nightColors, /#161616/i);
-    assert.match(nightColors, /#34D399/i);
+    assert.match(colorsXml, /#0A0A0A/i);
+    assert.match(colorsXml, /#161616/i);
+    assert.match(colorsXml, /#34D399/i);
+
+    assert.equal(
+      fs.existsSync(path.resolve(process.cwd(), "android/app/src/main/res/values-night/colors.xml")),
+      false,
+      "Redundant values-night/colors.xml must not exist in dark-only app",
+    );
+
+    const stylesXml = fs.readFileSync(
+      path.resolve(process.cwd(), "android/app/src/main/res/values/styles.xml"),
+      "utf8",
+    );
+    assert.equal(/AppCompat\.Light|DayNight/i.test(stylesXml), false);
+    assert.match(stylesXml, /windowLightStatusBar">false</);
+
+    const coneJava = fs.readFileSync(
+      path.resolve(process.cwd(), "android/app/src/main/java/com/kinetic/app/widgets/WidgetConeRenderer.java"),
+      "utf8",
+    );
+    assert.equal(/isDarkMode|#FFFFFF|#059669|fafafa/i.test(coneJava), false);
+
+    const widgetStorageJava = fs.readFileSync(
+      path.resolve(process.cwd(), "android/app/src/main/java/com/kinetic/app/widgets/WidgetStorage.java"),
+      "utf8",
+    );
+    assert.equal(/isDarkMode|UI_MODE_NIGHT/i.test(widgetStorageJava), false);
   });
 
-  it("enforces >= 3:1 form-field border contrast and light-mode layered elevation (dark flat)", () => {
-    assert.equal(SEMANTIC_HEX.light.input, FIELD_BORDER.light);
-    assert.equal(SEMANTIC_HEX.dark.input, FIELD_BORDER.dark);
-
-    for (const mode of ["light", "dark"] as const) {
-      const s = SEMANTIC_HEX[mode];
-      assert.ok(getContrastRatio(s.input, s.background) >= 3, `${mode} input vs background must be >= 3:1`);
-      assert.ok(getContrastRatio(s.input, s.card) >= 3, `${mode} input vs card must be >= 3:1`);
-    }
+  it("enforces >= 3:1 form-field border contrast and flat dark card surfaces", () => {
+    assert.equal(SEMANTIC_HEX.input, FIELD_BORDER.DEFAULT);
+    assert.ok(getContrastRatio(SEMANTIC_HEX.input, SEMANTIC_HEX.background) >= 3);
+    assert.ok(getContrastRatio(SEMANTIC_HEX.input, SEMANTIC_HEX.card) >= 3);
 
     const css = fs.readFileSync(path.resolve(process.cwd(), "src/index.css"), "utf8");
     const rootVars = parseCssBlockVars(css, /:root\s*\{([\s\S]*?)\r?\n\s*\}/);
-    const darkVars = parseCssBlockVars(css, /\.dark\s*\{([\s\S]*?)\r?\n\s*\}/);
 
-    assert.equal(rootVars["--input"], buildThemeCssVars("light")["--input"]);
-    assert.equal(darkVars["--input"], buildThemeCssVars("dark")["--input"]);
-
-    const splitTopLevelCommas = (val: string): string[] => {
-      const parts: string[] = [];
-      let depth = 0;
-      let start = 0;
-      for (let i = 0; i < val.length; i++) {
-        if (val[i] === "(") depth++;
-        else if (val[i] === ")") depth = Math.max(0, depth - 1);
-        else if (val[i] === "," && depth === 0) {
-          parts.push(val.slice(start, i).trim());
-          start = i + 1;
-        }
-      }
-      parts.push(val.slice(start).trim());
-      return parts.filter(Boolean);
-    };
-
-    assert.equal(splitTopLevelCommas(rootVars["--shadow-card"]).length, 3);
-    assert.equal(splitTopLevelCommas(rootVars["--shadow-elevated"]).length, 3);
-    assert.equal(darkVars["--shadow-card"], "none");
-    assert.equal(darkVars["--shadow-elevated"], "none");
+    assert.equal(rootVars["--input"], buildThemeCssVars()["--input"]);
+    assert.equal(rootVars["--shadow-card"], "none");
+    assert.equal(rootVars["--shadow-elevated"], "none");
   });
 });

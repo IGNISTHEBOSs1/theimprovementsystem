@@ -9,9 +9,6 @@ import {
   EyeOff,
   ArrowLeft,
   ArrowRight,
-  Sun,
-  Moon,
-  Monitor,
   Target,
   ShieldCheck,
   Layers,
@@ -23,7 +20,6 @@ import {
 import { z } from "zod";
 import { useAuth } from "@/hooks/useAuth";
 import { useSoundEffects } from "@/hooks/useSoundEffects";
-import { useThemeContext } from "@/providers/ThemeProvider";
 import { signInWithSocial } from "@/services/authDeepLinkService";
 import { generateSecurePassword } from "@/lib/passwordGenerator";
 import { isCapacitorNative } from "@/services/otaUpdateService";
@@ -159,7 +155,6 @@ const Auth = () => {
   const formOpenedAtRef = useRef<number>(Date.now());
 
   const { signIn, signUp, resetPassword, user, loading: authLoading } = useAuth();
-  const { mode: themeMode, setMode: setThemeMode } = useThemeContext();
   const { playClick, playQuestComplete, playError } = useSoundEffects();
   const navigate = useNavigate();
 
@@ -366,7 +361,7 @@ const Auth = () => {
       {/* Subtle Architectural Grid Backdrop */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden z-0" aria-hidden="true">
         <div
-          className="absolute inset-0 opacity-[0.22] dark:opacity-[0.14] text-foreground transition-opacity"
+          className="absolute inset-0 opacity-[0.14] text-foreground transition-opacity"
           style={{
             backgroundImage:
               "linear-gradient(currentColor 1.25px, transparent 1.25px), linear-gradient(90deg, currentColor 1.25px, transparent 1.25px)",
@@ -466,37 +461,6 @@ const Auth = () => {
                 </Button>
               )
             ) : null}
-
-            {/* Unified Pill-Shaped Spring Theme Switcher */}
-            <SegmentedControl
-              kind="radiogroup"
-              layoutId="auth-theme-pill"
-              ariaLabel="Color theme"
-              fullWidth={false}
-              className="ml-auto"
-              value={themeMode}
-              onChange={(val) => setThemeMode(val)}
-              options={[
-                {
-                  value: "light",
-                  ariaLabel: "Light palette",
-                  title: "Light palette",
-                  icon: <Sun className="size-3.5" aria-hidden="true" />,
-                },
-                {
-                  value: "dark",
-                  ariaLabel: "Dark palette",
-                  title: "Dark palette",
-                  icon: <Moon className="size-3.5" aria-hidden="true" />,
-                },
-                {
-                  value: "system",
-                  ariaLabel: "Auto palette",
-                  title: "Auto palette",
-                  icon: <Monitor className="size-3.5" aria-hidden="true" />,
-                },
-              ]}
-            />
           </div>
 
           {/* Main Card Surface — Hairline Woodsmoke Card */}

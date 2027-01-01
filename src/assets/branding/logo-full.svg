@@ -1,10 +1,4 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" fill="none">
-  <style>
-    .kinetic-mark { fill: #0E0F10; }
-    @media (prefers-color-scheme: dark) {
-      .kinetic-mark { fill: #FAFAFA; }
-    }
-  </style>
-  <circle cx="356.5" cy="291.5" r="98.5" class="kinetic-mark" />
-  <path d="M216 817V732L709 141L812 227L601 479L812 732V817H710L514 584L319 817H216Z" class="kinetic-mark" />
+  <circle cx="356.5" cy="291.5" r="98.5" fill="#FAFAFA" />
+  <path d="M216 817V732L709 141L812 227L601 479L812 732V817H710L514 584L319 817H216Z" fill="#FAFAFA" />
 </svg>

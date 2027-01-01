@@ -6,7 +6,6 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.content.res.Configuration;
 
 import com.kinetic.app.MainActivity;
 
@@ -34,11 +33,6 @@ public final class WidgetStorage {
     private static final Object LOCK = new Object();
 
     private WidgetStorage() {}
-
-    public static boolean isDarkMode(Context context) {
-        int nightModeFlags = context.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
-        return nightModeFlags == Configuration.UI_MODE_NIGHT_YES;
-    }
 
     public static String deviceTodayStr() {
         return new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());

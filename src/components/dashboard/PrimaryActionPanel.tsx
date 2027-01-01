@@ -477,7 +477,7 @@ export function SwipeToComplete({
             )
           : flatTrack
             ? cn(
-                "bg-muted dark:bg-background/75 border-transparent",
+                "bg-background/75 border-transparent",
                 thresholdMet && !isDone && "border-primary/60",
               )
             : cn(

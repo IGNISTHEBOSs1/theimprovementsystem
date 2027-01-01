@@ -98,9 +98,9 @@ export default function ComparisonTable({ onSelectPlan }: ComparisonTableProps) 
             {comparisons.map((row) => (
               <div
                 key={row.basis}
-                className="p-3.5 rounded-[20px] border border-foreground/15 dark:border-foreground/10 bg-card/75 backdrop-blur-xl shadow-elevated kinetic-specular-box"
+                className="p-3.5 rounded-[20px] border border-foreground/10 bg-card/75 backdrop-blur-xl shadow-elevated kinetic-specular-box"
               >
-                <div className="flex items-center justify-between gap-2 mb-2 pb-1.5 border-b border-foreground/10 dark:border-foreground/5">
+                <div className="flex items-center justify-between gap-2 mb-2 pb-1.5 border-b border-foreground/5">
                   <span className="font-semibold text-xs text-foreground">
                     {row.basis}
                   </span>
@@ -113,7 +113,7 @@ export default function ComparisonTable({ onSelectPlan }: ComparisonTableProps) 
 
                 <div className="grid grid-cols-2 gap-2 pt-1">
                   {/* Conventional Apps: Cross ✗ */}
-                  <div className="p-2.5 rounded-xl border border-foreground/10 dark:border-foreground/5 bg-muted/40 flex flex-col gap-1.5">
+                  <div className="p-2.5 rounded-xl border border-foreground/5 bg-muted/40 flex flex-col gap-1.5">
                     <div className="flex items-center gap-1.5">
                       <span className="flex size-4 items-center justify-center rounded bg-muted text-muted-foreground shrink-0">
                         <RiCloseLine className="size-3" aria-hidden />
@@ -128,7 +128,7 @@ export default function ComparisonTable({ onSelectPlan }: ComparisonTableProps) 
                   </div>
 
                   {/* Kinetic: Tick ✓ */}
-                  <div className="p-2.5 rounded-xl border border-foreground/20 dark:border-foreground/15 bg-foreground/[0.06] dark:bg-foreground/[0.04] flex flex-col gap-1.5">
+                  <div className="p-2.5 rounded-xl border border-foreground/15 bg-foreground/[0.04] flex flex-col gap-1.5">
                     <div className="flex items-center gap-1.5">
                       <span className="flex size-4 items-center justify-center rounded bg-foreground text-background shrink-0">
                         <RiCheckLine className="size-3 stroke-[2.5]" aria-hidden />
@@ -165,19 +165,19 @@ export default function ComparisonTable({ onSelectPlan }: ComparisonTableProps) 
 
         {/* ── DESKTOP VIEW: CLEAN 3-COLUMN SIDE-BY-SIDE MATRIX (LIQUID FROSTED GLASS) ── */}
         <div className="hidden sm:block relative">
-          <div className="overflow-x-auto rounded-[20px] border border-foreground/20 dark:border-foreground/15 bg-card/60 dark:bg-card/45 backdrop-blur-xl shadow-elevated kinetic-specular-box transition-colors duration-300">
+          <div className="overflow-x-auto rounded-[20px] border border-foreground/15 bg-card/45 backdrop-blur-xl shadow-elevated kinetic-specular-box transition-colors duration-300">
             <Table className="table-fixed w-full text-xs sm:text-sm">
               <TableHeader>
-                <TableRow className="hover:bg-transparent border-b border-foreground/15 dark:border-foreground/10 bg-foreground/[0.04] dark:bg-foreground/[0.02]">
+                <TableRow className="hover:bg-transparent border-b border-foreground/10 bg-foreground/[0.02]">
                   {/* Left Column: Basis */}
-                  <TableHead className="w-[38%] border-b border-foreground/15 dark:border-foreground/10 bg-transparent align-bottom p-3.5 sm:p-4 text-left">
+                  <TableHead className="w-[38%] border-b border-foreground/10 bg-transparent align-bottom p-3.5 sm:p-4 text-left">
                     <span className="inline-block text-xs font-mono font-bold tracking-wider text-muted-foreground uppercase">
                       Basis of Design
                     </span>
                   </TableHead>
 
                   {/* Middle Column: Other Habit Apps */}
-                  <TableHead className="w-[31%] border-b border-foreground/15 dark:border-foreground/10 text-left align-bottom p-3.5 sm:p-4 bg-transparent">
+                  <TableHead className="w-[31%] border-b border-foreground/10 text-left align-bottom p-3.5 sm:p-4 bg-transparent">
                     <div className="flex flex-col items-start gap-1.5 py-1">
                       <Flame className="size-4 text-muted-foreground" aria-hidden="true" />
                       <span className="text-xs sm:text-sm font-display font-semibold text-muted-foreground">
@@ -208,7 +208,7 @@ export default function ComparisonTable({ onSelectPlan }: ComparisonTableProps) 
                 {comparisons.map((row) => (
                   <TableRow
                     key={row.basis}
-                    className="hover:bg-foreground/[0.04] dark:hover:bg-foreground/[0.02] border-b border-foreground/10 dark:border-foreground/[0.06] transition-colors"
+                    className="hover:bg-foreground/[0.02] border-b border-foreground/[0.06] transition-colors"
                   >
                     {/* Basis Column */}
                     <TableCell className="py-3 px-3 sm:px-4 align-top sm:align-middle text-left">

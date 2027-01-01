@@ -13,8 +13,6 @@ import {
   MousePointer,
   Layers,
   Compass,
-  Sun,
-  Moon,
   ShieldCheck,
   Zap,
   TrendingUp,
@@ -29,8 +27,6 @@ import { Button } from '@/components/ui/button';
 import { SystemLogo } from '@/components/branding/Logo';
 import ComparisonTable from '@/components/ui/comparison-table';
 import { Magnetic } from '@/components/ui/magnetic';
-import { useThemeContext } from '@/providers/ThemeProvider';
-import { useSoundEffects } from '@/hooks/useSoundEffects';
 import {
   BILLING_LIVE,
   FREE_FLEX_DAYS,
@@ -55,7 +51,6 @@ function MonochromaticMeshBackground() {
   const shouldReduceMotion = useReducedMotion();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const mousePosRef = useRef({ x: 0.5, y: 0.5 });
-  const { resolvedMode } = useThemeContext();
 
   useEffect(() => {
     const handleMouseMove = (e: MouseEvent) => {
@@ -91,25 +86,15 @@ function MonochromaticMeshBackground() {
     };
     window.addEventListener('resize', handleResize);
 
-    const isDark = resolvedMode === 'dark';
-
     // 5 Full-viewport harmonic trajectory waves (90% Woodsmoke + 10% Neon Emerald lead trajectory)
-    const accentWaveHex = isDark ? ACCENT.DEFAULT : ACCENT.fillLight;
-    const waveLines = isDark
-      ? [
-          { amp: 36, freq: 0.0011, speed: 0.65, color: hexToRgba(WOODSMOKE['50'], 0.14), yOffset: height * 0.22, lineWidth: 1.6, isAccent: false },
-          { amp: 48, freq: 0.0009, speed: 0.50, color: hexToRgba(accentWaveHex, 0.22), yOffset: height * 0.40, lineWidth: 2.0, isAccent: true },
-          { amp: 32, freq: 0.0013, speed: 0.75, color: hexToRgba(WOODSMOKE['200'], 0.13), yOffset: height * 0.58, lineWidth: 1.5, isAccent: false },
-          { amp: 42, freq: 0.0010, speed: 0.45, color: hexToRgba(WOODSMOKE['300'], 0.11), yOffset: height * 0.74, lineWidth: 1.4, isAccent: false },
-          { amp: 50, freq: 0.0007, speed: 0.35, color: hexToRgba(WOODSMOKE['400'], 0.09), yOffset: height * 0.89, lineWidth: 1.2, isAccent: false },
-        ]
-      : [
-          { amp: 36, freq: 0.0011, speed: 0.65, color: hexToRgba(WOODSMOKE['900'], 0.12), yOffset: height * 0.22, lineWidth: 1.6, isAccent: false },
-          { amp: 48, freq: 0.0009, speed: 0.50, color: hexToRgba(accentWaveHex, 0.22), yOffset: height * 0.40, lineWidth: 2.0, isAccent: true },
-          { amp: 32, freq: 0.0013, speed: 0.75, color: hexToRgba(WOODSMOKE['800'], 0.11), yOffset: height * 0.58, lineWidth: 1.5, isAccent: false },
-          { amp: 42, freq: 0.0010, speed: 0.45, color: hexToRgba(WOODSMOKE['700'], 0.09), yOffset: height * 0.74, lineWidth: 1.4, isAccent: false },
-          { amp: 50, freq: 0.0007, speed: 0.35, color: hexToRgba(WOODSMOKE['600'], 0.08), yOffset: height * 0.89, lineWidth: 1.2, isAccent: false },
-        ];
+    const accentWaveHex = ACCENT.DEFAULT;
+    const waveLines = [
+      { amp: 36, freq: 0.0011, speed: 0.65, color: hexToRgba(WOODSMOKE['50'], 0.14), yOffset: height * 0.22, lineWidth: 1.6, isAccent: false },
+      { amp: 48, freq: 0.0009, speed: 0.50, color: hexToRgba(accentWaveHex, 0.22), yOffset: height * 0.40, lineWidth: 2.0, isAccent: true },
+      { amp: 32, freq: 0.0013, speed: 0.75, color: hexToRgba(WOODSMOKE['200'], 0.13), yOffset: height * 0.58, lineWidth: 1.5, isAccent: false },
+      { amp: 42, freq: 0.0010, speed: 0.45, color: hexToRgba(WOODSMOKE['300'], 0.11), yOffset: height * 0.74, lineWidth: 1.4, isAccent: false },
+      { amp: 50, freq: 0.0007, speed: 0.35, color: hexToRgba(WOODSMOKE['400'], 0.09), yOffset: height * 0.89, lineWidth: 1.2, isAccent: false },
+    ];
 
     // 24 Traveling trajectory data beacons along wave contours with comet trails
     const particles = Array.from({ length: 24 }, (_, i) => ({
@@ -168,7 +153,7 @@ function MonochromaticMeshBackground() {
           }
           ctx.strokeStyle = wave.isAccent
             ? hexToRgba(accentWaveHex, 0.36)
-            : isDark ? hexToRgba(WOODSMOKE['50'], 0.24) : hexToRgba(WOODSMOKE['900'], 0.18);
+            : hexToRgba(WOODSMOKE['50'], 0.24);
           ctx.lineWidth = p.radius * 0.9;
           ctx.stroke();
         }
@@ -177,14 +162,14 @@ function MonochromaticMeshBackground() {
         ctx.arc(p.x, y, p.radius * 2.8, 0, Math.PI * 2);
         ctx.fillStyle = wave.isAccent
           ? hexToRgba(accentWaveHex, 0.22)
-          : isDark ? hexToRgba(WOODSMOKE['50'], 0.15) : hexToRgba(WOODSMOKE['900'], 0.12);
+          : hexToRgba(WOODSMOKE['50'], 0.15);
         ctx.fill();
 
         ctx.beginPath();
         ctx.arc(p.x, y, p.radius, 0, Math.PI * 2);
         ctx.fillStyle = wave.isAccent
           ? hexToRgba(accentWaveHex, 0.92)
-          : isDark ? hexToRgba(WOODSMOKE['50'], 0.88) : hexToRgba(WOODSMOKE['900'], 0.80);
+          : hexToRgba(WOODSMOKE['50'], 0.88);
         ctx.fill();
       });
 
@@ -196,7 +181,7 @@ function MonochromaticMeshBackground() {
       cancelAnimationFrame(animationFrameId);
       window.removeEventListener('resize', handleResize);
     };
-  }, [shouldReduceMotion, resolvedMode]);
+  }, [shouldReduceMotion]);
 
   const { scrollYProgress } = useScroll();
   const orb1Y = useTransform(scrollYProgress, [0, 1], [-20, 80]);
@@ -207,7 +192,7 @@ function MonochromaticMeshBackground() {
     <div className="fixed inset-0 pointer-events-none overflow-hidden z-0" aria-hidden="true">
       {/* Subtle Trajectory Coordinate Grid (softened so text stays clear of rigid grid rules) */}
       <div
-        className="absolute inset-0 opacity-[0.045] dark:opacity-[0.06] text-foreground transition-opacity"
+        className="absolute inset-0 opacity-[0.06] text-foreground transition-opacity"
         style={{
           backgroundImage: `linear-gradient(currentColor 1px, transparent 1px), linear-gradient(90deg, currentColor 1px, transparent 1px)`,
           backgroundSize: '48px 48px',
@@ -222,93 +207,10 @@ function MonochromaticMeshBackground() {
       )}
 
       {/* Ambient Volumetric Diffusions */}
-      <motion.div style={{ y: orb1Y }} className="absolute -top-32 -left-24 w-[540px] h-[540px] rounded-full bg-foreground/[0.06] dark:bg-foreground/[0.06] blur-[140px] pointer-events-none" />
-      <motion.div style={{ y: orb2Y }} className="absolute top-1/2 -right-32 w-[500px] h-[500px] rounded-full bg-muted-foreground/[0.08] dark:bg-muted/30 blur-[150px] pointer-events-none" />
-      <motion.div style={{ y: orb3Y }} className="absolute -bottom-32 left-1/3 w-[480px] h-[480px] rounded-full bg-foreground/[0.05] dark:bg-foreground/[0.05] blur-[140px] pointer-events-none" />
+      <motion.div style={{ y: orb1Y }} className="absolute -top-32 -left-24 w-[540px] h-[540px] rounded-full bg-foreground/[0.06] blur-[140px] pointer-events-none" />
+      <motion.div style={{ y: orb2Y }} className="absolute top-1/2 -right-32 w-[500px] h-[500px] rounded-full bg-muted/30 blur-[150px] pointer-events-none" />
+      <motion.div style={{ y: orb3Y }} className="absolute -bottom-32 left-1/3 w-[480px] h-[480px] rounded-full bg-foreground/[0.05] blur-[140px] pointer-events-none" />
     </div>
-  );
-}
-
-// -- UNIQUE FUN TACTILE THEME TOGGLE (NEOSKEUOMORPHIC ANALOG INSTRUMENT SWITCH) --
-function TactileThemeToggle() {
-  const { resolvedMode, setMode } = useThemeContext();
-  const { playTap } = useSoundEffects();
-  const isDark = resolvedMode === 'dark';
-
-  const handleToggle = () => {
-    playTap();
-    setMode(isDark ? 'light' : 'dark');
-  };
-
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={isDark}
-      aria-label={`Switch to ${isDark ? 'light' : 'dark'} mode`}
-      onClick={handleToggle}
-      className={cn(
-        "relative isolate flex items-center h-8 sm:h-9 w-[88px] sm:w-[96px] p-1 rounded-full cursor-pointer select-none whitespace-nowrap transition-[border-color,background-color,transform] duration-200 before:content-[''] before:absolute before:-inset-y-1.5 before:inset-x-0",
-        "border border-border dark:border-foreground/15",
-        "bg-muted/95 dark:bg-card/95",
-        "shadow-card",
-        "hover:border-foreground/40 active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-        isDark ? "justify-end" : "justify-start"
-      )}
-    >
-      {/* Background mechanical track indicator (single active label, zero overlap) */}
-      <span
-        aria-hidden="true"
-        className={cn(
-          "pointer-events-none select-none absolute top-1/2 -translate-y-1/2 text-floor font-mono font-semibold tracking-normal text-muted-foreground transition-opacity duration-200",
-          isDark ? "left-2.5" : "right-2.5"
-        )}
-      >
-        {isDark ? "DARK" : "LIGHT"}
-      </span>
-
-      {/* Kinetic Knob with spring physics & celestial core */}
-      <motion.div
-        layout
-        transition={{ type: 'spring', stiffness: 420, damping: 26 }}
-        className={cn(
-          "size-6 sm:size-7 rounded-full flex items-center justify-center relative isolate z-10",
-          "bg-background dark:bg-muted text-foreground",
-          "border border-border shadow-elevated"
-        )}
-      >
-        <AnimatePresence mode="wait" initial={false}>
-          {isDark ? (
-            <motion.div
-              key="moon"
-              initial={{ rotate: -90, scale: 0.5, opacity: 0 }}
-              animate={{ rotate: 0, scale: 1, opacity: 1 }}
-              exit={{ rotate: 90, scale: 0.5, opacity: 0 }}
-              transition={{ duration: 0.22 }}
-              className="relative flex items-center justify-center"
-            >
-              <Moon className="size-3.5 sm:size-4 fill-foreground text-foreground" />
-            </motion.div>
-          ) : (
-            <motion.div
-              key="sun"
-              initial={{ rotate: 90, scale: 0.5, opacity: 0 }}
-              animate={{ rotate: 0, scale: 1, opacity: 1 }}
-              exit={{ rotate: -90, scale: 0.5, opacity: 0 }}
-              transition={{ duration: 0.22 }}
-              className="relative flex items-center justify-center"
-            >
-              <Sun className="size-3.5 sm:size-4 text-foreground stroke-[2.4]" />
-              <motion.div
-                animate={{ rotate: 360 }}
-                transition={{ duration: 12, repeat: Infinity, ease: 'linear' }}
-                className="absolute inset-0 size-3.5 sm:size-4 border border-foreground/20 rounded-full border-dashed pointer-events-none"
-              />
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </motion.div>
-    </button>
   );
 }
 
@@ -558,7 +460,7 @@ function PinAndTransformWorkflow() {
       >
         {/* Left Column: Pinned Living HUD Console Display */}
         <div className="md:col-span-7 flex flex-col">
-          <div className="h-full relative isolate rounded-[20px] border border-foreground/15 dark:border-foreground/10 bg-card/85 backdrop-blur-xl shadow-elevated p-5 sm:p-6 overflow-hidden kinetic-specular-box flex flex-col justify-between">
+          <div className="h-full relative isolate rounded-[20px] border border-foreground/10 bg-card/85 backdrop-blur-xl shadow-elevated p-5 sm:p-6 overflow-hidden kinetic-specular-box flex flex-col justify-between">
             <div>
               {/* Console HUD Bar */}
               <div className="flex items-center justify-between pb-3 mb-4 border-b border-foreground/10 text-xs font-mono tabular-nums">
@@ -757,7 +659,7 @@ function PinAndTransformWorkflow() {
                 className={cn(
                   "relative isolate p-4 rounded-[12px] border transition-[transform,opacity,background-color,border-color] duration-300 cursor-pointer overflow-hidden kinetic-specular-box focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   isActive
-                    ? "bg-card/95 border-foreground/30 dark:border-foreground/25 shadow-elevated scale-[1.01] opacity-100 ring-1 ring-foreground/20"
+                    ? "bg-card/95 border-foreground/25 shadow-elevated scale-[1.01] opacity-100 ring-1 ring-foreground/20"
                     : "bg-card/45 border-border/60 opacity-65 hover:opacity-90 hover:bg-card/65 hover:border-foreground/20 scale-[0.99]"
                 )}
               >
@@ -855,7 +757,7 @@ function HeroTelemetrySignature({
 
   return (
     <div
-      className="rounded-[20px] border border-foreground/15 dark:border-border bg-card/85 backdrop-blur-xl p-5 shadow-elevated kinetic-specular-box"
+      className="rounded-[20px] border border-border bg-card/85 backdrop-blur-xl p-5 shadow-elevated kinetic-specular-box"
       aria-label={`Live Kinetic telemetry preview for ${goalTitle}`}
     >
       {/* Dial Header */}
@@ -1008,8 +910,6 @@ interface MobileLandingViewProps {
   completedCount: number;
   flexLeft: number;
   regionalPricing: ReturnType<typeof getPricingByCountry>;
-  isDark: boolean;
-  onToggleTheme: () => void;
   onNavigate: (path: string) => void;
 }
 
@@ -1028,8 +928,6 @@ function MobileLandingView({
   completedCount,
   flexLeft,
   regionalPricing,
-  isDark,
-  onToggleTheme,
   onNavigate,
 }: MobileLandingViewProps) {
   const [tasksOpen, setTasksOpen] = useState(false);
@@ -1137,7 +1035,7 @@ function MobileLandingView({
       <section className="px-5">
         <div
           ref={proofRef}
-          className="rounded-[20px] border border-foreground/20 dark:border-border bg-card p-4"
+          className="rounded-[20px] border border-border bg-card p-4"
         >
           {/* Single-line goal switcher — never wraps at 360px */}
           <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="Preview goal type">
@@ -1293,7 +1191,7 @@ function MobileLandingView({
                     cx="164"
                     cy="72"
                     r="5"
-                    fill={isDark ? WOODSMOKE['900'] : WOODSMOKE['50']}
+                    fill={WOODSMOKE['900']}
                     stroke="hsl(var(--destructive))"
                     strokeWidth="2.5"
                   />
@@ -1678,22 +1576,13 @@ function MobileLandingView({
         </Button>
       </section>
 
-      {/* Minimal Mobile Footer with Theme Toggle */}
+      {/* Minimal Mobile Footer */}
       <footer className="px-5 py-6 border-t border-border text-[12px] text-muted-foreground space-y-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <SystemLogo size={20} />
             <span className="font-display font-semibold text-sm text-foreground">Kinetic</span>
           </div>
-          <button
-            type="button"
-            onClick={onToggleTheme}
-            aria-label={`Switch to ${isDark ? 'light' : 'dark'} mode`}
-            className="min-h-[44px] px-3 rounded-[10px] border border-border bg-card text-foreground text-[12px] font-mono font-medium inline-flex items-center gap-1.5 active:scale-[0.98] transition-transform cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            {isDark ? <Sun className="size-3.5" aria-hidden="true" /> : <Moon className="size-3.5" aria-hidden="true" />}
-            <span>{isDark ? 'Light' : 'Dark'}</span>
-          </button>
         </div>
 
         <div className="grid grid-cols-3 gap-x-2 gap-y-1 font-mono">
@@ -1729,8 +1618,6 @@ function MobileLandingView({
 
 export default function Landing() {
   const navigate = useNavigate();
-  const { resolvedMode, setMode } = useThemeContext();
-  const isDark = resolvedMode === 'dark';
   const shouldReduceMotion = useReducedMotion();
   const { scrollYProgress } = useScroll();
 
@@ -2079,8 +1966,6 @@ export default function Landing() {
         completedCount={completedCount}
         flexLeft={flexLeft}
         regionalPricing={regionalPricing}
-        isDark={isDark}
-        onToggleTheme={() => setMode(isDark ? 'light' : 'dark')}
         onNavigate={navigate}
       />
 
@@ -2100,25 +1985,19 @@ export default function Landing() {
         <div
           className="absolute inset-0 transition-colors duration-300"
           style={{
-            backgroundColor: isDark
-              ? hexToRgba(WOODSMOKE['950'], 0.14)
-              : hexToRgba(WOODSMOKE['50'], 0.18),
+            backgroundColor: hexToRgba(WOODSMOKE['950'], 0.14),
           }}
         />
         <div
           className="absolute inset-0 transition-opacity"
           style={{
-            background: isDark
-              ? `linear-gradient(135deg, ${hexToRgba(WOODSMOKE['50'], 0.05)} 0%, ${hexToRgba(WOODSMOKE['50'], 0.01)} 35%, transparent 65%)`
-              : `linear-gradient(135deg, ${hexToRgba(WOODSMOKE['50'], 0.36)} 0%, ${hexToRgba(WOODSMOKE['50'], 0.08)} 35%, transparent 65%)`,
+            background: `linear-gradient(135deg, ${hexToRgba(WOODSMOKE['50'], 0.05)} 0%, ${hexToRgba(WOODSMOKE['50'], 0.01)} 35%, transparent 65%)`,
           }}
         />
         <div
           className="absolute inset-0"
           style={{
-            background: isDark
-              ? `radial-gradient(ellipse 55% 42% at 50% 32%, ${hexToRgba(WOODSMOKE['950'], 0.32)} 0%, ${hexToRgba(WOODSMOKE['950'], 0.12)} 50%, transparent 75%)`
-              : `radial-gradient(ellipse 55% 42% at 50% 32%, ${hexToRgba(WOODSMOKE['50'], 0.4)} 0%, ${hexToRgba(WOODSMOKE['50'], 0.16)} 50%, transparent 75%)`,
+            background: `radial-gradient(ellipse 55% 42% at 50% 32%, ${hexToRgba(WOODSMOKE['950'], 0.32)} 0%, ${hexToRgba(WOODSMOKE['950'], 0.12)} 50%, transparent 75%)`,
           }}
         />
         <div className="absolute inset-0 border border-foreground/[0.04]" />
@@ -2142,8 +2021,6 @@ export default function Landing() {
             </div>
 
             <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
-              <TactileThemeToggle />
-
               <Magnetic strength={0.18}>
                 <Button
                   variant="default"
@@ -2245,7 +2122,7 @@ export default function Landing() {
         >
           {/* Hardware Frame with Liquid Frosted Glass and Monochromatic Specular Rim */}
           <MysteriousClipReveal direction="center-out" duration={0.9} delay={0.08} showLaserGlint={true} className="rounded-[20px]">
-            <div className="relative isolate rounded-[20px] border border-foreground/15 dark:border-foreground/10 bg-card/85 backdrop-blur-xl shadow-elevated overflow-hidden kinetic-specular-box">
+            <div className="relative isolate rounded-[20px] border border-foreground/10 bg-card/85 backdrop-blur-xl shadow-elevated overflow-hidden kinetic-specular-box">
               {/* Top Bar HUD */}
               <div className="flex items-center justify-between px-3.5 sm:px-6 py-2.5 sm:py-3 border-b border-foreground/10 bg-muted/30 text-xs font-mono backdrop-blur-md">
                 <div className="flex items-center gap-2">
@@ -2425,7 +2302,7 @@ export default function Landing() {
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 mt-4 sm:mt-6 items-center">
                   {/* Left: Dynamic Trajectory Plane */}
                   <div className="lg:col-span-7 space-y-3 sm:space-y-4">
-                    <div className="rounded-[12px] border border-foreground/10 bg-background/80 dark:bg-card/40 backdrop-blur-xl p-3 sm:p-4 shadow-inner kinetic-specular-box">
+                    <div className="rounded-[12px] border border-foreground/10 bg-card/40 backdrop-blur-xl p-3 sm:p-4 shadow-inner kinetic-specular-box">
                       <div className="flex flex-wrap items-center justify-between text-[12px] font-mono text-muted-foreground mb-2 gap-2 tabular-nums">
                         <span className="flex items-center gap-1.5 text-foreground font-medium">
                           <span className="size-2 rounded-full bg-primary" />
@@ -2449,8 +2326,8 @@ export default function Landing() {
                         >
                           <defs>
                             <linearGradient id="monochromeBufferGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                              <stop offset="0%" stopColor="currentColor" stopOpacity={isDark ? 0.09 : 0.05} />
-                              <stop offset="100%" stopColor="currentColor" stopOpacity={isDark ? 0.22 : 0.14} />
+                              <stop offset="0%" stopColor="currentColor" stopOpacity={0.09} />
+                              <stop offset="100%" stopColor="currentColor" stopOpacity={0.22} />
                             </linearGradient>
                             <filter id="monochromeGlow" x="-30%" y="-30%" width="160%" height="160%">
                               <feGaussianBlur stdDeviation="2.5" result="blur" />
@@ -2489,9 +2366,9 @@ export default function Landing() {
                           </text>
 
                           {/* 1. FIXED ±10% Buffer Cone */}
-                          <path d={bufferPolygon} fill="hsl(var(--primary))" fillOpacity={isDark ? 0.16 : 0.12} />
-                          <path d={bufferUpperPath} fill="none" stroke="hsl(var(--primary))" strokeWidth="1.2" strokeDasharray="2 2" strokeOpacity={isDark ? 0.6 : 0.55} />
-                          <path d={bufferLowerPath} fill="none" stroke="hsl(var(--primary))" strokeWidth="1.2" strokeDasharray="2 2" strokeOpacity={isDark ? 0.6 : 0.55} />
+                          <path d={bufferPolygon} fill="hsl(var(--primary))" fillOpacity={0.16} />
+                          <path d={bufferUpperPath} fill="none" stroke="hsl(var(--primary))" strokeWidth="1.2" strokeDasharray="2 2" strokeOpacity={0.6} />
+                          <path d={bufferLowerPath} fill="none" stroke="hsl(var(--primary))" strokeWidth="1.2" strokeDasharray="2 2" strokeOpacity={0.6} />
 
                           {/* 2. FIXED Past Historical Line (D1 -> Today) */}
                           <path
@@ -2591,7 +2468,7 @@ export default function Landing() {
                     </div>
 
                     {/* Strip Under Graph */}
-                    <div className="grid grid-cols-3 gap-3 p-2.5 sm:p-3 rounded-[12px] border border-foreground/10 bg-background/60 dark:bg-card/30 backdrop-blur-md text-center tabular-nums">
+                    <div className="grid grid-cols-3 gap-3 p-2.5 sm:p-3 rounded-[12px] border border-foreground/10 bg-card/30 backdrop-blur-md text-center tabular-nums">
                       <div>
                         <span className="text-[12px] font-mono text-muted-foreground uppercase">
                           <span className="hidden sm:inline">Projected </span>Finish
@@ -2915,7 +2792,7 @@ export default function Landing() {
 
         <TelemetryStaggerContainer staggerDelay={0.08} className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
           <TelemetryStaggerItem>
-            <div className="p-4 sm:p-5 rounded-[20px] border border-foreground/15 dark:border-foreground/10 bg-card/60 backdrop-blur-xl shadow-card kinetic-specular-box flex flex-col justify-between gap-3 h-full">
+            <div className="p-4 sm:p-5 rounded-[20px] border border-foreground/10 bg-card/60 backdrop-blur-xl shadow-card kinetic-specular-box flex flex-col justify-between gap-3 h-full">
               <div className="flex items-start gap-3">
                 <RotateCcw className="size-4 text-primary shrink-0 mt-1" aria-hidden="true" />
                 <div>
@@ -2936,7 +2813,7 @@ export default function Landing() {
           </TelemetryStaggerItem>
 
           <TelemetryStaggerItem>
-            <div className="p-4 sm:p-5 rounded-[20px] border border-foreground/15 dark:border-foreground/10 bg-card/60 backdrop-blur-xl shadow-card kinetic-specular-box flex flex-col justify-between gap-3 h-full">
+            <div className="p-4 sm:p-5 rounded-[20px] border border-foreground/10 bg-card/60 backdrop-blur-xl shadow-card kinetic-specular-box flex flex-col justify-between gap-3 h-full">
               <div className="flex items-start gap-3">
                 <Layers className="size-4 text-primary shrink-0 mt-1" aria-hidden="true" />
                 <div>
@@ -2964,7 +2841,7 @@ export default function Landing() {
           </TelemetryStaggerItem>
 
           <TelemetryStaggerItem>
-            <div className="p-4 sm:p-5 rounded-[20px] border border-foreground/15 dark:border-foreground/10 bg-card/60 backdrop-blur-xl shadow-card kinetic-specular-box flex flex-col justify-between gap-3 h-full">
+            <div className="p-4 sm:p-5 rounded-[20px] border border-foreground/10 bg-card/60 backdrop-blur-xl shadow-card kinetic-specular-box flex flex-col justify-between gap-3 h-full">
               <div className="flex items-start gap-3">
                 <TrendingUp className="size-4 text-primary shrink-0 mt-1" aria-hidden="true" />
                 <div>
@@ -2989,7 +2866,7 @@ export default function Landing() {
           </TelemetryStaggerItem>
 
           <TelemetryStaggerItem>
-            <div className="p-4 sm:p-5 rounded-[20px] border border-foreground/15 dark:border-foreground/10 bg-card/60 backdrop-blur-xl shadow-card kinetic-specular-box flex flex-col justify-between gap-3 h-full">
+            <div className="p-4 sm:p-5 rounded-[20px] border border-foreground/10 bg-card/60 backdrop-blur-xl shadow-card kinetic-specular-box flex flex-col justify-between gap-3 h-full">
               <div className="flex items-start gap-3">
                 <ShieldCheck className="size-4 text-primary shrink-0 mt-1" aria-hidden="true" />
                 <div>
@@ -3048,7 +2925,7 @@ export default function Landing() {
         <TelemetryStaggerContainer staggerDelay={0.1} className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
           {/* Fragile Streak Card */}
           <TelemetryStaggerItem>
-            <div className="rounded-[20px] border border-border/80 bg-card/50 dark:bg-card/30 p-5 sm:p-6 backdrop-blur-xl shadow-card kinetic-specular-box relative h-full flex flex-col justify-between">
+            <div className="rounded-[20px] border border-border/80 bg-card/30 p-5 sm:p-6 backdrop-blur-xl shadow-card kinetic-specular-box relative h-full flex flex-col justify-between">
               <div>
                 <div className="flex items-center justify-between mb-4">
                   <span className="text-[12px] font-mono px-2 py-0.5 rounded bg-muted text-muted-foreground border border-border">
@@ -3086,7 +2963,7 @@ export default function Landing() {
 
           {/* Protected Trajectory Card (Kinetic) */}
           <TelemetryStaggerItem>
-            <div className="rounded-[20px] border border-primary/30 bg-card/85 dark:bg-card/60 p-5 sm:p-6 backdrop-blur-xl shadow-elevated kinetic-specular-box relative h-full flex flex-col justify-between">
+            <div className="rounded-[20px] border border-primary/30 bg-card/60 p-5 sm:p-6 backdrop-blur-xl shadow-elevated kinetic-specular-box relative h-full flex flex-col justify-between">
               <div>
                 <div className="flex items-center justify-between mb-4">
                   <span className="text-[12px] font-mono px-2 py-0.5 rounded bg-primary text-primary-foreground font-bold">
@@ -3160,7 +3037,7 @@ export default function Landing() {
                   "w-full min-h-[260px]",
                   isDesktop && (
                     isHovered
-                      ? "border-foreground/30 dark:border-foreground/20 shadow-elevated bg-card/95 z-10 scale-[1.015]"
+                      ? "border-foreground/20 shadow-elevated bg-card/95 z-10 scale-[1.015]"
                       : isOtherHovered
                       ? "border-foreground/10 bg-card/55 opacity-75 scale-[0.99]"
                       : "border-foreground/10 bg-card/70 shadow-card scale-100"
@@ -3296,7 +3173,7 @@ export default function Landing() {
 
       {/* -- FINAL CALL TO ACTION (LEFT-ANCHORED FOR F-PATTERN) -- */}
       <section className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 md:px-8 py-12 sm:py-20 md:py-24 text-left">
-        <div className="relative isolate rounded-[20px] p-6 sm:p-10 md:p-12 border border-foreground/15 dark:border-foreground/10 bg-card/80 backdrop-blur-xl shadow-elevated overflow-hidden kinetic-specular-box">
+        <div className="relative isolate rounded-[20px] p-6 sm:p-10 md:p-12 border border-foreground/10 bg-card/80 backdrop-blur-xl shadow-elevated overflow-hidden kinetic-specular-box">
           <div className="relative z-10 max-w-2xl">
             <h2 className="font-display font-bold text-2xl sm:text-4xl text-foreground leading-tight text-balance">
               Finish your next {FREE_HORIZON_DAYS}- or {PRO_HORIZON_DAYS}-day goal.

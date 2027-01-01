@@ -72,10 +72,11 @@ point of asking.
 ## 4. Kinetic Visual Language & Brand Invariants
 
 - **Centralized Token Architecture (`src/tokens/colors.ts`)**: Every color in CSS, Tailwind (`tailwind.config.ts`), `ThemeProvider`, Canvas, and SVGs MUST originate from [src/tokens/colors.ts](file:///c:/Users/user/Documents/My%20stuff/theimprovementsystem/src/tokens/colors.ts). Hardcoded hex codes, `rgba(...)` literals, and arbitrary Tailwind palette classes (`emerald-*`, `blue-*`, `red-*`, `amber-*`, `rose-*`) are prohibited in components and stylesheets.
-- **Woodsmoke + Neon Emerald System (90% / 10%)**:
-  - Primary surface scale (`90%` of viewport): **Woodsmoke** (`50: #fafbfc`, `100: #f4f5f5`, `200: #e5e6e7`, `300: #d5d6d7`, `400: #a3a3a3`, `500: #737373`, `600: #54575a`, `700: #262626`, `800: #1f1f1f`, `900: #161616`, `950: #0a0a0a`), defaulting to Dark mode (`#0a0a0a` canvas, `#161616` cards, `#1f1f1f` elevated controls, `#262626` hairline borders, `#121212` bottom navigation).
-  - Accent (`10%` of viewport): **Neon Emerald** (`#34D399` dark / `#047857` light ink / `#059669` light non-text fill). Filled `#34D399` controls MUST use `#0a0a0a` (`woodsmoke-950`) text (`10.30:1` contrast — never white text on `#34D399`). Light mode uses `#fafbfc` canvas, pure white cards, `#54575a` secondary text, and `#047857` darkened emerald ink (`>= 4.5:1`).
-  - Danger indicators: **Crimson** (`#F87171` dark / `#B91C1C` light).
+- **Woodsmoke + Neon Emerald System (90% / 10%, Dark-Only)**:
+  - Kinetic is **dark-mode only**.
+  - Primary surface scale (`90%` of viewport): **Woodsmoke** (`#0a0a0a` canvas, `#161616` cards, `#1f1f1f` elevated controls, `#262626` hairline borders, `#121212` bottom navigation, `#f5f5f5` primary text, `#a3a3a3` secondary text).
+  - Accent (`10%` of viewport): **Neon Emerald** (`#34D399`). Filled `#34D399` controls MUST use `#0a0a0a` (`woodsmoke-950`) text (`10.27:1` contrast — never white text on `#34D399`).
+  - Danger indicators: **Crimson** (`#F87171`).
   - Typography (`Inter` UI + `JetBrains Mono` `tabular-nums` numerals; scale defined in Section 6 below), radii (`12px` controls, `20px` cards), hairline borders, disabled buttons use flat neutral `bg-muted text-muted-foreground` (never a pale tint of the accent), `px-5` (`20px`) shared left/right mobile margins, `min-h-[44px]` touch targets, and `active:scale-[0.98]`.
 - **Intentional Minimalism & 3-Second Clarity**: Strip noise, never character. The app must communicate its purpose in under 3 seconds using 6th-grade clarity (except core branding terms):
   1. 90% Woodsmoke Dark (`#0a0a0a`) + 10% Neon Emerald (`#34D399`) contrast.
@@ -182,7 +183,7 @@ Full reference catalog extracted from the user's animation & UX dataset: [docs/a
    - **Tasks, Profile & Plan**: Separate Create, Complete, and Upcoming into distinct zones; use magnetic slider presets for priority/recurrence. Profile stores local avatars inside app-managed storage and puts Sign Out at the bottom. Plan shows offers only when inactive, and details/cancel controls when active. Notifications drawer items must not have oversized attached boxes.
 
 5. **Mandatory Screenshot Verification**:
-   - Never treat `tsc`, unit tests, or `vite build` as sufficient proof for UI work. After any UI change, capture real browser screenshots (`390×844` / `360×800`, dark & light) and inspect them directly with `read_file` before reporting completion.
+   - Never treat `tsc`, unit tests, or `vite build` as sufficient proof for UI work. After any UI change, capture real browser screenshots (`390×844` / `360×800`, dark-only) and inspect them directly with `read_file` before reporting completion.
 
 
 

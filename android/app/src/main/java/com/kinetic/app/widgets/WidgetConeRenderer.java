@@ -14,7 +14,7 @@ import android.graphics.Typeface;
 
 /**
  * Renders Kinetic's ±10% Buffer Cone trajectory chart into a crisp ARGB_8888 Bitmap
- * styled with Woodsmoke (#0e0f10 dark / #fafafa light) and Neon Emerald (#34D399).
+ * styled with dark-only Woodsmoke (#161616 / #262626) and Neon Emerald (#34D399).
  */
 public final class WidgetConeRenderer {
 
@@ -34,16 +34,15 @@ public final class WidgetConeRenderer {
 
         Bitmap bitmap = Bitmap.createBitmap(safeW, safeH, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(bitmap);
-        boolean dark = WidgetStorage.isDarkMode(context);
 
-        int bgFill = dark ? Color.parseColor("#181A1B") : Color.parseColor("#FFFFFF");
-        int borderStroke = dark ? Color.parseColor("#404245") : Color.parseColor("#E5E6E7");
-        int guideColor = dark ? Color.parseColor("#404245") : Color.parseColor("#D5D6D7");
-        int labelColor = dark ? Color.parseColor("#A3A5A8") : Color.parseColor("#54575A");
+        int bgFill = Color.parseColor("#161616");
+        int borderStroke = Color.parseColor("#262626");
+        int guideColor = Color.parseColor("#262626");
+        int labelColor = Color.parseColor("#A3A3A3");
 
-        int accentEmerald = dark ? Color.parseColor("#34D399") : Color.parseColor("#059669");
+        int accentEmerald = Color.parseColor("#34D399");
         int accent = isBufferWarning
-                ? (dark ? Color.parseColor("#A3A5A8") : Color.parseColor("#54575A"))
+                ? Color.parseColor("#A3A3A3")
                 : accentEmerald;
 
         float radius = 26f;
@@ -73,7 +72,7 @@ public final class WidgetConeRenderer {
         // Subtle mid & top reference guide hairlines
         Paint midGuidePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         midGuidePaint.setColor(guideColor);
-        midGuidePaint.setAlpha(dark ? 55 : 75);
+        midGuidePaint.setAlpha(75);
         midGuidePaint.setStrokeWidth(1.5f);
         midGuidePaint.setPathEffect(new DashPathEffect(new float[]{6f, 8f}, 0f));
         float yMid = (yBase + yTargetEnd) * 0.5f;
@@ -82,7 +81,7 @@ public final class WidgetConeRenderer {
         // Baseline rule
         Paint basePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         basePaint.setColor(guideColor);
-        basePaint.setAlpha(dark ? 110 : 140);
+        basePaint.setAlpha(140);
         basePaint.setStrokeWidth(2f);
         canvas.drawLine(x0, yBase, xEnd, yBase, basePaint);
 
@@ -101,8 +100,8 @@ public final class WidgetConeRenderer {
         conePaint.setStyle(Paint.Style.FILL);
         conePaint.setShader(new LinearGradient(
                 x0, yBase, xEnd, yTargetEnd,
-                dark ? Color.argb(14, 52, 211, 153) : Color.argb(14, 5, 150, 105),
-                dark ? Color.argb(64, 52, 211, 153) : Color.argb(48, 5, 150, 105),
+                Color.argb(14, 52, 211, 153),
+                Color.argb(64, 52, 211, 153),
                 Shader.TileMode.CLAMP
         ));
         canvas.drawPath(conePath, conePaint);
@@ -111,7 +110,7 @@ public final class WidgetConeRenderer {
         Paint nominalPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         nominalPaint.setStyle(Paint.Style.STROKE);
         nominalPaint.setColor(labelColor);
-        nominalPaint.setAlpha(dark ? 150 : 170);
+        nominalPaint.setAlpha(150);
         nominalPaint.setStrokeWidth(2.4f);
         nominalPaint.setPathEffect(new DashPathEffect(new float[]{10f, 8f}, 0f));
         canvas.drawLine(x0, yBase, xEnd, yTargetEnd, nominalPaint);

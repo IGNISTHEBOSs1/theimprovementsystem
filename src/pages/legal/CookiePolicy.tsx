@@ -30,7 +30,7 @@ export default function CookiePolicy() {
             <code>kinetic_subscription_state</code>, <code>kinetic_mobile_banner_dismissed</code>: Early-access tier flag and session banner dismissal state.
           </li>
           <li>
-            Theme, sound, and preload recovery keys (<code>kinetic-theme</code>, <code>kinetic-mode</code>, <code>system-sound-enabled</code>): Strictly local UI state. Legacy keys (<code>kinetic-tour-seen</code>, <code>tis_*</code>, <code>pomodoro-state</code>) are no longer written and are cleared automatically on sign-out or reset. Typography assets are self-hosted locally with zero external font network requests.
+            Sound and preload recovery keys (<code>kinetic-theme</code>, <code>system-sound-enabled</code>): Strictly local UI state. Legacy keys (<code>kinetic-mode</code>, <code>kinetic-tour-seen</code>, <code>tis_*</code>, <code>pomodoro-state</code>) are no longer written and are cleared automatically on sign-out or reset. Typography assets are self-hosted locally with zero external font network requests.
           </li>
           <li>
             <code>kinetic_local_media</code> (IndexedDB): Optional private on-device copy of your cropped profile photo. Stored strictly on this device, never uploaded to Kinetic servers, and unaffected if the original file is removed from your gallery.

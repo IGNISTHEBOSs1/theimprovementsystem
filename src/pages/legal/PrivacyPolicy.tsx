@@ -45,7 +45,7 @@ export default function PrivacyPolicy() {
         </p>
         <ul className="list-disc pl-5 space-y-1.5 text-muted-foreground">
           <li>
-            <strong className="text-foreground">On Your Device (Unencrypted Standard Web Storage):</strong> Interface preferences, pre-signup onboarding drafts, theme mode, and audio settings are cached in standard browser/WebView <code>localStorage</code> and <code>sessionStorage</code>. They are <strong>not encrypted</strong> at the application layer—treat physical device security accordingly.
+            <strong className="text-foreground">On Your Device (Unencrypted Standard Web Storage):</strong> Interface preferences, pre-signup onboarding drafts, and audio settings are cached in standard browser/WebView <code>localStorage</code> and <code>sessionStorage</code>. They are <strong>not encrypted</strong> at the application layer—treat physical device security accordingly.
           </li>
           <li>
             <strong className="text-foreground">On-Device Profile Photo Copy (IndexedDB):</strong> If you pick a profile photo, Kinetic saves a cropped, independent copy inside your device&apos;s private app storage (<code>kinetic_local_media</code>). It is <strong>never uploaded</strong> to Kinetic servers, stays intact even if you delete the original from your gallery, and is removed when you delete the photo in Profile, clear app data, uninstall the app, or delete your account.

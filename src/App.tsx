@@ -120,7 +120,7 @@ const App = () => {
   return (
     <DevErrorBoundary>
       <QueryClientProvider client={queryClient}>
-        <ThemeProvider defaultTheme="Monarch" defaultMode="system">
+        <ThemeProvider defaultTheme="Monarch">
           <TooltipProvider delayDuration={260} skipDelayDuration={450}>
             <Toaster />
             <Sonner />

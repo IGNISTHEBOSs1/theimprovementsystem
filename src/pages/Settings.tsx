@@ -10,14 +10,10 @@ import {
   Download,
   Lock,
   LogOut,
-  Monitor,
-  Moon,
-  Palette,
   Play,
   RefreshCw,
   RotateCcw,
   ShieldCheck,
-  Sun,
   Trash2,
   User,
   Volume2,
@@ -26,7 +22,6 @@ import { Button } from "@/components/ui/button";
 import { InUiSelect, type SelectOption } from "@/components/ui/in-ui-select";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { UpdateManagerCard } from "@/components/shared/UpdateManagerCard";
 import {
   AlertDialog,
@@ -40,7 +35,6 @@ import {
 } from "@/components/ui/alert-dialog";
 import { useAuth } from "@/hooks/useAuth";
 import { useDashboardDataContext } from "@/providers/DashboardDataProvider";
-import { useThemeContext, type ThemeMode } from "@/providers/ThemeProvider";
 import { useSoundEffects } from "@/hooks/useSoundEffects";
 import { detectDeviceTimezone } from "@/lib/serverTime";
 import { buildDataExportPayload } from "@/lib/exportData";
@@ -99,14 +93,12 @@ const LEGAL_LINKS = [
 export default function Settings() {
   const navigate = useNavigate();
   const { user, profile, updateProfile, signOut, resetGameProgress, deleteAccount } = useAuth();
-  const { mode, setMode } = useThemeContext();
   const { state, reload } = useDashboardDataContext();
   const {
     soundEnabled,
     setSoundEnabled,
     playSuccess,
     playButtonPress,
-    playToggle,
     playDestructive,
     playError,
   } = useSoundEffects();
@@ -274,7 +266,7 @@ export default function Settings() {
       const exportPayload = buildDataExportPayload({
         profile,
         quests: state?.quests ?? [],
-        themeMode: mode,
+        themeMode: "dark",
         deviceDetectedTimezone: detectedTz,
       });
 
@@ -393,45 +385,12 @@ export default function Settings() {
           </div>
         </section>
 
-        {/* ── 2. Display & Sound (daily ergonomics) ── */}
-        <section className="space-y-3" aria-labelledby="display-heading">
-          <h2 id="display-heading" className="text-centered-title font-semibold text-foreground px-1">
-            Display
+        {/* ── 2. Sound ── */}
+        <section className="space-y-3" aria-labelledby="sound-heading">
+          <h2 id="sound-heading" className="text-centered-title font-semibold text-foreground px-1">
+            Sound
           </h2>
           <div className="apple-grouped-card divide-y divide-border">
-            <div className="p-4 sm:p-5 space-y-4">
-              <div className="flex items-center gap-3">
-                <Palette className="size-4 text-muted-foreground shrink-0" aria-hidden="true" />
-                <span className="text-list-title font-medium text-foreground">
-                  Theme
-                </span>
-              </div>
-
-              <Tabs
-                value={mode}
-                onValueChange={(val) => {
-                  playToggle();
-                  setMode(val as ThemeMode);
-                }}
-                className="w-full"
-              >
-                <TabsList className="grid grid-cols-3 w-full">
-                  <TabsTrigger value="light" className="flex items-center justify-center gap-2">
-                    <Sun className="size-3.5" aria-hidden="true" />
-                    <span>Light</span>
-                  </TabsTrigger>
-                  <TabsTrigger value="dark" className="flex items-center justify-center gap-2">
-                    <Moon className="size-3.5" aria-hidden="true" />
-                    <span>Dark</span>
-                  </TabsTrigger>
-                  <TabsTrigger value="system" className="flex items-center justify-center gap-2">
-                    <Monitor className="size-3.5" aria-hidden="true" />
-                    <span>Auto</span>
-                  </TabsTrigger>
-                </TabsList>
-              </Tabs>
-            </div>
-
             <div className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <Volume2 className="size-4 text-muted-foreground shrink-0" aria-hidden="true" />
