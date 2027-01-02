@@ -1,13 +1,17 @@
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import * as DialogPrimitive from "@radix-ui/react-dialog";
+import {
+  BottomSheet,
+  BottomSheetContent,
+  BottomSheetDescription,
+  BottomSheetTitle,
+} from "@/components/ui/bottom-sheet";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   AlertCircle,
   CalendarClock,
   Check,
   CheckSquare,
-  Loader2,
   Pause,
   Pencil,
   Play,
@@ -16,9 +20,9 @@ import {
   RotateCcw,
   Target,
   Trash2,
-  X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { PageLoading } from "@/components/ui/loading-screen";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { PageHeader } from "@/components/dashboard/PageHeader";
 import { PrimaryActionPanel } from "@/components/dashboard/PrimaryActionPanel";
@@ -786,15 +790,7 @@ export default function Quests() {
 
       <div className="-mt-3 space-y-6">
         {loading ? (
-          <div
-            className="min-h-[54dvh] flex items-center justify-center"
-            role="status"
-            aria-busy="true"
-            aria-label="Loading tasks"
-          >
-            <Loader2 className="size-6 animate-spin text-muted-foreground" aria-hidden="true" />
-            <span className="sr-only">Loading tasks</span>
-          </div>
+          <PageLoading className="min-h-[54dvh]" steps={["Loading tasks", "Opening Tasks"]} />
         ) : error ? (
           <section className="py-2" aria-label="Tasks unavailable">
             <h2 className="text-lg font-semibold text-foreground">We couldn’t load your tasks.</h2>
@@ -903,71 +899,47 @@ export default function Quests() {
         </div>
       )}
 
-      {/* Dedicated CREATE Surface — Bottom sheet on mobile, right-anchored side sheet on desktop */}
-      <DialogPrimitive.Root
+      {/* Dedicated CREATE Surface — unified BottomSheet */}
+      <BottomSheet
         open={showCommitSheet}
         onOpenChange={(open) => {
           if (!open && !saving) closeCreateSheet();
         }}
       >
-        <DialogPrimitive.Portal>
-          <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-background/80 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0" />
-          <DialogPrimitive.Content
-            aria-labelledby="todays-commitment-heading"
-            className={cn(
-              "fixed z-50 bg-card border-border overflow-y-auto overscroll-contain focus:outline-none",
-              "inset-x-0 bottom-0 max-h-[90dvh] rounded-t-[24px] border-t px-5 pt-3 pb-[calc(20px+env(safe-area-inset-bottom,0px))]",
-              "md:inset-y-0 md:right-0 md:left-auto md:w-[440px] md:max-h-none md:rounded-l-[24px] md:rounded-tr-none md:border-l md:border-t-0 md:p-6",
-              "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:duration-200 data-[state=closed]:duration-150",
-              "data-[state=open]:slide-in-from-bottom data-[state=closed]:slide-out-to-bottom",
-              "md:data-[state=open]:slide-in-from-right md:data-[state=closed]:slide-out-to-right",
-            )}
-          >
-            <DialogPrimitive.Title className="sr-only">New task</DialogPrimitive.Title>
-            <DialogPrimitive.Description className="sr-only">
-              Add today&apos;s focus or a daily routine.
-            </DialogPrimitive.Description>
+        <BottomSheetContent
+          dismissLocked={saving}
+          closeLabel="Close new task sheet"
+          aria-labelledby="todays-commitment-heading"
+        >
+          <BottomSheetTitle className="sr-only">New task</BottomSheetTitle>
+          <BottomSheetDescription className="sr-only">
+            Add today&apos;s focus or a daily routine.
+          </BottomSheetDescription>
+          <TodaysCommitment
+            embedded
+            committing={saving}
+            onCommit={handleCommit}
+            onCancel={closeCreateSheet}
+            goalLabel={profile?.primary_goal ?? undefined}
+            initialRole={formTargetRole}
+            initialValues={recommitPrefill}
+            completedGoalQuests={goalStats.completed}
+            horizonDays={resolvedHorizonDays}
+            focusAvailable={focusAvailable}
+            routineAvailable={routineAvailable}
+          />
 
-            {/* Mobile drag-handle visual cue */}
-            <div className="md:hidden flex justify-center pb-3" aria-hidden="true">
-              <span className="h-1 w-9 rounded-full bg-muted-foreground/30" />
-            </div>
-
-            {/* Naked dismiss X (Apple HIG aligned, 44x44 tap target, no box) */}
-            <DialogPrimitive.Close
-              disabled={saving}
-              aria-label="Close new task sheet"
-              className="absolute right-3 top-5 md:right-4 md:top-4 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-muted-foreground hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none cursor-pointer"
+          {commitError && (
+            <div
+              role="alert"
+              className="mt-4 rounded-[12px] border border-border bg-muted/60 px-3.5 py-2.5 flex items-center gap-2 text-[13px] font-medium text-foreground"
             >
-              <X className="size-5" aria-hidden="true" />
-            </DialogPrimitive.Close>
-
-            <TodaysCommitment
-              embedded
-              committing={saving}
-              onCommit={handleCommit}
-              onCancel={closeCreateSheet}
-              goalLabel={profile?.primary_goal ?? undefined}
-              initialRole={formTargetRole}
-              initialValues={recommitPrefill}
-              completedGoalQuests={goalStats.completed}
-              horizonDays={resolvedHorizonDays}
-              focusAvailable={focusAvailable}
-              routineAvailable={routineAvailable}
-            />
-
-            {commitError && (
-              <div
-                role="alert"
-                className="mt-4 rounded-[12px] border border-border bg-muted/60 px-3.5 py-2.5 flex items-center gap-2 text-[13px] font-medium text-foreground"
-              >
-                <AlertCircle className="size-4 shrink-0" aria-hidden="true" />
-                <span>That didn’t go through. You can try again.</span>
-              </div>
-            )}
-          </DialogPrimitive.Content>
-        </DialogPrimitive.Portal>
-      </DialogPrimitive.Root>
+              <AlertCircle className="size-4 shrink-0" aria-hidden="true" />
+              <span>That didn’t go through. You can try again.</span>
+            </div>
+          )}
+        </BottomSheetContent>
+      </BottomSheet>
 
       {/* Edit Task Dialog */}
       <EditTaskDialog

@@ -1003,14 +1003,14 @@ function MobileLandingView({
           <li className="flex items-baseline gap-2">
             <span className="font-mono font-bold text-primary" aria-hidden="true">·</span>
             <span>
-              <strong className="font-bold text-foreground tabular-nums">1</strong> focus +{' '}
-              <strong className="font-bold text-foreground tabular-nums">up to 5</strong> daily routines
+              <strong className="font-bold text-foreground tabular-nums">1</strong> focus for your goal +{' '}
+              <strong className="font-bold text-foreground tabular-nums">up to 5</strong> routines
             </span>
           </li>
           <li className="flex items-baseline gap-2">
             <span className="font-mono font-bold text-primary" aria-hidden="true">·</span>
             <span>
-              <strong className="font-bold text-foreground tabular-nums">{FREE_FLEX_DAYS}–{PRO_FLEX_DAYS}</strong> flex days absorb misses
+              Extra days cover missed days
             </span>
           </li>
           <li className="flex items-baseline gap-2">
@@ -2063,14 +2063,14 @@ export default function Landing() {
                 <li className="flex items-baseline gap-2.5">
                   <span className="font-mono font-bold text-primary select-none" aria-hidden="true">·</span>
                   <span>
-                    <strong className="font-bold text-foreground tabular-nums">1</strong> main focus +{' '}
-                    <strong className="font-bold text-foreground tabular-nums">up to 5</strong> daily routines—zero 20-item bloat.
+                    <strong className="font-bold text-foreground tabular-nums">1</strong> focus for your goal +{' '}
+                    <strong className="font-bold text-foreground tabular-nums">up to 5</strong> daily routines.
                   </span>
                 </li>
                 <li className="flex items-baseline gap-2.5">
                   <span className="font-mono font-bold text-primary select-none" aria-hidden="true">·</span>
                   <span>
-                    <strong className="font-bold text-foreground tabular-nums">{FREE_FLEX_DAYS}–{PRO_FLEX_DAYS}</strong> built-in flex days absorb sick days and travel.
+                    Extra days cover missed days, like when you’re sick or traveling.
                   </span>
                 </li>
                 <li className="flex items-baseline gap-2.5">

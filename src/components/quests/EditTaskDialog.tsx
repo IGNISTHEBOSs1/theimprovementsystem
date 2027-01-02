@@ -1,13 +1,13 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { Check, Lock, Repeat, Target, Trash2 } from "lucide-react";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  BottomSheet,
+  BottomSheetContent,
+  BottomSheetDescription,
+  BottomSheetFooter,
+  BottomSheetHeader,
+  BottomSheetTitle,
+} from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -152,18 +152,18 @@ export function EditTaskDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={(next) => { if (!saving) onOpenChange(next); }}>
-      <DialogContent className="w-[calc(100%-2rem)] max-w-md rounded-[20px] p-5 sm:p-6 gap-4 isolate">
-        <DialogHeader>
-          <DialogTitle className="text-[17px] font-semibold leading-snug text-foreground">
+    <BottomSheet open={open} onOpenChange={(next) => { if (!saving) onOpenChange(next); }}>
+      <BottomSheetContent dismissLocked={saving} closeLabel="Close edit task sheet" className="gap-3.5">
+        <BottomSheetHeader>
+          <BottomSheetTitle>
             Edit task
-          </DialogTitle>
-          <DialogDescription className="text-[13px] leading-relaxed text-muted-foreground">
+          </BottomSheetTitle>
+          <BottomSheetDescription>
             Update title, role, goal link, or schedule.
-          </DialogDescription>
-        </DialogHeader>
+          </BottomSheetDescription>
+        </BottomSheetHeader>
 
-        <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
+        <form onSubmit={(e) => void handleSubmit(e)} className="space-y-3.5">
           {errorText && (
             <p role="alert" className="rounded-[12px] border border-destructive/40 bg-destructive/10 px-3 py-2 text-[13px] font-medium text-destructive">
               {errorText}
@@ -186,7 +186,6 @@ export function EditTaskDialog({
               placeholder="What needs your focus?"
               maxLength={120}
               className="min-h-[44px] h-11 rounded-[12px] border-border bg-muted/40 px-3.5 text-[15px] focus:bg-background focus-visible:border-foreground/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0"
-              autoFocus
             />
           </div>
 
@@ -324,7 +323,7 @@ export function EditTaskDialog({
             )}
           </div>
 
-          <DialogFooter className="pt-2 flex flex-col items-stretch gap-3">
+          <BottomSheetFooter className="pt-2 gap-3">
             <div className="grid grid-cols-2 gap-2.5 w-full">
               <Button
                 type="button"
@@ -363,9 +362,9 @@ export function EditTaskDialog({
                 </Button>
               </div>
             )}
-          </DialogFooter>
+          </BottomSheetFooter>
         </form>
-      </DialogContent>
-    </Dialog>
+      </BottomSheetContent>
+    </BottomSheet>
   );
 }

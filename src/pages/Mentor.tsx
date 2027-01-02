@@ -6,7 +6,6 @@ import {
   Check,
   ChevronDown,
   EyeOff,
-  Loader2,
   MessageSquare,
   Pause,
   Play,
@@ -15,6 +14,7 @@ import {
 } from "lucide-react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { Button } from "@/components/ui/button";
+import { PageLoading } from "@/components/ui/loading-screen";
 import { PageHeader } from "@/components/dashboard/PageHeader";
 import { AutoRebalanceModal } from "@/components/mentor/AutoRebalanceModal";
 import { InsightVisual } from "@/components/mentor/InsightVisual";
@@ -229,15 +229,7 @@ export default function Mentor() {
     return (
       <div className="max-w-[1120px] mx-auto w-full min-w-0 px-5 sm:px-6 lg:px-8 pt-4 pb-8 sm:py-8">
         <PageHeader title="Checking your pace" />
-        <div
-          className="min-h-[54dvh] flex items-center justify-center"
-          role="status"
-          aria-busy="true"
-          aria-label="Loading guide"
-        >
-          <Loader2 className="size-6 animate-spin text-muted-foreground" aria-hidden="true" />
-          <span className="sr-only">Loading guide</span>
-        </div>
+        <PageLoading className="min-h-[54dvh]" steps={["Loading history", "Opening Guide"]} />
       </div>
     );
   }

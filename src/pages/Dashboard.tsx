@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { AlertCircle, ChevronRight, History, Loader2, MessageSquare, RotateCcw, X } from "lucide-react";
+import { AlertCircle, ChevronRight, History, MessageSquare, RotateCcw, X } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Button } from "@/components/ui/button";
+import { PageLoading } from "@/components/ui/loading-screen";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { cn } from "@/lib/utils";
 import { FirstLaunchState } from "@/components/dashboard/FirstLaunchState";
@@ -272,15 +273,7 @@ export default function Dashboard() {
 
   if (profileLoading) {
     return (
-      <div
-        className="min-h-[64dvh] w-full px-5 flex items-center justify-center"
-        role="status"
-        aria-busy="true"
-        aria-label="Loading Home"
-      >
-        <Loader2 className="size-6 animate-spin text-muted-foreground" aria-hidden="true" />
-        <span className="sr-only">Loading Home</span>
-      </div>
+      <PageLoading steps={["Checking profile", "Opening Home"]} />
     );
   }
 
@@ -544,15 +537,7 @@ export default function Dashboard() {
           {/* Left: Unboxed radial dial + paired focus task action card */}
           <div className="lg:col-span-7 space-y-4 min-w-0">
             {loading ? (
-              <div
-                className="min-h-[46dvh] w-full flex items-center justify-center py-8"
-                role="status"
-                aria-busy="true"
-                aria-label="Loading Home"
-              >
-                <Loader2 className="size-6 animate-spin text-muted-foreground" aria-hidden="true" />
-                <span className="sr-only">Loading Home</span>
-              </div>
+              <PageLoading className="min-h-[46dvh] py-8" steps={["Loading tasks", "Opening Home"]} />
             ) : (
               <>
                 <DashboardHeroCard

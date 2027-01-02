@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState, type ChangeEvent, type PointerEvent } from "react";
 import { AlertCircle, Camera, RotateCcw, RotateCw, Trash2, Upload, ZoomIn } from "lucide-react";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  BottomSheet,
+  BottomSheetContent,
+  BottomSheetDescription,
+  BottomSheetHeader,
+  BottomSheetTitle,
+} from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
 import { saveLocalProfilePhoto, removeLocalProfilePhoto } from "@/lib/localProfilePhoto";
 import { triggerHaptic } from "@/lib/haptics";
@@ -262,16 +262,16 @@ export function ProfilePhotoDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="w-[calc(100%-2rem)] max-w-sm rounded-[20px] border border-border bg-card p-5 sm:p-6 space-y-5">
-        <DialogHeader className="text-left space-y-1 pr-10">
-          <DialogTitle className="text-[17px] font-semibold tracking-tight text-foreground">
+    <BottomSheet open={open} onOpenChange={(next) => { if (!saving && !removing) onOpenChange(next); }}>
+      <BottomSheetContent dismissLocked={saving || removing} closeLabel="Close profile photo sheet" className="gap-5">
+        <BottomSheetHeader>
+          <BottomSheetTitle>
             Profile photo
-          </DialogTitle>
-          <DialogDescription className="text-[13px] text-muted-foreground leading-relaxed">
+          </BottomSheetTitle>
+          <BottomSheetDescription>
             Saved privately on this device. Removing the original won&apos;t erase it.
-          </DialogDescription>
-        </DialogHeader>
+          </BottomSheetDescription>
+        </BottomSheetHeader>
 
         <input
           ref={fileInputRef}
@@ -421,7 +421,7 @@ export function ProfilePhotoDialog({
             </>
           )}
         </div>
-      </DialogContent>
-    </Dialog>
+      </BottomSheetContent>
+    </BottomSheet>
   );
 }

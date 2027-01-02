@@ -135,7 +135,7 @@ export function DashboardHeroCard({
       <div className="flex flex-col items-center">
         <div
           data-tour="goal-dial"
-          className="w-full max-w-[356px] sm:max-w-[392px] px-2 pt-1 pb-3 rounded-[20px]"
+          className="w-full max-w-[310px] sm:max-w-[392px] px-2 pt-1 pb-3 rounded-[20px]"
           role="img"
           aria-label={`${safeCompleted} days completed, ${safeDaysLeft} days remaining, projected finish ${projectedFinish}, ${finishDeltaLabel}`}
         >
@@ -284,7 +284,7 @@ export function DashboardHeroCard({
 
       {/* ── 2. Cohesive Task Action Card (quiet goal paired right with the bold task) ── */}
       {focusState.kind === "active" && (
-        <div data-tour="focus-card" className="mt-6 rounded-[20px] border border-border bg-card p-4 sm:p-5 space-y-4">
+        <div data-tour="focus-card" className="mt-4 sm:mt-6 rounded-[20px] border border-border bg-card p-4 sm:p-5 space-y-4">
           <div className="min-w-0 space-y-1">
             {showGoalInActiveCard && (
               <p className="flex items-center gap-1.5 text-primary-desc font-medium text-muted-foreground min-w-0">

@@ -45,6 +45,8 @@ export default {
         productive: 'cubic-bezier(0.2, 0, 0, 1)',
         expressive: 'cubic-bezier(0.16, 1, 0.3, 1)',
         smooth: 'cubic-bezier(0.65, 0, 0.35, 1)',
+        sheetIn: 'cubic-bezier(0.32, 0.72, 0, 1)',
+        sheetOut: 'cubic-bezier(0.55, 0, 1, 0.45)',
       },
       colors: {
         woodsmoke: COLOR_PALETTE.woodsmoke,

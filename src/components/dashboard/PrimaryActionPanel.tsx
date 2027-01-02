@@ -456,6 +456,7 @@ export function SwipeToComplete({
       : "Completed";
 
   return (
+    <div className="w-full space-y-1">
     <button
       ref={trackRef}
       type="button"
@@ -494,7 +495,7 @@ export function SwipeToComplete({
           ? "Saving primary focus completion…"
           : thresholdMet
           ? "Threshold reached. Release to lock in primary focus"
-          : "Complete today’s primary focus (swipe slider, click track, or press Enter)"
+          : "Complete today’s primary focus (slide or press Enter)"
       }
     >
       {/* Concentric GPU-translated Emerald Wavefront Fill */}
@@ -585,5 +586,15 @@ export function SwipeToComplete({
         />
       </span>
     </button>
+    <Button
+      type="button"
+      variant="outline"
+      className="min-h-[44px] w-full rounded-[12px] text-[14px] font-medium"
+      disabled={completing || isDone}
+      onClick={() => executeCompletion(0, 1)}
+    >
+      Mark done
+    </Button>
+    </div>
   );
 }

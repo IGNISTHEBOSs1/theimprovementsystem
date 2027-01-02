@@ -441,7 +441,7 @@ export function TrajectoryVisualizer({
             </span>
           </div>
 
-          <p className="text-[14px] font-medium text-muted-foreground truncate">
+          <p className="text-[17px] font-semibold text-foreground break-words">
             {activeScrubDay !== null
               ? activeScrubDay === safeElapsed
                 ? `Today (Day ${safeElapsed})`

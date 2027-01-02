@@ -2,6 +2,7 @@ import React from "react";
 import { Loader2 } from "lucide-react";
 import { Atom } from "loading-dev";
 import { WaitChecklist } from "@/components/ui/wait-checklist";
+import { cn } from "@/lib/utils";
 
 const DEFAULT_LOADING_STEPS = [
   "Checking session",
@@ -37,18 +38,26 @@ export function LoadingScreen({
   );
 }
 
-export function CockpitRouteSkeleton() {
+export function PageLoading({
+  steps,
+  className,
+}: {
+  steps: readonly string[];
+  className?: string;
+}) {
   return (
     <div
-      className="min-h-[64dvh] w-full px-5 flex items-center justify-center"
-      role="status"
+      className={cn("min-h-[64dvh] w-full px-5 flex flex-col items-center justify-center gap-4", className)}
       aria-busy="true"
-      aria-label="Loading page"
     >
       <Loader2 className="size-6 animate-spin text-muted-foreground" aria-hidden="true" />
-      <span className="sr-only">Loading page</span>
+      <WaitChecklist steps={steps} />
     </div>
   );
+}
+
+export function CockpitRouteSkeleton() {
+  return <PageLoading steps={["Opening page", "Loading view"]} />;
 }
 
 export default LoadingScreen;

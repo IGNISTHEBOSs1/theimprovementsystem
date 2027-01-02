@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { RotateCcw, ArrowRight, Check, Pause, AlertCircle } from "lucide-react";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "@/components/ui/dialog";
+  BottomSheet,
+  BottomSheetContent,
+  BottomSheetHeader,
+  BottomSheetTitle,
+  BottomSheetDescription,
+  BottomSheetFooter,
+} from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
 import { triggerHaptic } from "@/lib/haptics";
 import { useSoundEffects } from "@/hooks/useSoundEffects";
@@ -174,10 +174,10 @@ export function AutoRebalanceModal({
   };
 
   return (
-    <Dialog open={open} onOpenChange={handleDialogOpenChange}>
-      <DialogContent className="w-[calc(100%-2rem)] max-w-md rounded-[20px] p-5 sm:p-6">
-        <DialogHeader className="text-left space-y-1.5 pr-10">
-          <DialogTitle className="flex flex-wrap items-center gap-2 text-[17px] font-semibold leading-[1.25] tracking-normal text-foreground">
+    <BottomSheet open={open} onOpenChange={handleDialogOpenChange}>
+      <BottomSheetContent dismissLocked={isBusy} closeLabel="Close adjust routine sheet" className="gap-4">
+        <BottomSheetHeader>
+          <BottomSheetTitle className="flex flex-wrap items-center gap-2 text-[17px] font-semibold leading-[1.25] tracking-normal text-foreground">
             <RotateCcw className="size-4 text-muted-foreground shrink-0" aria-hidden="true" />
             <span>Adjust routine days</span>
             {isEarlyClue && (
@@ -185,19 +185,19 @@ export function AutoRebalanceModal({
                 Early clue
               </span>
             )}
-          </DialogTitle>
-          <DialogDescription className="text-[13px] font-normal leading-[1.45] text-muted-foreground">
+          </BottomSheetTitle>
+          <BottomSheetDescription>
             Move or drop a lighter day.
-          </DialogDescription>
-        </DialogHeader>
+          </BottomSheetDescription>
+        </BottomSheetHeader>
 
-        <div className="rounded-[12px] border border-border bg-muted/40 p-4 space-y-3 min-w-0">
-          <p className="text-[15px] font-semibold text-foreground leading-[1.35] break-words">
+        <div className="space-y-3.5 pt-1 border-t border-border/70 min-w-0">
+          <p className="pt-2 text-[15px] font-semibold text-foreground leading-[1.35] break-words">
             {proposal.questTitle}
           </p>
 
-          <div className="flex items-stretch justify-center gap-2.5 sm:gap-3 py-0.5 text-[13px] min-w-0">
-            <div className="text-center px-2.5 py-2.5 rounded-[12px] bg-card border border-border min-w-0 flex-1 flex flex-col justify-center">
+          <div className="flex items-stretch justify-center gap-2.5 sm:gap-3 text-[13px] min-w-0">
+            <div className="text-center px-2.5 py-2.5 rounded-[12px] bg-muted/40 border border-border min-w-0 flex-1 flex flex-col justify-center">
               <div className="font-semibold text-foreground font-mono text-[14px] break-words">
                 {proposal.fromDayLabel}
               </div>
@@ -210,7 +210,7 @@ export function AutoRebalanceModal({
               <ArrowRight className="size-4 text-muted-foreground" aria-hidden="true" />
             </div>
 
-            <div className="text-center px-2.5 py-2.5 rounded-[12px] bg-card border border-foreground/35 min-w-0 flex-1 flex flex-col justify-center">
+            <div className="text-center px-2.5 py-2.5 rounded-[12px] bg-muted/50 border border-foreground/35 min-w-0 flex-1 flex flex-col justify-center">
               <div className="font-semibold text-foreground font-mono text-[14px] break-words">
                 {isTrimMode ? `${targetDays.length} days/wk` : proposal.toDayLabel}
               </div>
@@ -238,7 +238,7 @@ export function AutoRebalanceModal({
                 type="button"
                 aria-expanded={caveatOpen}
                 onClick={() => setCaveatOpen((prev) => !prev)}
-                className="inline-flex min-h-[36px] relative before:absolute before:-inset-1 before:content-[''] items-center gap-1.5 rounded-[12px] border border-border bg-card px-3 py-1 text-[12px] font-medium text-muted-foreground hover:text-foreground transition-colors cursor-pointer whitespace-nowrap"
+                className="inline-flex min-h-[36px] relative before:absolute before:-inset-1 before:content-[''] items-center gap-1.5 rounded-[12px] border border-border bg-muted/35 px-3 py-1 text-[12px] font-medium text-muted-foreground hover:text-foreground transition-colors cursor-pointer whitespace-nowrap"
               >
                 <span>{caveatOpen ? "Hide note" : "Room for error"}</span>
               </button>
@@ -270,7 +270,7 @@ export function AutoRebalanceModal({
           </div>
         ) : null}
 
-        <DialogFooter className="flex flex-col items-stretch gap-2.5">
+        <BottomSheetFooter>
           <Button
             type="button"
             onClick={() => void handleApply()}
@@ -317,8 +317,8 @@ export function AutoRebalanceModal({
               )}
             </div>
           )}
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </BottomSheetFooter>
+      </BottomSheetContent>
+    </BottomSheet>
   );
 }

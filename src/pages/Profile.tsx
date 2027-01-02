@@ -201,11 +201,6 @@ export default function Profile() {
       )
     : null;
   const daysRemaining = profilePace?.daysRemaining ?? null;
-  const targetTotalDays = profilePace?.targetCycleQuests ?? activeHorizonDays;
-  const goalProgressPct = Math.min(
-    100,
-    Math.round((goalStats.completed / Math.max(1, targetTotalDays)) * 100),
-  );
   const effectiveTodayKey = todayStr || toLocalDateKey(new Date(), tz);
 
   return (
@@ -289,21 +284,9 @@ export default function Profile() {
                   )}
                 </div>
 
-                {/* Clear goal progress bar */}
-                <div className="space-y-2">
-                  <div className="h-2 w-full rounded-full bg-muted overflow-hidden">
-                    <div
-                      className="h-full rounded-full bg-primary transition-all duration-300"
-                      style={{ width: `${goalProgressPct}%` }}
-                    />
-                  </div>
-                  <div className="flex items-center justify-between text-tertiary font-mono text-muted-foreground tabular-nums">
-                    <span>
-                      {goalStats.completed} of {targetTotalDays} done
-                    </span>
-                    <span>{goalProgressPct}%</span>
-                  </div>
-                </div>
+                <Button asChild variant="outline" className="w-full min-h-[44px] rounded-[12px]">
+                  <Link to="/journey">View pace <ChevronRight className="size-4" aria-hidden="true" /></Link>
+                </Button>
 
                 <Button
                   type="button"

@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, Calendar, ChevronDown, ChevronRight, Compass, Check, History, Loader2, MapPin, Plus, RotateCcw } from "lucide-react";
+import { ArrowRight, Calendar, ChevronDown, ChevronRight, Compass, Check, History, MapPin, Plus, RotateCcw } from "lucide-react";
+import { PageLoading } from "@/components/ui/loading-screen";
 import { Button } from "@/components/ui/button";
 import { PlaceholderExperience } from "@/components/shared/PlaceholderExperience";
 import { TrajectoryVisualizer } from "@/components/journey/TrajectoryVisualizer";
@@ -131,15 +132,7 @@ export default function Journey() {
 
   if (loading) {
     return (
-      <div
-        className="min-h-[64dvh] w-full px-5 flex items-center justify-center"
-        role="status"
-        aria-busy="true"
-        aria-label="Loading pace"
-      >
-        <Loader2 className="size-6 animate-spin text-muted-foreground" aria-hidden="true" />
-        <span className="sr-only">Loading pace</span>
-      </div>
+      <PageLoading steps={["Loading progress", "Opening Pace"]} />
     );
   }
 

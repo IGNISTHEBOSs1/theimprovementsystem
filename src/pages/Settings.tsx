@@ -143,11 +143,13 @@ export default function Settings() {
         group: "Recommended",
       });
     }
-    list.push({
-      value: "UTC",
-      label: "UTC (Coordinated Universal Time)",
-      group: "Recommended",
-    });
+    if (detectedTz !== "UTC" && profile?.timezone !== "UTC") {
+      list.push({
+        value: "UTC",
+        label: "UTC (Coordinated Universal Time)",
+        group: "Recommended",
+      });
+    }
 
     for (const [groupName, tzs] of TIMEZONE_GROUPS) {
       for (const tz of tzs) {
@@ -353,6 +355,7 @@ export default function Settings() {
                       setTzError(null);
                     }}
                     options={timezoneOptions}
+                    sheetTitle="Timezone"
                     placeholder="Select timezone…"
                     searchPlaceholder="Search city or region…"
                     disabled={tzSaving}
